@@ -21,7 +21,11 @@ describe("calcularSelo", () => {
   });
   test("alta de mais de 15% nos 14 dias antes da queda é maquiado (metade do dobro)", () => {
     const h = [...pontosDiarios(serie(30, 100), diasAtras(44)), ...pontosDiarios(serie(14, 120), diasAtras(14))];
-    expect(calcularSelo(100, 200, h, agora).selo).toBe("maquiado");
+    expect(calcularSelo(100, null, h, agora).selo).toBe("maquiado");
+  });
+  test("alta de exatamente 15% antes da queda não é maquiado", () => {
+    const h = [...pontosDiarios(serie(30, 100), diasAtras(44)), ...pontosDiarios(serie(14, 115), diasAtras(14))];
+    expect(calcularSelo(100, null, h, agora).selo).not.toBe("maquiado");
   });
   test("série estável não dispara alta prévia", () => {
     const h = pontosDiarios(serie(44, 100), diasAtras(44));

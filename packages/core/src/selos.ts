@@ -24,7 +24,7 @@ function teveAltaPrevia(precoAtual: number, janela: PontoPreco[], agora: Date): 
   if (recentes.length === 0 || anteriores.length === 0) return false;
   const medRecente = mediana(recentes);
   const medAnterior = mediana(anteriores);
-  return medRecente > medAnterior * (1 + LIMITE_ALTA_PREVIA) && precoAtual <= medRecente;
+  return (medRecente - medAnterior) / medAnterior > LIMITE_ALTA_PREVIA && precoAtual <= medRecente;
 }
 
 export function calcularSelo(
