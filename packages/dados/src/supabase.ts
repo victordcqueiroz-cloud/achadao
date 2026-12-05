@@ -1,0 +1,145 @@
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { Loja, PontoPreco } from "@achadao/core";
+import type { OfertaSalva, RepositorioOfertas } from "./repositorio";
+
+type LinhaHistorico = { preco: number | string; em: string };
+type LinhaOferta = {
+  id: string;
+  slug: string;
+  loja: Loja;
+  id_na_loja: string;
+  titulo: string;
+  categoria: string;
+  imagem: string | null;
+  link: string;
+  preco: number | string;
+  preco_de: number | string | null;
+  frete: number | string;
+  vendedor_oficial: boolean;
+  disponivel: boolean;
+  ultima_conferencia: string;
+  selo: OfertaSalva["selo"]["selo"];
+  desconto_real: number | string | null;
+  preco_tipico: number | string | null;
+  historico_precos?: LinhaHistorico[];
+};
+
+const SELECT = "*, historico_precos(preco, em)";
+const num = (v: number | string): number => Number(v);
+const numOuNulo = (v: number | string | null): number | null => (v === null ? null : Number(v));
+
+function deLinha(l: LinhaOferta): OfertaSalva {
+  const historico: PontoPreco[] = (l.historico_precos ?? [])
+    .map((h) => ({ em: new Date(h.em), preco: num(h.preco) }))
+    .sort((a, b) => a.em.getTime() - b.em.getTime());
+  return {
+    id: l.id,
+    slug: l.slug,
+    loja: l.loja,
+    idNaLoja: l.id_na_loja,
+    titulo: l.titulo,
+    categoria: l.categoria,
+    imagem: l.imagem,
+    link: l.link,
+    preco: num(l.preco),
+    precoDe: numOuNulo(l.preco_de),
+    frete: num(l.frete),
+    vendedorOficial: l.vendedor_oficial,
+    disponivel: l.disponivel,
+    ultimaConferencia: new Date(l.ultima_conferencia),
+    selo: {
+      selo: l.selo,
+      descontoReal: numOuNulo(l.desconto_real),
+      precoTipico: numOuNulo(l.preco_tipico),
+    },
+    historico,
+  };
+}
+
+// id fica de fora: o banco o gera e o upsert por (loja, id_na_loja) preserva o existente.
+function paraLinha(o: OfertaSalva) {
+  return {
+    slug: o.slug,
+    loja: o.loja,
+    id_na_loja: o.idNaLoja,
+    titulo: o.titulo,
+    categoria: o.categoria,
+    imagem: o.imagem,
+    link: o.link,
+    preco: o.preco,
+    preco_de: o.precoDe,
+    frete: o.frete,
+    vendedor_oficial: o.vendedorOficial,
+    disponivel: o.disponivel,
+    ultima_conferencia: o.ultimaConferencia.toISOString(),
+    selo: o.selo.selo,
+    desconto_real: o.selo.descontoReal,
+    preco_tipico: o.selo.precoTipico,
+  };
+}
+
+function ok<T>(r: { data: T | null; error: { message: string } | null }, ctx: string): T {
+  if (r.error) throw new Error(`${ctx}: ${r.error.message}`);
+  return r.data as T;
+}
+
+/** Fino mapeador sobre o Supabase. A chave de serviço vem só do construtor. */
+export class RepositorioSupabase implements RepositorioOfertas {
+  private db: SupabaseClient;
+
+  constructor(url: string, chaveServico: string) {
+    this.db = createClient(url, chaveServico, { auth: { persistSession: false } });
+  }
+
+  async listarPorLoja(loja: Loja): Promise<OfertaSalva[]> {
+    const r = await this.db.from("ofertas").select(SELECT).eq("loja", loja);
+    return ok(r, "listarPorLoja").map((l) => deLinha(l as LinhaOferta));
+  }
+
+  async listarPublicas(): Promise<OfertaSalva[]> {
+    const r = await this.db.from("ofertas").select(SELECT);
+    return ok(r, "listarPublicas").map((l) => deLinha(l as LinhaOferta));
+  }
+
+  async salvar(o: OfertaSalva): Promise<void> {
+    const up = await this.db
+      .from("ofertas")
+      .upsert(paraLinha(o), { onConflict: "loja,id_na_loja" })
+      .select("id")
+      .single();
+    const id = ok(up, "salvar/oferta").id as string;
+
+    const armazenados = ok(
+      await this.db.from("historico_precos").select("em").eq("oferta_id", id),
+      "salvar/historico",
+    ) as { em: string }[];
+    const jaTem = new Set(armazenados.map((h) => new Date(h.em).getTime()));
+    const novos = o.historico
+      .filter((p) => !jaTem.has(p.em.getTime()))
+      .map((p) => ({ oferta_id: id, preco: p.preco, em: p.em.toISOString() }));
+    if (novos.length > 0) ok(await this.db.from("historico_precos").insert(novos), "salvar/inserir");
+
+    if (o.historico.length > 0) {
+      const maisAntigo = Math.min(...o.historico.map((p) => p.em.getTime()));
+      ok(
+        await this.db
+          .from("historico_precos")
+          .delete()
+          .eq("oferta_id", id)
+          .lt("em", new Date(maisAntigo).toISOString()),
+        "salvar/compactar",
+      );
+    }
+  }
+
+  async marcarIndisponivel(ids: string[], em: Date): Promise<void> {
+    if (ids.length === 0) return;
+    ok(
+      await this.db
+        .from("ofertas")
+        .update({ disponivel: false, ultima_conferencia: em.toISOString() })
+        .in("id", ids),
+      "marcarIndisponivel",
+    );
+  }
+}
