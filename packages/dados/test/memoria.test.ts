@@ -41,6 +41,13 @@ describe("RepositorioMemoria", () => {
     expect(lista[0]?.preco).toBe(90);
   });
 
+  it("salvar com id diferente para (loja, idNaLoja) existente lança erro", async () => {
+    const r = new RepositorioMemoria();
+    await r.salvar(oferta());
+    await expect(r.salvar(oferta({ id: "outro" }))).rejects.toThrow(/id/);
+    expect(await r.listarPorLoja("exemplo")).toHaveLength(1);
+  });
+
   it("marcarIndisponivel muda disponivel sem apagar", async () => {
     const r = new RepositorioMemoria();
     await r.salvar(oferta());

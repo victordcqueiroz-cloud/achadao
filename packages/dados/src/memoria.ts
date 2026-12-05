@@ -20,7 +20,10 @@ export class RepositorioMemoria implements RepositorioOfertas {
     const existente = [...this.porId.values()].find(
       (x) => x.loja === o.loja && x.idNaLoja === o.idNaLoja,
     );
-    if (existente && existente.id !== o.id) this.porId.delete(existente.id);
+    if (existente && existente.id !== o.id)
+      throw new Error(
+        `id ${o.id} difere do id existente ${existente.id} para (${o.loja}, ${o.idNaLoja})`,
+      );
     this.porId.set(o.id, copiar(o));
   }
 

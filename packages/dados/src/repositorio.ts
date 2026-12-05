@@ -10,6 +10,11 @@ export type OfertaSalva = OfertaColetada & {
 
 export interface RepositorioOfertas {
   listarPorLoja(loja: Loja): Promise<OfertaSalva[]>;
+  /**
+   * Contrato: para um (loja, idNaLoja) já existente o chamador deve reutilizar o `id` salvo
+   * (obtido via listarPorLoja); trocar a chave primária quebraria a FK de historico_precos.
+   * Oferta nova: o chamador gera o id (crypto.randomUUID).
+   */
   /** `historico` é o histórico completo já compactado da oferta. */
   salvar(o: OfertaSalva): Promise<void>;
   marcarIndisponivel(ids: string[], em: Date): Promise<void>;

@@ -56,9 +56,10 @@ function deLinha(l: LinhaOferta): OfertaSalva {
   };
 }
 
-// id fica de fora: o banco o gera e o upsert por (loja, id_na_loja) preserva o existente.
+// O chamador reutiliza o id existente de (loja, id_na_loja); trocar a PK quebraria historico_precos.
 function paraLinha(o: OfertaSalva) {
   return {
+    id: o.id,
     slug: o.slug,
     loja: o.loja,
     id_na_loja: o.idNaLoja,

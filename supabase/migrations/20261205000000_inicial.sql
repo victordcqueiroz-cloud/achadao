@@ -11,7 +11,7 @@ alter table public.lojas enable row level security;
 insert into public.lojas (id, nome, programa_afiliado, ativa) values
   ('shopee', 'Shopee', 'Shopee Afiliados', true),
   ('mercadolivre', 'Mercado Livre', 'Mercado Livre Afiliados', true),
-  ('exemplo', 'Loja de exemplo', null, false)
+  ('exemplo', 'Loja de exemplo', null, true)
 on conflict (id) do nothing;
 
 create table public.ofertas (
