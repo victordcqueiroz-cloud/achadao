@@ -12,7 +12,8 @@
   "scripts": {
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
-    "coletar": "npm run coletar -w @achadao/coletor"
+    "coletar": "npm run coletar -w @achadao/coletor",
+    "snapshot:exemplo": "npm run snapshot:exemplo -w @achadao/coletor"
   },
   "devDependencies": {
     "typescript": "^5.6.0",

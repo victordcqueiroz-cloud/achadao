@@ -7,7 +7,8 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json",
-    "coletar": "tsx src/cli.ts"
+    "coletar": "tsx src/cli.ts",
+    "snapshot:exemplo": "tsx src/snapshot-exemplo.ts"
   },
   "dependencies": {
     "@achadao/core": "*",

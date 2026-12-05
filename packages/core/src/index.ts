@@ -6,3 +6,4 @@ export * from "./selos";
 export * from "./dominios";
 export * from "./validacao";
 export * from "./historico";
+export * from "./slug";
