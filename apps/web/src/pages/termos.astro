@@ -1,0 +1,34 @@
+---
+import Pagina from "../componentes/Pagina.astro";
+import { SITE } from "@achadao/core";
+---
+
+<Pagina titulo="Termos" descricao={`Termos de uso do ${SITE.nome}: preços, lojas e responsabilidades.`}>
+  <h1>Termos de uso</h1>
+
+  <h2>Preços podem mudar</h2>
+  <p>
+    Mostramos o preço visto na última conferência. A loja pode alterá-lo, ou esgotar o produto, a qualquer momento. O valor
+    que vale é o que aparece na página da loja na hora da compra.
+  </p>
+
+  <h2>A compra é com a loja</h2>
+  <p>
+    O {SITE.nome} não vende produtos. Pagamento, entrega, troca, garantia e atendimento são responsabilidade da loja onde
+    você compra.
+  </p>
+
+  <h2>O selo é uma informação, não uma garantia</h2>
+  <p>
+    O selo de desconto real compara o preço com o histórico que temos dos últimos 60 dias. Ele ajuda a decidir, mas não
+    garante que o preço não vá cair mais adiante.
+  </p>
+
+  <h2>Links de afiliado</h2>
+  <p>
+    Os links para lojas podem render comissão ao {SITE.nome}, sem custo extra para você. Veja <a href="/como-funciona">como funciona</a>.
+  </p>
+
+  <h2>Mudanças nestes termos</h2>
+  <p>Podemos atualizar estes termos. A versão publicada nesta página é sempre a que vale.</p>
+</Pagina>

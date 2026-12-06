@@ -23,7 +23,17 @@ const { oferta } = Astro.props;
     <p class="meta">{oferta.loja}</p>
     <p class="meta">{descreverFrete(oferta.frete)}</p>
   </div>
+  <button type="button" class="fav" data-favorito={oferta.slug} aria-pressed="false" hidden>
+    <span class="so-leitor">Favoritar {oferta.titulo}</span>
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+      <path d="M12 20.5s-8-4.8-8-10.6A4.4 4.4 0 0 1 12 7.4a4.4 4.4 0 0 1 8 2.5c0 5.8-8 10.6-8 10.6Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+    </svg>
+  </button>
 </article>
+
+<script>
+  import "../scripts/favoritos";
+</script>
 
 <style>
   .card {
@@ -50,5 +60,25 @@ const { oferta } = Astro.props;
   .titulo a { text-decoration: none; display: block; min-height: 44px; }
   .titulo a:focus-visible { outline: none; }
   .titulo a::after { content: ""; position: absolute; inset: 0; }
+  .fav {
+    position: absolute;
+    top: 0.25rem;
+    right: 0.25rem;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--fundo);
+    color: var(--texto);
+    cursor: pointer;
+  }
+  .fav[hidden] { display: none; }
+  .fav svg { fill: none; }
+  .fav[aria-pressed="true"] { color: var(--preco); }
+  .fav[aria-pressed="true"] svg { fill: currentColor; }
   .meta { margin: 0; color: var(--texto-2); font-size: var(--t-14); }
 </style>

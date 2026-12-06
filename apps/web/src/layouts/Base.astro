@@ -36,8 +36,15 @@ const tituloCompleto = titulo === SITE.nome ? titulo : `${titulo} | ${SITE.nome}
             <li><a href="/como-funciona">Como funciona</a></li>
           </ul>
         </nav>
+        <div class="busca" data-busca role="search" hidden>
+          <label for="busca-campo" class="so-leitor">Buscar ofertas</label>
+          <input id="busca-campo" type="search" placeholder="Buscar ofertas" autocomplete="off" aria-controls="busca-resultados" />
+          <p class="so-leitor" data-busca-status role="status"></p>
+          <ul id="busca-resultados" data-resultados hidden></ul>
+        </div>
       </div>
     </header>
+    <slot name="faixa" />
     <main id="conteudo" tabindex="-1">
       <slot />
     </main>
@@ -46,6 +53,9 @@ const tituloCompleto = titulo === SITE.nome ? titulo : `${titulo} | ${SITE.nome}
         <p>O {SITE.nome} ganha uma pequena comissão quando você compra pelos links. O preço para você é o mesmo.</p>
       </div>
     </footer>
+    <script>
+      import "../scripts/busca";
+    </script>
   </body>
 </html>
 
@@ -80,6 +90,34 @@ const tituloCompleto = titulo === SITE.nome ? titulo : `${titulo} | ${SITE.nome}
   }
   nav ul { display: flex; flex-wrap: wrap; gap: 0 var(--espaco-2); list-style: none; margin: 0; padding: 0; }
   nav a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 0.25rem; }
+  .busca { position: relative; flex: 1 1 14rem; max-width: 24rem; margin-block: 0.25rem; }
+  .busca[hidden] { display: none; }
+  .busca input {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 0.75rem;
+    font: inherit;
+    color: var(--texto);
+    background: var(--superficie);
+    border: 1px solid var(--texto-2);
+    border-radius: var(--raio);
+  }
+  #busca-resultados {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    z-index: 5;
+    margin: 0.25rem 0 0;
+    padding: 0.25rem;
+    list-style: none;
+    background: var(--fundo);
+    border: 1px solid var(--texto-2);
+    border-radius: var(--raio);
+  }
+  #busca-resultados[hidden] { display: none; }
+  #busca-resultados a { display: flex; align-items: center; min-height: 44px; padding: 0 0.5rem; text-decoration: none; }
+  #busca-resultados a:hover { background: var(--superficie); }
   main { min-height: 60vh; padding-block: var(--espaco-3) var(--espaco-4); }
   main:focus { outline: none; }
   .rodape { border-top: 1px solid var(--linha); padding-block: var(--espaco-3); color: var(--texto-2); font-size: var(--t-14); }

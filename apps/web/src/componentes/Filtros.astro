@@ -1,0 +1,50 @@
+---
+---
+
+<form class="filtros" data-filtros aria-label="Filtros e ordem das ofertas" hidden>
+  <fieldset>
+    <legend>Filtrar</legend>
+    <label><input type="checkbox" name="freteGratis" /> Frete grátis</label>
+    <label><input type="checkbox" name="oficial" /> Loja oficial</label>
+    <label><input type="checkbox" name="esconderEsgotados" /> Esconder esgotados</label>
+    <label><input type="checkbox" name="favoritos" /> Só favoritos</label>
+  </fieldset>
+  <div class="ordem">
+    <label for="ordem">Ordenar por</label>
+    <select id="ordem" name="ordem">
+      <option value="real">Maior desconto real</option>
+      <option value="menor">Menor preço final</option>
+      <option value="recente">Conferidas agora</option>
+    </select>
+  </div>
+  <p class="status" data-status role="status"></p>
+</form>
+
+<script>
+  import "../scripts/filtros";
+</script>
+
+<style>
+  .filtros {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--espaco-1) var(--espaco-3);
+    margin-bottom: var(--espaco-2);
+  }
+  .filtros[hidden] { display: none; }
+  fieldset { display: flex; flex-wrap: wrap; gap: 0 var(--espaco-2); border: 0; margin: 0; padding: 0; }
+  legend { float: left; margin-right: var(--espaco-2); padding: 0; font-weight: 600; line-height: 44px; }
+  fieldset label, .ordem { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; }
+  input[type="checkbox"] { width: 1.5rem; height: 1.5rem; accent-color: var(--texto); }
+  select {
+    min-height: 44px;
+    padding: 0 0.75rem;
+    font: inherit;
+    color: var(--texto);
+    background: var(--superficie);
+    border: 1px solid var(--texto-2);
+    border-radius: var(--raio);
+  }
+  .status { margin: 0 0 0 auto; color: var(--texto-2); font-size: var(--t-14); }
+</style>

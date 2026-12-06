@@ -1,0 +1,42 @@
+---
+import Pagina from "../componentes/Pagina.astro";
+import { SITE } from "@achadao/core";
+---
+
+<Pagina titulo="Como funciona" descricao={`Como o ${SITE.nome} confere descontos, mostra o histórico de preços e ganha comissão.`}>
+  <h1>Como funciona</h1>
+  <p>
+    O {SITE.nome} mostra se o desconto de uma oferta é de verdade. Em vez de confiar no "de R$ 300 por R$ 150" que a loja
+    anuncia, guardamos o preço de cada produto ao longo do tempo e comparamos com ele.
+  </p>
+
+  <h2>Como conferimos o desconto</h2>
+  <p>
+    Para cada oferta guardamos os preços dos últimos 60 dias. O preço típico é o do meio desse histórico. O desconto real é
+    quanto o preço de hoje está abaixo desse preço típico, e não abaixo do preço que a loja diz ser o original.
+  </p>
+  <p>
+    Quando o produto tem pouco histórico, avisamos com o selo "Histórico em formação" e não afirmamos que o desconto é bom.
+  </p>
+
+  <h2>O que é desconto maquiado</h2>
+  <p>
+    É quando o anúncio mostra um desconto grande, mas o preço de hoje quase não difere do que o produto custou nas últimas
+    semanas, ou o preço "de" foi inflado pouco antes da promoção. Nesses casos o selo laranja mostra o desconto real, que é
+    bem menor que o anunciado. Todo selo tem texto e ícone, nunca só cor.
+  </p>
+
+  <h2>Como o {SITE.nome} ganha dinheiro</h2>
+  <p>
+    Os links para as lojas são links de afiliado: quando você compra por eles, a loja paga uma pequena comissão ao{" "}
+    {SITE.nome}. O preço para você é o mesmo, com ou sem o link. A comissão não muda o selo, a ordem nem a decisão de
+    mostrar ou não uma oferta.
+  </p>
+
+  <h2>O que fazer em caso de erro</h2>
+  <p>
+    Preços mudam rápido e podem ficar desatualizados entre uma conferência e outra. Cada oferta mostra a hora da última
+    conferência. Confirme o valor final na página da loja antes de comprar.
+  </p>
+  <p>Veja também a <a href="/privacidade">Privacidade</a> e os <a href="/termos">Termos</a>.</p>
+</Pagina>
