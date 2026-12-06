@@ -25,6 +25,7 @@ describe("FaixaQuedas", () => {
     expect(html).toContain('aria-hidden="true"');
     expect(html.match(/tabindex="-1"/g)).toHaveLength(1);
     expect(html).toContain('aria-pressed="false"');
+    expect(html).toContain("Pausar faixa");
   });
   it("some quando não há quedas", async () => {
     expect((await c.renderToString(FaixaQuedas, { props: { quedas: [quedas[1]!] } })).trim()).not.toContain("data-faixa");
@@ -47,5 +48,26 @@ describe("páginas", () => {
     const dados = (await (GET({} as never) as Response).json()) as Record<string, unknown>[];
     expect(dados).toHaveLength(snapshot.ofertas.length);
     expect(Object.keys(dados[0]!).sort()).toEqual(["categoria", "loja", "preco", "slug", "titulo"]);
+  });
+});
+
+import ListaOfertas from "../src/componentes/ListaOfertas.astro";
+
+describe("ListaOfertas", () => {
+  it("renderiza esgotadas no fim, mesmo vindo primeiro no snapshot", async () => {
+    const base = snapshot.ofertas[0]!;
+    const esgotada = { ...base, slug: "esgotada-1", disponivel: false, selo: { ...base.selo, descontoReal: 99 } };
+    const ok = { ...base, slug: "ok-1", disponivel: true, selo: { ...base.selo, descontoReal: 1 } };
+    const html = await c.renderToString(ListaOfertas, { props: { ofertas: [esgotada, ok] } });
+    expect(html.indexOf('data-oferta="ok-1"')).toBeGreaterThan(-1);
+    expect(html.indexOf('data-oferta="ok-1"')).toBeLessThan(html.indexOf('data-oferta="esgotada-1"'));
+  });
+});
+
+describe("vitrines da home", () => {
+  it("mostra Despencou agora e Menor preço em 60 dias quando há dados", async () => {
+    const html = await c.renderToString(Inicio);
+    if (snapshot.quedas.some((q) => q.queda > 0)) expect(html).toContain("Despencou agora");
+    if (snapshot.ofertas.some((o) => o.disponivel && o.selo.selo === "menor_preco")) expect(html).toContain("Menor preço em 60 dias");
   });
 });

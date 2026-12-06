@@ -1,0 +1,32 @@
+---
+import type { OfertaPublica } from "@achadao/dados";
+import CardOferta from "./CardOferta.astro";
+
+interface Props {
+  id: string;
+  titulo: string;
+  ofertas: OfertaPublica[];
+}
+const { id, titulo, ofertas } = Astro.props;
+---
+
+{ofertas.length > 0 && (
+  <section aria-labelledby={id} data-vitrine={id}>
+    <h2 id={id}>{titulo}</h2>
+    <ul class="grade">
+      {ofertas.map((o) => <li><CardOferta oferta={o} /></li>)}
+    </ul>
+  </section>
+)}
+
+<style>
+  h2 { margin: 0 0 var(--espaco-2); font-size: var(--t-20); }
+  .grade {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--espaco-2);
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  }
+</style>

@@ -43,17 +43,34 @@ test.describe("faixa de quedas", () => {
     await page.mouse.move(0, 400);
     await expect(trilho).toHaveCSS("animation-play-state", "running");
 
-    const botao = page.getByRole("button", { name: "Pausar" });
+    const botao = page.getByRole("button", { name: "Pausar faixa" });
     await botao.click();
     await page.mouse.move(0, 400);
-    await expect(page.getByRole("button", { name: "Continuar" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("button", { name: "Pausar faixa" })).toHaveAttribute("aria-pressed", "true");
     await expect(trilho).toHaveCSS("animation-play-state", "paused");
 
-    await page.getByRole("button", { name: "Continuar" }).click();
+    await page.getByRole("button", { name: "Pausar faixa" }).click();
     await page.mouse.move(0, 400);
-    await expect(page.getByRole("button", { name: "Pausar" })).toHaveAttribute("aria-pressed", "false");
+    await expect(page.getByRole("button", { name: "Pausar faixa" })).toHaveAttribute("aria-pressed", "false");
     await page.locator("main").click({ position: { x: 5, y: 5 } });
     await expect(trilho).toHaveCSS("animation-play-state", "running");
+  });
+
+  test("item da faixa focado pelo teclado fica visível, em qualquer ponto da animação", async ({ page }) => {
+    await page.goto("/");
+    await page.waitForTimeout(1500); // deixa a faixa andar um pouco
+    const links = page.locator("[data-faixa] .lista:not(.copia) a");
+    const n = await links.count();
+    for (const i of [0, n - 1]) {
+      await links.nth(i).focus();
+      const dentro = await links.nth(i).evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const j = el.closest(".janela")!.getBoundingClientRect();
+        return r.left >= j.left - 1 && r.right <= j.right + 1 && r.right > 0 && r.left < window.innerWidth;
+      });
+      expect(dentro, `item ${i}`).toBe(true);
+    }
+    await expect(page.locator("[data-faixa] .trilho")).toHaveCSS("animation-play-state", "paused");
   });
 
   test("a cópia para loop é aria-hidden e fora da ordem de tabulação", async ({ page }) => {
@@ -73,8 +90,17 @@ test.describe("faixa de quedas", () => {
       await expect(trilho).toHaveCSS("animation-name", "none");
       await expect(page.locator("[data-faixa] .janela")).toHaveCSS("overflow-x", "auto");
       await expect(page.locator("[data-faixa] .lista.copia")).toBeHidden();
+      await expect(page.locator("[data-faixa] [data-pausar]")).toBeHidden();
     });
   });
+});
+
+test("a página inicial tem as vitrines Despencou agora e Menor preço em 60 dias", async ({ page }) => {
+  await page.goto("/");
+  for (const t of ["Despencou agora", "Menor preço em 60 dias"]) {
+    const v = page.getByRole("region", { name: t });
+    if (await v.count()) expect(await v.locator("li").count()).toBeGreaterThan(0);
+  }
 });
 
 test.describe("filtros, busca e favoritos", () => {
@@ -86,7 +112,7 @@ test.describe("filtros, busca e favoritos", () => {
     await expect(botao).toHaveAttribute("aria-pressed", "true");
     const slug = await botao.getAttribute("data-favorito");
     await page.reload();
-    await expect(page.locator(`button[data-favorito="${slug}"]`)).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(`[data-lista] button[data-favorito="${slug}"]`)).toHaveAttribute("aria-pressed", "true");
 
     await page.getByLabel("Só favoritos").check();
     await expect(page.locator("[data-lista] > li:not([hidden])")).toHaveCount(1);

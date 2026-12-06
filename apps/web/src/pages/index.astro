@@ -2,6 +2,7 @@
 import Base from "../layouts/Base.astro";
 import FaixaQuedas from "../componentes/FaixaQuedas.astro";
 import ListaOfertas from "../componentes/ListaOfertas.astro";
+import Vitrine from "../componentes/Vitrine.astro";
 import Etiqueta from "../componentes/Etiqueta.astro";
 import { snapshot } from "../dados";
 import { descreverFrete } from "../lib/formato";
@@ -11,6 +12,16 @@ const { ofertas, categorias, quedas } = snapshot;
 const destaque = ofertas
   .filter((o) => o.disponivel && o.selo.selo !== "maquiado" && (o.selo.descontoReal ?? 0) > 0)
   .reduce<(typeof ofertas)[number] | undefined>((melhor, o) => (!melhor || (o.selo.descontoReal ?? 0) > (melhor.selo.descontoReal ?? 0) ? o : melhor), undefined);
+const VITRINE = 4;
+const porSlug = new Map(ofertas.map((o) => [o.slug, o]));
+const despencou = quedas
+  .filter((q) => q.queda > 0)
+  .flatMap((q) => porSlug.get(q.slug) ?? [])
+  .slice(0, VITRINE);
+const menorPreco = ofertas
+  .filter((o) => o.disponivel && o.selo.selo === "menor_preco")
+  .sort((a, b) => (b.selo.descontoReal ?? 0) - (a.selo.descontoReal ?? 0))
+  .slice(0, VITRINE);
 ---
 
 <Base titulo={SITE.nome}>
@@ -37,6 +48,9 @@ const destaque = ofertas
             </div>
           </section>
         )}
+
+        <Vitrine id="h-despencou" titulo="Despencou agora" ofertas={despencou} />
+        <Vitrine id="h-menor" titulo="Menor preço em 60 dias" ofertas={menorPreco} />
 
         {categorias.length > 0 && (
           <nav aria-labelledby="h-categorias">

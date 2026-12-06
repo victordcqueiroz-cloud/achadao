@@ -10,7 +10,7 @@ const quedas = Astro.props.quedas.filter((q) => q.queda > 0);
 
 {quedas.length > 0 && (
   <section class="quedas" data-faixa aria-label="Quedas de preço recentes">
-    <button type="button" class="pausar" data-pausar aria-pressed="false" hidden>Pausar</button>
+    <button type="button" class="pausar" data-pausar aria-pressed="false" hidden>Pausar faixa</button>
     <div class="janela">
       <div class="trilho">
         <ul class="lista">
@@ -95,6 +95,10 @@ const quedas = Astro.props.quedas.filter((q) => q.queda > 0);
     .animada:hover .trilho,
     .animada:focus-within .trilho,
     .animada.pausada .trilho { animation-play-state: paused; }
+    /* Com foco de teclado a faixa vira lista parada e rolável, para o item focado nunca ficar fora da janela. */
+    .animada.foco .janela { overflow-x: auto; }
+    .animada.foco .copia { display: none; }
+    .animada.foco .trilho { animation-name: none; transform: none; }
   }
   @keyframes deslizar {
     to { transform: translateX(-50%); }
