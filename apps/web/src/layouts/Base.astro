@@ -8,9 +8,16 @@ import { SITE } from "@achadao/core";
 interface Props {
   titulo: string;
   descricao?: string;
+  /** Imagem do Open Graph (só quando a oferta tem foto). */
+  imagem?: string | undefined;
+  /** Tipo do Open Graph. */
+  tipo?: "website" | "product";
+  /** Páginas que não devem aparecer em buscadores (só a 404). */
+  semIndice?: boolean | undefined;
 }
-const { titulo, descricao = `${SITE.nome} mostra se o desconto é de verdade, com o histórico de preços das ofertas.` } = Astro.props;
+const { titulo, imagem, tipo = "website", semIndice = false, descricao = `${SITE.nome} mostra se o desconto é de verdade, com o histórico de preços das ofertas.` } = Astro.props;
 const tituloCompleto = titulo === SITE.nome ? titulo : `${titulo} | ${SITE.nome}`;
+const canonica = new URL(Astro.url.pathname, SITE.url).href;
 ---
 
 <!doctype html>
@@ -21,6 +28,15 @@ const tituloCompleto = titulo === SITE.nome ? titulo : `${titulo} | ${SITE.nome}
     <meta name="color-scheme" content="light dark" />
     <meta name="description" content={descricao} />
     <title>{tituloCompleto}</title>
+    <link rel="canonical" href={canonica} />
+    {semIndice && <meta name="robots" content="noindex" />}
+    <meta property="og:site_name" content={SITE.nome} />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:type" content={tipo} />
+    <meta property="og:title" content={tituloCompleto} />
+    <meta property="og:description" content={descricao} />
+    <meta property="og:url" content={canonica} />
+    {imagem && <meta property="og:image" content={imagem} />}
     <slot name="head" />
   </head>
   <body>

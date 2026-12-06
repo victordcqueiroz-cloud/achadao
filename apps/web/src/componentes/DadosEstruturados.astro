@@ -1,0 +1,29 @@
+---
+import type { OfertaPublica } from "@achadao/dados";
+import { SITE } from "@achadao/core";
+
+interface Props {
+  oferta: OfertaPublica;
+}
+const { oferta } = Astro.props;
+
+const dados = {
+  "@context": "https://schema.org",
+  "@type": "Product",
+  name: oferta.titulo,
+  category: oferta.categoria,
+  ...(oferta.imagem ? { image: oferta.imagem } : {}),
+  offers: {
+    "@type": "Offer",
+    url: new URL(`/oferta/${oferta.slug}/`, SITE.url).href,
+    price: oferta.preco,
+    priceCurrency: "BRL",
+    availability: oferta.disponivel ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+    seller: { "@type": "Organization", name: oferta.loja },
+  },
+};
+// "<" vira <: um "</script>" no título não consegue fechar o bloco. O conteúdo é só dados (não executa).
+const json = JSON.stringify(dados).replace(/</g, "\\u003c");
+---
+
+<script is:inline type="application/ld+json" set:html={json} />

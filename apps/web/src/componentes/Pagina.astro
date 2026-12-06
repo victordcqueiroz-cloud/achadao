@@ -4,11 +4,12 @@ import Base from "../layouts/Base.astro";
 interface Props {
   titulo: string;
   descricao: string;
+  semIndice?: boolean | undefined;
 }
-const { titulo, descricao } = Astro.props;
+const { titulo, descricao, semIndice } = Astro.props;
 ---
 
-<Base titulo={titulo} descricao={descricao}>
+<Base titulo={titulo} descricao={descricao} semIndice={semIndice}>
   <div class="contido prosa">
     <slot />
   </div>

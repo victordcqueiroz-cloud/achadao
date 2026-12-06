@@ -3,9 +3,10 @@ import type { GetStaticPaths } from "astro";
 import type { OfertaPublica } from "@achadao/dados";
 import Base from "../../layouts/Base.astro";
 import Etiqueta from "../../componentes/Etiqueta.astro";
+import DadosEstruturados from "../../componentes/DadosEstruturados.astro";
 import GraficoHistorico from "../../componentes/GraficoHistorico.astro";
 import { snapshot } from "../../dados";
-import { descreverFrete, formatarConferencia } from "../../lib/formato";
+import { descreverFrete, formatarConferencia, formatarPreco } from "../../lib/formato";
 
 export const getStaticPaths = (() =>
   snapshot.ofertas.map((oferta) => ({ params: { slug: oferta.slug }, props: { oferta } }))) satisfies GetStaticPaths;
@@ -16,7 +17,13 @@ interface Props {
 const { oferta } = Astro.props;
 ---
 
-<Base titulo={oferta.titulo}>
+<Base
+  titulo={oferta.titulo}
+  descricao={`${oferta.titulo} por ${formatarPreco(oferta.preco)} na ${oferta.loja}, com histórico de preço e selo de desconto real.`}
+  imagem={oferta.imagem ?? undefined}
+  tipo="product"
+>
+  <DadosEstruturados slot="head" oferta={oferta} />
   <div class="contido pagina">
     <p class="voltar"><a href={`/`}>Voltar para as ofertas</a></p>
     <div class="topo">
