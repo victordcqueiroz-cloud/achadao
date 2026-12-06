@@ -88,8 +88,14 @@ function ok<T>(r: { data: T | null; error: { message: string } | null }, ctx: st
 export class RepositorioSupabase implements RepositorioOfertas {
   private db: SupabaseClient;
 
-  constructor(url: string, chaveServico: string) {
-    this.db = createClient(url, chaveServico, { auth: { persistSession: false } });
+  /** Recebe URL e chave de serviço; ou um cliente pronto (usado nos testes com um dublê). */
+  constructor(url: string, chaveServico: string);
+  constructor(cliente: SupabaseClient);
+  constructor(urlOuCliente: string | SupabaseClient, chaveServico?: string) {
+    this.db =
+      typeof urlOuCliente === "string"
+        ? createClient(urlOuCliente, chaveServico ?? "", { auth: { persistSession: false } })
+        : urlOuCliente;
   }
 
   async listarPorLoja(loja: Loja): Promise<OfertaSalva[]> {
@@ -110,27 +116,10 @@ export class RepositorioSupabase implements RepositorioOfertas {
       .single();
     const id = ok(up, "salvar/oferta").id as string;
 
-    const armazenados = ok(
-      await this.db.from("historico_precos").select("em").eq("oferta_id", id),
-      "salvar/historico",
-    ) as { em: string }[];
-    const jaTem = new Set(armazenados.map((h) => new Date(h.em).getTime()));
-    const novos = o.historico
-      .filter((p) => !jaTem.has(p.em.getTime()))
-      .map((p) => ({ oferta_id: id, preco: p.preco, em: p.em.toISOString() }));
-    if (novos.length > 0) ok(await this.db.from("historico_precos").insert(novos), "salvar/inserir");
-
-    if (o.historico.length > 0) {
-      const maisAntigo = Math.min(...o.historico.map((p) => p.em.getTime()));
-      ok(
-        await this.db
-          .from("historico_precos")
-          .delete()
-          .eq("oferta_id", id)
-          .lt("em", new Date(maisAntigo).toISOString()),
-        "salvar/compactar",
-      );
-    }
+    // O histórico recebido já é o completo e compactado: substitui o guardado (apaga e insere, nesta ordem).
+    ok(await this.db.from("historico_precos").delete().eq("oferta_id", id), "salvar/apagar-historico");
+    const linhas = o.historico.map((p) => ({ oferta_id: id, preco: p.preco, em: p.em.toISOString() }));
+    if (linhas.length > 0) ok(await this.db.from("historico_precos").insert(linhas), "salvar/inserir-historico");
   }
 
   async marcarIndisponivel(ids: string[], em: Date): Promise<void> {
