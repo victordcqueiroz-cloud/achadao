@@ -4,6 +4,8 @@ import "@fontsource/archivo/latin-400.css";
 import "@fontsource/archivo/latin-600.css";
 import "../estilos/tokens.css";
 import { SITE } from "@achadao/core";
+import { demonstracao as snapshotDeExemplo } from "../dados";
+import { AVISO_DEMONSTRACAO } from "../lib/demonstracao";
 
 interface Props {
   titulo: string;
@@ -14,8 +16,10 @@ interface Props {
   tipo?: "website" | "product";
   /** Páginas que não devem aparecer em buscadores (só a 404). */
   semIndice?: boolean | undefined;
+  /** Site com dados de exemplo: aviso em todas as páginas e noindex. Padrão: vem do snapshot. */
+  demonstracao?: boolean | undefined;
 }
-const { titulo, imagem, tipo = "website", semIndice = false, descricao = `${SITE.nome} mostra se o desconto é de verdade, com o histórico de preços das ofertas.` } = Astro.props;
+const { titulo, imagem, tipo = "website", semIndice = false, demonstracao = snapshotDeExemplo, descricao = `${SITE.nome} mostra se o desconto é de verdade, com o histórico de preços das ofertas.` } = Astro.props;
 const tituloCompleto = titulo === SITE.nome ? titulo : `${titulo} | ${SITE.nome}`;
 const canonica = new URL(Astro.url.pathname, SITE.url).href;
 ---
@@ -29,7 +33,7 @@ const canonica = new URL(Astro.url.pathname, SITE.url).href;
     <meta name="description" content={descricao} />
     <title>{tituloCompleto}</title>
     <link rel="canonical" href={canonica} />
-    {semIndice && <meta name="robots" content="noindex" />}
+    {(semIndice || demonstracao) && <meta name="robots" content="noindex" />}
     <meta property="og:site_name" content={SITE.nome} />
     <meta property="og:locale" content="pt_BR" />
     <meta property="og:type" content={tipo} />
@@ -41,6 +45,15 @@ const canonica = new URL(Astro.url.pathname, SITE.url).href;
   </head>
   <body>
     <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+    {demonstracao && (
+      <p class="demonstracao" data-demonstracao role="note">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2" />
+          <path d="M12 11v6M12 7.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+        <span>{AVISO_DEMONSTRACAO}</span>
+      </p>
+    )}
     <header class="topo">
       <div class="faixa" aria-hidden="true"></div>
       <div class="contido barra">
@@ -67,6 +80,13 @@ const canonica = new URL(Astro.url.pathname, SITE.url).href;
     <footer class="rodape">
       <div class="contido">
         <p>O {SITE.nome} ganha uma pequena comissão quando você compra pelos links. O preço para você é o mesmo.</p>
+        <nav aria-label="Rodapé">
+          <ul>
+            <li><a href="/como-funciona">Como funciona</a></li>
+            <li><a href="/privacidade">Privacidade</a></li>
+            <li><a href="/termos">Termos</a></li>
+          </ul>
+        </nav>
       </div>
     </footer>
     <script>
@@ -137,5 +157,21 @@ const canonica = new URL(Astro.url.pathname, SITE.url).href;
   main { min-height: 60vh; padding-block: var(--espaco-3) var(--espaco-4); }
   main:focus { outline: none; }
   .rodape { border-top: 1px solid var(--linha); padding-block: var(--espaco-3); color: var(--texto-2); font-size: var(--t-14); }
+  .rodape .contido { display: grid; gap: var(--espaco-1); }
   .rodape p { margin: 0; max-width: 60ch; }
+  .rodape a { color: var(--texto); }
+  .demonstracao {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0.5rem 1rem;
+    background: var(--destaque);
+    color: var(--texto-sobre-destaque);
+    font-size: var(--t-14);
+    font-weight: 600;
+    text-align: center;
+  }
+  .demonstracao svg { flex: none; }
 </style>

@@ -88,21 +88,29 @@ function errosDeCabecalhos(dist: string): string[] {
   return erros;
 }
 
+const temAvisoDemonstracao = (html: string) => /<[^>]*\sdata-demonstracao(?=[\s>=])/.test(html);
+const temNoindex = (html: string) => /<meta\b[^>]*name="robots"[^>]*content="[^"]*noindex/.test(html);
+
 export function verificarBuild(pastaDist: string): { erros: string[] } {
   const dist = resolve(pastaDist);
   const erros: string[] = [];
   if (!existsSync(dist)) return { erros: [`pasta de build não encontrada: ${pastaDist}`] };
 
-  const porTitulo = new Map<string, string[]>();
-  for (const arquivo of listarHtml(dist)) {
-    const rota = rotaDe(dist, arquivo);
-    const html = readFileSync(arquivo, "utf8");
+  const paginas = listarHtml(dist).map((arquivo) => ({ rota: rotaDe(dist, arquivo), html: readFileSync(arquivo, "utf8") }));
+  // Modo demonstração (dados de exemplo): toda página avisa e pede noindex; ofertas sem dados estruturados.
+  const demonstracao = paginas.some((p) => temAvisoDemonstracao(p.html));
 
+  const porTitulo = new Map<string, string[]>();
+  for (const { rota, html } of paginas) {
     const t = titulo(html);
     if (t === undefined || t === "") erros.push(`${rota}: página sem <title>`);
     else porTitulo.set(t, [...(porTitulo.get(t) ?? []), rota]);
 
-    if (ehOferta(rota)) for (const e of errosDoProduto(html)) erros.push(`${rota}: ${e}`);
+    if (demonstracao) {
+      if (!temAvisoDemonstracao(html)) erros.push(`${rota}: sem o aviso de demonstração (outras páginas têm)`);
+      if (!temNoindex(html)) erros.push(`${rota}: em demonstração, mas sem <meta name="robots" content="noindex">`);
+      if (ehOferta(rota) && extrairJsonLd(html).length > 0) erros.push(`${rota}: em demonstração, mas com JSON-LD de produto (exemplo não é oferta real)`);
+    } else if (ehOferta(rota)) for (const e of errosDoProduto(html)) erros.push(`${rota}: ${e}`);
 
     if (ehLista(rota)) {
       const total = jsReferenciado(dist, html).reduce(

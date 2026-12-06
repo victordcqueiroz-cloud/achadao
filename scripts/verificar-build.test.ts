@@ -127,6 +127,42 @@ describe("verificarBuild (build mínimo)", () => {
   });
 });
 
+describe("verificarBuild (modo demonstração)", () => {
+  const AVISO = `<p data-demonstracao role="note">Site em demonstração</p>`;
+  const NOINDEX = `<meta name="robots" content="noindex">`;
+  const demo = (titulo: string, corpo = "") =>
+    `<!doctype html><html><head><title>${titulo}</title>${NOINDEX}</head><body>${AVISO}${corpo}</body></html>`;
+  beforeEach(() => {
+    escrever("index.html", demo("Início"));
+    escrever("oferta/ssd/index.html", demo("SSD"));
+  });
+
+  it("não exige JSON-LD nas ofertas", () => {
+    expect(verificarBuild(dist).erros).toEqual([]);
+  });
+
+  it("acusa JSON-LD de produto numa oferta de exemplo", () => {
+    escrever("oferta/ssd/index.html", demo("SSD", jsonld(produto())));
+    expect(verificarBuild(dist).erros.join("\n")).toMatch(/oferta\/ssd.*demonstração.*JSON-LD/);
+  });
+
+  it("acusa página sem o aviso quando outras o têm", () => {
+    escrever("termos/index.html", pagina("Termos"));
+    expect(verificarBuild(dist).erros.join("\n")).toMatch(/termos.*aviso de demonstração/);
+  });
+
+  it("acusa página em demonstração sem noindex", () => {
+    escrever("termos/index.html", `<!doctype html><html><head><title>Termos</title></head><body>${AVISO}</body></html>`);
+    expect(verificarBuild(dist).erros.join("\n")).toMatch(/termos.*noindex/);
+  });
+
+  it("fora da demonstração continua exigindo JSON-LD", () => {
+    escrever("index.html", pagina("Início"));
+    escrever("oferta/ssd/index.html", pagina("SSD"));
+    expect(verificarBuild(dist).erros.join("\n")).toMatch(/oferta\/ssd.*JSON-LD/);
+  });
+});
+
 describe("site real", () => {
   it("catálogo vazio: constrói, mostra o estado vazio e não tem erros", () => {
     const tmp = mkdtempSync(join(tmpdir(), "snapshot-vazio-"));

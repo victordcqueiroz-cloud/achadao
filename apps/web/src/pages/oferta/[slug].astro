@@ -5,33 +5,39 @@ import Base from "../../layouts/Base.astro";
 import Etiqueta from "../../componentes/Etiqueta.astro";
 import DadosEstruturados from "../../componentes/DadosEstruturados.astro";
 import GraficoHistorico from "../../componentes/GraficoHistorico.astro";
-import { snapshot } from "../../dados";
-import { descreverFrete, formatarConferencia, formatarPreco } from "../../lib/formato";
+import SemFoto from "../../componentes/SemFoto.astro";
+import { naLoja, nomeLoja } from "@achadao/core";
+import { demonstracao as snapshotDeExemplo, snapshot } from "../../dados";
+import { descreverOferta } from "../../lib/descricao";
+import { descreverFrete, formatarConferencia } from "../../lib/formato";
 
 export const getStaticPaths = (() =>
   snapshot.ofertas.map((oferta) => ({ params: { slug: oferta.slug }, props: { oferta } }))) satisfies GetStaticPaths;
 
 interface Props {
   oferta: OfertaPublica;
+  /** Padrão: vem do snapshot. Em demonstração não há dados estruturados de produto (não é oferta real). */
+  demonstracao?: boolean;
 }
-const { oferta } = Astro.props;
+const { oferta, demonstracao = snapshotDeExemplo } = Astro.props;
 ---
 
 <Base
   titulo={oferta.titulo}
-  descricao={`${oferta.titulo} por ${formatarPreco(oferta.preco)} na ${oferta.loja}, com histórico de preço e selo de desconto real.`}
+  descricao={descreverOferta(oferta)}
   imagem={oferta.imagem ?? undefined}
   tipo="product"
+  demonstracao={demonstracao}
 >
-  <DadosEstruturados slot="head" oferta={oferta} />
+  {!demonstracao && <DadosEstruturados slot="head" oferta={oferta} />}
   <div class="contido pagina">
     <p class="voltar"><a href={`/`}>Voltar para as ofertas</a></p>
     <div class="topo">
-      <div class="foto">
+      <div class:list={["foto", { vazia: !oferta.imagem }]}>
         {oferta.imagem ? (
           <img src={oferta.imagem} alt="" width="480" height="360" />
         ) : (
-          <span class="sem-foto">{oferta.categoria}</span>
+          <SemFoto categoria={oferta.categoria} categoriaSlug={oferta.categoriaSlug} grande />
         )}
       </div>
       <div class="info">
@@ -39,12 +45,12 @@ const { oferta } = Astro.props;
         <Etiqueta oferta={oferta} grande />
         <p class="meta">{descreverFrete(oferta.frete)}</p>
         <p class="meta">
-          Vendido por {oferta.loja}{oferta.vendedorOficial ? ", loja oficial" : ""}
+          Vendido por {nomeLoja(oferta.loja)}{oferta.vendedorOficial ? ", loja oficial" : ""}
         </p>
         <p class="meta">Preço conferido em {formatarConferencia(oferta.ultimaConferencia)}</p>
         {oferta.disponivel ? (
           <a class="comprar" href={oferta.link} rel="sponsored nofollow" target="_blank">
-            Ver na {oferta.loja}
+            Ver oferta {naLoja(oferta.loja)}
           </a>
         ) : (
           <p class="indisponivel">Esgotado. Este produto não está disponível agora.</p>
@@ -74,8 +80,8 @@ const { oferta } = Astro.props;
     border-radius: var(--raio);
     overflow: hidden;
   }
+  .foto.vazia { aspect-ratio: auto; max-height: 200px; }
   .foto img { width: 100%; height: 100%; object-fit: contain; }
-  .sem-foto { color: var(--texto-2); }
   .info { display: grid; gap: var(--espaco-2); }
   h1 { margin: 0; font-size: var(--t-28); line-height: 1.2; font-weight: 600; }
   h2 { margin: 0 0 var(--espaco-2); font-size: var(--t-20); }

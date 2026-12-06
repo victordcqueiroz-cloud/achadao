@@ -48,6 +48,8 @@ describe("páginas", () => {
     const dados = (await (GET({} as never) as Response).json()) as Record<string, unknown>[];
     expect(dados).toHaveLength(snapshot.ofertas.length);
     expect(Object.keys(dados[0]!).sort()).toEqual(["categoria", "loja", "preco", "slug", "titulo"]);
+    // nome de exibição da loja, nunca o id cru
+    expect(new Set(dados.map((d) => d["loja"]))).toEqual(new Set(["Loja de exemplo"]));
   });
 });
 
