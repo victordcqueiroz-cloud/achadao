@@ -20,7 +20,7 @@ describe("FaixaQuedas", () => {
   it("ignora queda 0, linka a oferta e duplica a lista só para o loop (aria-hidden, tabindex -1)", async () => {
     const html = await c.renderToString(FaixaQuedas, { props: { quedas } });
     expect(html).not.toContain("Sem queda");
-    expect(html).toContain(`SSD 1 TB caiu 12%, agora ${formatarPreco(349)}`);
+    expect(html).toContain(`SSD 1 TB: ${formatarPreco(349)}, 12% abaixo do preço típico`);
     expect(html.match(/href="\/oferta\/a"/g)).toHaveLength(2);
     expect(html).toContain('aria-hidden="true"');
     expect(html.match(/tabindex="-1"/g)).toHaveLength(1);

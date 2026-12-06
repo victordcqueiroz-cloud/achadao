@@ -5,6 +5,7 @@ import { formatarPreco } from "../lib/formato";
 interface Props {
   quedas: Snapshot["quedas"];
 }
+// O snapshot só traz quedas honestas (selo menor preço ou normal, medidas contra o preço típico).
 const quedas = Astro.props.quedas.filter((q) => q.queda > 0);
 ---
 
@@ -20,7 +21,7 @@ const quedas = Astro.props.quedas.filter((q) => q.queda > 0);
                 <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
                   <path d="M12 5v14m0 0-6-6m6 6 6-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
-                <span>{q.titulo} caiu {q.queda}%, agora {formatarPreco(q.preco)}</span>
+                <span>{q.titulo}: {formatarPreco(q.preco)}, {q.queda}% abaixo do preço típico</span>
               </a>
             </li>
           ))}
@@ -32,7 +33,7 @@ const quedas = Astro.props.quedas.filter((q) => q.queda > 0);
                 <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
                   <path d="M12 5v14m0 0-6-6m6 6 6-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
-                <span>{q.titulo} caiu {q.queda}%, agora {formatarPreco(q.preco)}</span>
+                <span>{q.titulo}: {formatarPreco(q.preco)}, {q.queda}% abaixo do preço típico</span>
               </a>
             </li>
           ))}

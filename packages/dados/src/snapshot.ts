@@ -1,9 +1,11 @@
-import { slugificar, type ResultadoSelo } from "@achadao/core";
+import { slugificar, type ResultadoSelo, type Selo } from "@achadao/core";
 import type { RepositorioOfertas } from "./repositorio";
 
 const DIA_MS = 24 * 60 * 60 * 1000;
 const DIAS_HISTORICO = 60;
 const MAX_QUEDAS = 12;
+const QUEDA_MINIMA = 5;
+const SELOS_DE_QUEDA: ReadonlySet<Selo> = new Set<Selo>(["menor_preco", "normal"]);
 
 export type OfertaPublica = {
   slug: string;
@@ -69,12 +71,14 @@ export async function exportarSnapshot(repo: RepositorioOfertas, agora: Date): P
   }
   const categorias = [...porCategoria.values()].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
 
+  // Só quedas honestas: medidas contra o preço típico (mediana diária de 60 dias) e nunca de ofertas
+  // com desconto maquiado ou histórico em formação.
   const quedas = ofertas
     .flatMap((o) => {
-      const anterior = o.historico.at(-2);
-      if (!o.disponivel || !anterior || o.preco >= anterior.preco) return [];
-      const queda = Math.round(((anterior.preco - o.preco) / anterior.preco) * 100);
-      return [{ slug: o.slug, titulo: o.titulo, preco: o.preco, queda }];
+      const tipico = o.selo.precoTipico;
+      if (!o.disponivel || !SELOS_DE_QUEDA.has(o.selo.selo) || tipico === null || tipico <= 0) return [];
+      const queda = Math.round((1 - o.preco / tipico) * 100);
+      return queda >= QUEDA_MINIMA ? [{ slug: o.slug, titulo: o.titulo, preco: o.preco, queda }] : [];
     })
     .sort((a, b) => b.queda - a.queda)
     .slice(0, MAX_QUEDAS);

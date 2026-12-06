@@ -17,6 +17,8 @@ const porSlug = new Map(ofertas.map((o) => [o.slug, o]));
 const despencou = quedas
   .filter((q) => q.queda > 0)
   .flatMap((q) => porSlug.get(q.slug) ?? [])
+  // Defesa extra: nunca promover desconto maquiado nem histórico em formação.
+  .filter((o) => o.disponivel && (o.selo.selo === "menor_preco" || o.selo.selo === "normal"))
   .slice(0, VITRINE);
 const menorPreco = ofertas
   .filter((o) => o.disponivel && o.selo.selo === "menor_preco")

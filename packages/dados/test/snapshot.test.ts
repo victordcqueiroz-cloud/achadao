@@ -100,25 +100,43 @@ describe("exportarSnapshot", () => {
     expect(s.ofertas.map((o) => o.titulo)).toEqual(["Y", "X", "Z", "A", "B"]);
   });
 
-  it("quedas: só disponíveis com preço abaixo do ponto anterior, maior queda primeiro, máx 12", async () => {
-    const mk = (n: number, anterior: number, atual: number, extra: Partial<OfertaSalva> = {}) =>
+  it("quedas: medidas contra o preço típico, só disponíveis com selo menor_preco ou normal, mínimo 5%, maior primeiro, máx 12", async () => {
+    const mk = (n: number, atual: number, extra: Partial<OfertaSalva> = {}) =>
       oferta({
         id: `q${n}`, idNaLoja: `q${n}`, slug: `q${n}`, titulo: `Q${n}`, preco: atual,
-        historico: [
-          { em: dias(3), preco: anterior },
-          { em: dias(1), preco: atual },
-        ],
+        selo: { selo: n % 2 === 0 ? "menor_preco" : "normal", descontoReal: 100 - atual, precoTipico: 100 },
+        historico: [{ em: dias(1), preco: atual }],
         ...extra,
       });
     const lista: OfertaSalva[] = [];
-    for (let i = 1; i <= 14; i++) lista.push(mk(i, 100, 100 - i)); // quedas de 1% a 14%
-    lista.push(mk(20, 100, 50, { disponivel: false })); // indisponível
-    lista.push(mk(21, 100, 100)); // igual
-    lista.push(mk(22, 100, 120)); // subiu
-    lista.push(oferta({ id: "s", idNaLoja: "s", slug: "s", titulo: "Sem", historico: [{ em: dias(1), preco: 100 }] }));
+    for (let i = 1; i <= 14; i++) lista.push(mk(i, 100 - (i + 4))); // quedas de 5% a 18%
+    lista.push(mk(20, 50, { disponivel: false })); // indisponível
+    lista.push(mk(21, 96)); // 4%: abaixo do mínimo
+    lista.push(mk(22, 120)); // acima do típico
+    lista.push(mk(23, 40, { selo: { selo: "maquiado", descontoReal: 60, precoTipico: 100, motivo: "de_inflado" } }));
+    lista.push(mk(24, 40, { selo: { selo: "maquiado", descontoReal: 60, precoTipico: 100, motivo: "alta_previa" } }));
+    lista.push(mk(25, 40, { selo: { selo: "formacao", descontoReal: null, precoTipico: null } }));
+    // queda grande em relação ao ponto anterior, mas o preço está no típico: não é queda
+    lista.push(mk(26, 100, { historico: [{ em: dias(3), preco: 200 }, { em: dias(1), preco: 100 }] }));
     const s = await exportarSnapshot(await repoCom(...lista), AGORA);
     expect(s.quedas).toHaveLength(12);
-    expect(s.quedas[0]).toEqual({ slug: "q14", titulo: "Q14", preco: 86, queda: 14 });
-    expect(s.quedas.map((q) => q.queda)).toEqual([14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3]);
+    expect(s.quedas[0]).toEqual({ slug: "q14", titulo: "Q14", preco: 82, queda: 18 });
+    expect(s.quedas.map((q) => q.queda)).toEqual([18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7]);
+    for (const fora of ["q20", "q21", "q22", "q23", "q24", "q25", "q26"]) expect(s.quedas.map((q) => q.slug)).not.toContain(fora);
+  });
+
+  it("quedas: maquiado e formação ficam de fora mesmo sendo as maiores", async () => {
+    const repo = await repoCom(
+      oferta({ id: "m", idNaLoja: "m", slug: "m", preco: 40, selo: { selo: "maquiado", descontoReal: 60, precoTipico: 100, motivo: "de_inflado" } }),
+      oferta({ id: "f", idNaLoja: "f", slug: "f", preco: 40, selo: { selo: "formacao", descontoReal: null, precoTipico: null } }),
+      oferta({ id: "n", idNaLoja: "n", slug: "n", preco: 95, selo: { selo: "normal", descontoReal: 5, precoTipico: 100 } }),
+      oferta({ id: "x", idNaLoja: "x", slug: "x", preco: 96, selo: { selo: "menor_preco", descontoReal: 4, precoTipico: 100 } }),
+    );
+    expect((await exportarSnapshot(repo, AGORA)).quedas).toEqual([{ slug: "n", titulo: "Fone", preco: 95, queda: 5 }]);
+  });
+
+  it("carrega o motivo do maquiado no selo", async () => {
+    const repo = await repoCom(oferta({ selo: { selo: "maquiado", descontoReal: 3, precoTipico: 103, motivo: "alta_previa" } }));
+    expect((await exportarSnapshot(repo, AGORA)).ofertas[0]!.selo).toEqual({ selo: "maquiado", descontoReal: 3, precoTipico: 103, motivo: "alta_previa" });
   });
 });
