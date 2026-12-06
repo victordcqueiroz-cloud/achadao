@@ -21,10 +21,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm audit --audit-level=high
+      # O CI usa dados de exemplo; nunca recebe segredos. O snapshot vem antes: o site e seus testes o importam.
+      - run: npm run snapshot:exemplo
       - run: npm run typecheck
       - run: npm test
-      # O CI usa dados de exemplo; nunca recebe segredos.
-      - run: npm run snapshot:exemplo
       - run: npm run build -w apps/web
       - run: npm run verificar
       - run: npx playwright install --with-deps chromium

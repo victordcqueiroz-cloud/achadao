@@ -16,12 +16,6 @@ jobs:
   coletar-e-publicar:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -31,11 +25,28 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # Cada segredo só existe no passo que precisa dele.
       # Falha (e nada é publicado) se todos os coletores falharem.
-      - run: npm run coletar
-      - run: npm run snapshot -w packages/dados
-      - run: npm run build -w apps/web
+      - name: Coletar
+        run: npm run coletar
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      - name: Exportar snapshot
+        run: npm run snapshot -w packages/dados
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      - name: Construir o site
+        run: npm run build -w apps/web
+        env:
+          # Endereço público (variável do repositório); vazio usa https://achadao.pages.dev
+          SITE_URL: ${{ vars.SITE_URL }}
       # Se a verificação falhar, o deploy abaixo não roda.
       - run: npm run verificar
       - name: Publicar no Cloudflare Pages
         run: npx --no-install wrangler pages deploy apps/web/dist --project-name "$CLOUDFLARE_PAGES_PROJECT" --branch main
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
