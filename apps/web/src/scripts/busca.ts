@@ -25,7 +25,7 @@ function iniciar(): void {
       const li = document.createElement("li");
       const a = document.createElement("a");
       a.href = `/oferta/${encodeURIComponent(item.slug)}`;
-      a.textContent = `${item.titulo}, ${formatarPreco(item.preco)}`;
+      a.textContent = `${item.titulo}, ${formatarPreco(item.preco)}, ${item.loja}`;
       li.append(a);
       resultados.append(li);
     }

@@ -1,6 +1,6 @@
 ---
 import type { OfertaPublica } from "@achadao/dados";
-import { SITE } from "@achadao/core";
+import { SITE, nomeLoja } from "@achadao/core";
 
 interface Props {
   oferta: OfertaPublica;
@@ -19,7 +19,7 @@ const dados = {
     price: oferta.preco,
     priceCurrency: "BRL",
     availability: oferta.disponivel ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
-    seller: { "@type": "Organization", name: oferta.loja },
+    seller: { "@type": "Organization", name: nomeLoja(oferta.loja) },
   },
 };
 // "<" vira <: um "</script>" no título não consegue fechar o bloco. O conteúdo é só dados (não executa).

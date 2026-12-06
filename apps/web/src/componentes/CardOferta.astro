@@ -1,7 +1,9 @@
 ---
 import type { OfertaPublica } from "@achadao/dados";
 import { descreverFrete } from "../lib/formato";
+import { nomeLoja } from "@achadao/core";
 import Etiqueta from "./Etiqueta.astro";
+import SemFoto from "./SemFoto.astro";
 
 interface Props {
   oferta: OfertaPublica;
@@ -10,17 +12,17 @@ const { oferta } = Astro.props;
 ---
 
 <article class="card">
-  <div class="foto">
+  <div class:list={["foto", { vazia: !oferta.imagem }]}>
     {oferta.imagem ? (
       <img src={oferta.imagem} alt="" width="320" height="240" loading="lazy" decoding="async" />
     ) : (
-      <span class="sem-foto">{oferta.categoria}</span>
+      <SemFoto categoria={oferta.categoria} categoriaSlug={oferta.categoriaSlug} />
     )}
   </div>
   <div class="corpo">
     <h3 class="titulo"><a href={`/oferta/${oferta.slug}`}>{oferta.titulo}</a></h3>
     <Etiqueta oferta={oferta} />
-    <p class="meta">{oferta.loja}</p>
+    <p class="meta">{nomeLoja(oferta.loja)}</p>
     <p class="meta">{descreverFrete(oferta.frete)}</p>
   </div>
   <button type="button" class="fav" data-favorito={oferta.slug} aria-pressed="false" hidden>
@@ -53,8 +55,8 @@ const { oferta } = Astro.props;
     background: var(--fundo);
     border-bottom: 1px solid var(--linha);
   }
+  .foto.vazia { aspect-ratio: auto; }
   .foto img { width: 100%; height: 100%; object-fit: contain; }
-  .sem-foto { color: var(--texto-2); font-size: var(--t-14); padding: var(--espaco-2); text-align: center; }
   .corpo { display: grid; gap: var(--espaco-1); padding: var(--espaco-2); align-content: start; }
   .titulo { margin: 0; font-size: var(--t-16); font-weight: 600; line-height: 1.3; }
   .titulo a { text-decoration: none; display: block; min-height: 44px; }

@@ -6,7 +6,7 @@ import Vitrine from "../componentes/Vitrine.astro";
 import Etiqueta from "../componentes/Etiqueta.astro";
 import { snapshot } from "../dados";
 import { descreverFrete } from "../lib/formato";
-import { SITE } from "@achadao/core";
+import { SITE, nomeLoja } from "@achadao/core";
 
 const { ofertas, categorias, quedas } = snapshot;
 const destaque = ofertas
@@ -46,7 +46,7 @@ const menorPreco = ofertas
             <div class="destaque-corpo">
               <p class="titulo"><a href={`/oferta/${destaque.slug}`}>{destaque.titulo}</a></p>
               <Etiqueta oferta={destaque} grande />
-              <p class="meta">{destaque.loja}. {descreverFrete(destaque.frete)}</p>
+              <p class="meta">{nomeLoja(destaque.loja)}. {descreverFrete(destaque.frete)}</p>
             </div>
           </section>
         )}
