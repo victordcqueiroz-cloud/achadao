@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import type { Loja, PontoPreco } from "@achadao/core";
+import type { Loja, MotivoMaquiado, PontoPreco } from "@achadao/core";
 import type { OfertaSalva, RepositorioOfertas } from "./repositorio";
 
 type LinhaHistorico = { preco: number | string; em: string };
@@ -21,6 +21,7 @@ type LinhaOferta = {
   selo: OfertaSalva["selo"]["selo"];
   desconto_real: number | string | null;
   preco_tipico: number | string | null;
+  motivo?: MotivoMaquiado | null;
   historico_precos?: LinhaHistorico[];
 };
 
@@ -51,6 +52,7 @@ function deLinha(l: LinhaOferta): OfertaSalva {
       selo: l.selo,
       descontoReal: numOuNulo(l.desconto_real),
       precoTipico: numOuNulo(l.preco_tipico),
+      ...(l.selo === "maquiado" && l.motivo ? { motivo: l.motivo } : {}),
     },
     historico,
   };
@@ -76,6 +78,7 @@ function paraLinha(o: OfertaSalva) {
     selo: o.selo.selo,
     desconto_real: o.selo.descontoReal,
     preco_tipico: o.selo.precoTipico,
+    motivo: o.selo.selo === "maquiado" ? (o.selo.motivo ?? null) : null,
   };
 }
 

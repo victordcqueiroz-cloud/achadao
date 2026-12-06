@@ -12,11 +12,17 @@ const { oferta, grande = false } = Astro.props;
 
 <div class:list={["etiqueta", { grande }]}>
   {oferta.disponivel ? (
-    <p class="preco">{formatarPreco(oferta.preco)}</p>
+    <>
+      <p class="preco">{formatarPreco(oferta.preco)}</p>
+      <Selo oferta={oferta} />
+    </>
   ) : (
-    <p class="esgotado">Esgotado</p>
+    <>
+      <p class="esgotado">Esgotado</p>
+      {/* Sem selo: esgotada não é oferta. Só o último preço visto, para referência. */}
+      <p class="ultimo">Último preço registrado: {formatarPreco(oferta.preco)}</p>
+    </>
   )}
-  <Selo oferta={oferta} />
 </div>
 
 <style>
@@ -39,4 +45,5 @@ const { oferta, grande = false } = Astro.props;
     color: var(--texto-2);
   }
   .grande .esgotado { font-size: var(--t-40); }
+  .ultimo { margin: 0; color: var(--texto-2); font-size: var(--t-14); }
 </style>

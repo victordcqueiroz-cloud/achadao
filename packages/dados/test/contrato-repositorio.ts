@@ -81,5 +81,13 @@ export function contratoRepositorio(nome: string, criar: () => Promise<Repositor
       expect(ordenar((await buscar(repo, mk())).historico)).toEqual(ordenar([{ em: em(1), preco: 10 }, { em: em(3), preco: 12 }]));
     });
 
+    it("guarda o selo com o motivo do maquiado", async () => {
+      const repo = await criar();
+      const mk = nova();
+      await repo.salvar(mk({ selo: { selo: "maquiado", descontoReal: 5, precoTipico: 105, motivo: "de_inflado" } }));
+      expect((await buscar(repo, mk())).selo).toEqual({ selo: "maquiado", descontoReal: 5, precoTipico: 105, motivo: "de_inflado" });
+      await repo.salvar(mk({ selo: { selo: "normal", descontoReal: 0, precoTipico: 100 } }));
+      expect((await buscar(repo, mk())).selo).toEqual({ selo: "normal", descontoReal: 0, precoTipico: 100 });
+    });
   });
 }

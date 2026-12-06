@@ -6,6 +6,7 @@ import Selo from "../src/componentes/Selo.astro";
 import Etiqueta from "../src/componentes/Etiqueta.astro";
 import GraficoHistorico from "../src/componentes/GraficoHistorico.astro";
 import Base from "../src/layouts/Base.astro";
+import { formatarPreco } from "../src/lib/formato";
 
 const base: OfertaPublica = {
   slug: "fone-teste-loja",
@@ -85,6 +86,24 @@ describe("Selo", () => {
     const html = await render(Selo, { selo: casos[3]! });
     expect(html).toContain("4%");
   });
+  const textoDe = (html: string) => html.replace(/<svg[\s\S]*?<\/svg>/g, "").replace(/<[^>]+>/g, "").replace(/[ \t\n]+/g, " ").trim();
+  it("maquiado por preço 'de' inflado diz isso e mostra o 'de' da loja riscado, como alegação da loja", async () => {
+    const html = await render(Selo, { precoDe: 189, selo: { selo: "maquiado", descontoReal: 4, precoTipico: 125, motivo: "de_inflado" } });
+    expect(textoDe(html)).toContain("Preço “de” inflado: desconto real de 4%");
+    expect(textoDe(html)).toContain(`A loja anuncia de ${formatarPreco(189)}`);
+    expect(html).toMatch(new RegExp(`<s[^>]*>${formatarPreco(189).replace("$", "\\$")}</s>`));
+    expect(textoDe(html)).not.toContain("não o anunciado");
+  });
+  it("maquiado por alta antes da queda diz isso e não fala de preço anunciado", async () => {
+    const html = await render(Selo, { precoDe: null, selo: { selo: "maquiado", descontoReal: 4, precoTipico: 125, motivo: "alta_previa" } });
+    expect(textoDe(html)).toContain("Preço subiu antes da queda: desconto real de 4%");
+    expect(textoDe(html)).not.toMatch(/anunci/);
+    expect(html).not.toMatch(/<s[ >]/);
+  });
+  it("maquiado sem desconto real diz que não há desconto real", async () => {
+    const html = await render(Selo, { precoDe: null, selo: { selo: "maquiado", descontoReal: 0, precoTipico: 125, motivo: "alta_previa" } });
+    expect(textoDe(html)).toContain("Preço subiu antes da queda: sem desconto real");
+  });
 });
 
 describe("Etiqueta", () => {
@@ -92,6 +111,13 @@ describe("Etiqueta", () => {
     const html = await render(Etiqueta);
     expect(html).toContain("R$ 119,90");
     expect(html).toContain("Menor preço em 60 dias");
+  });
+  it("esgotada não mostra selo de oferta, só o último preço registrado", async () => {
+    const html = await render(Etiqueta, { disponivel: false });
+    expect(html).toContain("Esgotado");
+    expect(html).toContain(`Último preço registrado: ${formatarPreco(119.9)}`);
+    expect(html).not.toContain("Menor preço em 60 dias");
+    expect(html).not.toContain("selo-");
   });
 });
 
