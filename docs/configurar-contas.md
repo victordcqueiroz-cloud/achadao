@@ -79,11 +79,14 @@ Na aba **Secrets** (botão "New repository secret"), crie os 4 segredos, com exa
 | `CLOUDFLARE_API_TOKEN` | token criado no passo 3 |
 | `CLOUDFLARE_ACCOUNT_ID` | Account ID da Cloudflare |
 
-Na aba **Variables** (botão "New repository variable"), crie 1 variável (não é segredo):
+Na aba **Variables** (botão "New repository variable"), crie as variáveis (não são segredos):
 
 | Nome | Valor |
 |---|---|
 | `CLOUDFLARE_PAGES_PROJECT` | o nome do projeto no Cloudflare Pages (ex.: `achadao`) |
+| `SITE_URL` | o endereço público do site, com `https://` e sem barra no fim (ex.: `https://achadao.pages.dev`, ou o seu domínio quando tiver um) |
+
+`SITE_URL` é usada no build para os links canônicos, o sitemap e o `robots.txt`. É opcional: se não existir, o site usa `https://achadao.pages.dev`. Se o nome do seu projeto no Cloudflare for outro, crie a variável com `https://<nome-do-projeto>.pages.dev`; senão os buscadores recebem o endereço errado.
 
 ### Ligar a varredura de segredos
 
