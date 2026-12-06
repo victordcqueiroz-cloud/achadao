@@ -21,9 +21,9 @@ export async function gerarSnapshotExemplo(opcoes: OpcoesSnapshotExemplo = {}): 
   const inicio = agora.getTime() - dias * DIA_MS;
   for (let t = inicio; t < agora.getTime(); t += DUAS_HORAS_MS) {
     const instante = new Date(t);
-    await executarColeta([new ColetorExemplo(1, { agora: () => instante })], repo, instante);
+    await executarColeta([new ColetorExemplo(1, { agora: () => instante, fim: agora })], repo, instante);
   }
-  await executarColeta([new ColetorExemplo(1, { agora: () => agora })], repo, agora);
+  await executarColeta([new ColetorExemplo(1, { agora: () => agora, fim: agora })], repo, agora);
   return gravarSnapshot(await exportarSnapshot(repo, agora), opcoes.caminho ?? caminhoSnapshotPadrao());
 }
 

@@ -99,7 +99,8 @@ test("a página inicial tem as vitrines Despencou agora e Menor preço em 60 dia
   await page.goto("/");
   for (const t of ["Despencou agora", "Menor preço em 60 dias"]) {
     const v = page.getByRole("region", { name: t });
-    if (await v.count()) expect(await v.locator("li").count()).toBeGreaterThan(0);
+    await expect(v).toHaveCount(1);
+    expect(await v.locator("li").count(), t).toBeGreaterThan(0);
   }
 });
 

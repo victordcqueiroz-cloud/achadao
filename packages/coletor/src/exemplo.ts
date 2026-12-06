@@ -73,42 +73,89 @@ function aleatorio(chave: string): number {
   return (h >>> 0) / 2 ** 32;
 }
 
+const DIA_MS = 24 * 60 * 60 * 1000;
+const CICLO_MS = 60 * DIA_MS;
+
+/**
+ * Cenários de preço, pelo índice do produto no catálogo. Os demais ficam estáveis com ruído de ±3%.
+ * - queda: queda de verdade e mantida, começou `dias` antes do fim, preço fixo `fator` do base.
+ * - alta e queda: sobe 35% nos 12 dias antes do fim e "cai" para +20% nos 2 últimos (metade do dobro).
+ * - de inflado: preço estável, mas "de" de 1,8x o base.
+ * - novo: só aparece nos últimos 10 dias (histórico em formação).
+ */
+const QUEDAS: Record<number, { dias: number; fator: number }> = {
+  1: { dias: 3, fator: 0.78 },
+  7: { dias: 5, fator: 0.7 },
+  10: { dias: 2, fator: 0.85 },
+  21: { dias: 4, fator: 0.82 },
+  30: { dias: 6, fator: 0.88 },
+};
+const ALTA_E_QUEDA = new Set([11]);
+const DE_INFLADO = new Set([4, 24]);
+const NOVO = 38;
+const SOME_NOS_SLOTS_IMPARES = 39;
+
+function fatorDoPreco(i: number, diasAteFim: number, ruido: number): number {
+  const queda = QUEDAS[i];
+  if (queda && diasAteFim < queda.dias) return queda.fator; // preço de promoção fixo
+  if (ALTA_E_QUEDA.has(i)) {
+    if (diasAteFim < 2) return 1.2;
+    if (diasAteFim < 12) return 1.35;
+  }
+  return 1 + 0.06 * (ruido - 0.5); // ±3%
+}
+
 export class ColetorExemplo implements Coletor {
   readonly loja = "exemplo" as const;
   private readonly agora: () => Date;
+  private readonly fim: Date | undefined;
 
+  /**
+   * `fim`: instante em que termina a simulação (o snapshot de exemplo passa o "agora" final), para os
+   * cenários acontecerem no fim da janela. Sem ele (coleta contínua), os cenários se repetem a cada 60 dias.
+   */
   constructor(
     private readonly semente: number,
-    opcoes: { agora?: () => Date } = {},
+    opcoes: { agora?: () => Date; fim?: Date } = {},
   ) {
     this.agora = opcoes.agora ?? (() => new Date());
+    this.fim = opcoes.fim;
   }
 
   async coletar(): Promise<OfertaColetada[]> {
-    const slot = Math.floor(this.agora().getTime() / DUAS_HORAS_MS);
+    const agora = this.agora().getTime();
+    const slot = Math.floor(agora / DUAS_HORAS_MS);
+    const fim = this.fim?.getTime() ?? Math.ceil((agora + 1) / CICLO_MS) * CICLO_MS;
+    const diasAteFim = (fim - agora) / DIA_MS;
     const ofertas: OfertaColetada[] = [];
     let i = 0;
     for (const [categoria, produtos] of Object.entries(CATALOGO)) {
       for (const [titulo, base] of produtos) {
         const idNaLoja = `ex-${String(i + 1).padStart(3, "0")}`;
-        // preço varia de 85% a 115% do base a cada slot de 2 horas
-        const fator = 0.85 + 0.3 * aleatorio(`${this.semente}:${idNaLoja}:${slot}`);
+        const indice = i++;
+        if (indice === NOVO && diasAteFim >= 10) continue;
+        const fator = fatorDoPreco(indice, diasAteFim, aleatorio(`${this.semente}:${idNaLoja}:${slot}`));
         const preco = Math.round(base * fator * 100) / 100;
-        const inflado = i % 10 === 4; // "de" muito acima do normal (> 1.5x)
+        const precoDe = DE_INFLADO.has(indice)
+          ? Math.round(base * 1.8 * 100) / 100
+          : ALTA_E_QUEDA.has(indice)
+            ? Math.round(base * 1.4 * 100) / 100
+            : indice % 3 === 0
+              ? Math.round(base * 1.1 * 100) / 100
+              : null;
         ofertas.push({
           loja: this.loja,
           idNaLoja,
           titulo,
           categoria,
           preco,
-          precoDe: inflado ? Math.round(base * 1.8 * 100) / 100 : i % 3 === 0 ? Math.round(base * 1.1 * 100) / 100 : null,
-          frete: i % 7 === 3 ? 19.9 : 0,
+          precoDe,
+          frete: indice % 7 === 3 ? 19.9 : 0,
           imagem: null,
           link: `https://example.com/p/${idNaLoja}`,
-          disponivel: !(i === 39 && slot % 2 === 1), // some nos slots ímpares
-          vendedorOficial: i % 6 !== 5,
+          disponivel: !(indice === SOME_NOS_SLOTS_IMPARES && slot % 2 === 1),
+          vendedorOficial: indice % 6 !== 5,
         });
-        i++;
       }
     }
     return ofertas;

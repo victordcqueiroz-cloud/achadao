@@ -65,9 +65,39 @@ describe("ListaOfertas", () => {
 });
 
 describe("vitrines da home", () => {
-  it("mostra Despencou agora e Menor preço em 60 dias quando há dados", async () => {
+  const secao = (html: string, id: string) => {
+    const ini = html.indexOf(`aria-labelledby="${id}"`);
+    expect(ini, id).toBeGreaterThan(-1);
+    return html.slice(ini, html.indexOf("</section>", ini));
+  };
+  const slugs = (trecho: string) => [...new Set([...trecho.matchAll(/href="\/oferta\/([^"]+)"/g)].map((m) => m[1]!))];
+
+  it("o snapshot de exemplo tem dados para as duas vitrines", () => {
+    expect(snapshot.quedas.length).toBeGreaterThanOrEqual(3);
+    expect(snapshot.ofertas.filter((o) => o.disponivel && o.selo.selo === "menor_preco").length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("Despencou agora mostra só ofertas honestas (nunca maquiado nem formação)", async () => {
     const html = await c.renderToString(Inicio);
-    if (snapshot.quedas.some((q) => q.queda > 0)) expect(html).toContain("Despencou agora");
-    if (snapshot.ofertas.some((o) => o.disponivel && o.selo.selo === "menor_preco")) expect(html).toContain("Menor preço em 60 dias");
+    const lista = slugs(secao(html, "h-despencou"));
+    expect(lista.length).toBeGreaterThan(0);
+    const porSlug = new Map(snapshot.ofertas.map((o) => [o.slug, o]));
+    for (const s of lista) expect(["menor_preco", "normal"], s).toContain(porSlug.get(s)!.selo.selo);
+  });
+
+  it("Menor preço em 60 dias mostra só ofertas com esse selo", async () => {
+    const html = await c.renderToString(Inicio);
+    const lista = slugs(secao(html, "h-menor"));
+    expect(lista.length).toBeGreaterThan(0);
+    const porSlug = new Map(snapshot.ofertas.map((o) => [o.slug, o]));
+    for (const s of lista) expect(porSlug.get(s)!.selo.selo, s).toBe("menor_preco");
+  });
+
+  it("a faixa de quedas não traz ofertas maquiadas", async () => {
+    const maquiada = snapshot.ofertas.find((o) => o.selo.selo === "maquiado")!;
+    expect(maquiada).toBeDefined();
+    const html = await c.renderToString(Inicio);
+    const faixa = html.slice(html.indexOf("data-faixa"), html.indexOf("</section>", html.indexOf("data-faixa")));
+    expect(faixa).not.toContain(maquiada.slug);
   });
 });

@@ -29,9 +29,11 @@ describe("executarColeta", () => {
   it("falha do primeiro sozinho não marca ofertas existentes", async () => {
     const repo = new RepositorioMemoria();
     await executarColeta([new ColetorExemplo(1, { agora: () => t0 })], repo, t0);
+    const disponiveisAntes = (await repo.listarPorLoja("exemplo")).filter((o) => o.disponivel).length;
+    expect(disponiveisAntes).toBeGreaterThanOrEqual(38);
     const falho: Coletor = { loja: "exemplo", coletar: async () => { throw new Error("x"); } };
     await executarColeta([falho], repo, t0);
     const lista = await repo.listarPorLoja("exemplo");
-    expect(lista.filter((o) => o.disponivel).length).toBeGreaterThanOrEqual(39);
+    expect(lista.filter((o) => o.disponivel).length).toBe(disponiveisAntes);
   });
 });
