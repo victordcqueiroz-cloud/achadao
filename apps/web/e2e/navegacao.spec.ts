@@ -119,6 +119,21 @@ test.describe("filtros, busca e favoritos", () => {
     await expect(page.locator("[data-lista] > li:not([hidden])")).toHaveCount(1);
   });
 
+  test("favoritar numa vitrine da home marca também a cópia na lista principal", async ({ page }) => {
+    await page.goto("/");
+    const naVitrine = page.locator("[data-vitrine] button[data-favorito]").first();
+    const slug = await naVitrine.getAttribute("data-favorito");
+    expect(slug).toBeTruthy();
+    const naLista = page.locator(`[data-lista] button[data-favorito="${slug}"]`);
+    await expect(naLista).toHaveCount(1);
+    await expect(naLista).toHaveAttribute("aria-pressed", "false");
+    await naVitrine.click();
+    await expect(naVitrine).toHaveAttribute("aria-pressed", "true");
+    await expect(naLista).toHaveAttribute("aria-pressed", "true");
+    await naLista.click();
+    await expect(naVitrine).toHaveAttribute("aria-pressed", "false");
+  });
+
   test("filtro de frete grátis e ordenação mudam a lista", async ({ page }) => {
     await page.goto("/");
     const visiveis = page.locator("[data-lista] > li:not([hidden])");
@@ -148,6 +163,19 @@ test.describe("filtros, busca e favoritos", () => {
     await campo.fill("a");
     await expect(page.locator("[data-resultados] a").first()).toBeVisible();
   });
+});
+
+test("com dados de exemplo, toda página avisa que é demonstração e fica fora dos buscadores", async ({ page }) => {
+  await page.goto("/");
+  const oferta = (await page.locator("[data-lista] h3 a").first().getAttribute("href")) ?? "/";
+  for (const rota of ["/", "/cupons", "/como-funciona", oferta]) {
+    await page.goto(rota);
+    await expect(page.getByText("Site em demonstração: produtos e preços de exemplo, não são ofertas reais.")).toBeVisible();
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");
+  }
+  await page.goto(oferta);
+  expect(await page.locator('script[type="application/ld+json"]').count()).toBe(0);
+  await expect(page.getByRole("link", { name: "Ver oferta na Loja de exemplo" })).toBeVisible();
 });
 
 test("nenhuma página de lista tem script ou estilo inline (CSP)", async ({ page }) => {

@@ -31,7 +31,9 @@ function iniciar(): void {
       if (favoritos.has(slug)) favoritos.delete(slug);
       else favoritos.add(slug);
       salvar(favoritos);
-      b.setAttribute("aria-pressed", String(favoritos.has(slug)));
+      // A mesma oferta pode aparecer mais de uma vez (vitrine e lista): todos os botões dela mudam juntos.
+      for (const igual of document.querySelectorAll<HTMLButtonElement>(`button[data-favorito="${CSS.escape(slug)}"]`))
+        igual.setAttribute("aria-pressed", String(favoritos.has(slug)));
       document.dispatchEvent(new CustomEvent(EVENTO));
     });
   }
