@@ -1,0 +1,87 @@
+---
+import "@fontsource/anton/latin-400.css";
+import "@fontsource/archivo/latin-400.css";
+import "@fontsource/archivo/latin-600.css";
+import "../estilos/tokens.css";
+import { SITE } from "@achadao/core";
+
+interface Props {
+  titulo: string;
+  descricao?: string;
+}
+const { titulo, descricao = `${SITE.nome} mostra se o desconto é de verdade, com o histórico de preços das ofertas.` } = Astro.props;
+const tituloCompleto = titulo === SITE.nome ? titulo : `${titulo} | ${SITE.nome}`;
+---
+
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content={descricao} />
+    <title>{tituloCompleto}</title>
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+    <header class="topo">
+      <div class="faixa" aria-hidden="true"></div>
+      <div class="contido barra">
+        <a class="marca" href="/">{SITE.nome}</a>
+        <nav aria-label="Principal">
+          <ul>
+            <li><a href="/">Início</a></li>
+            <li><a href="/cupons">Cupons</a></li>
+            <li><a href="/como-funciona">Como funciona</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+    <main id="conteudo" tabindex="-1">
+      <slot />
+    </main>
+    <footer class="rodape">
+      <div class="contido">
+        <p>O {SITE.nome} ganha uma pequena comissão quando você compra pelos links. O preço para você é o mesmo.</p>
+      </div>
+    </footer>
+  </body>
+</html>
+
+<style>
+  .pular {
+    position: absolute;
+    left: 0.5rem;
+    top: -4rem;
+    padding: 0.75rem 1rem;
+    background: var(--destaque);
+    color: var(--texto-sobre-destaque);
+    font-weight: 600;
+    z-index: 10;
+  }
+  .pular:focus { top: 0.5rem; }
+  .faixa { height: 4px; background: var(--destaque); }
+  .topo { border-bottom: 1px solid var(--linha); }
+  .barra {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 var(--espaco-3);
+  }
+  .marca {
+    font-family: var(--fonte-titulo);
+    font-size: var(--t-28);
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  nav ul { display: flex; flex-wrap: wrap; gap: 0 var(--espaco-2); list-style: none; margin: 0; padding: 0; }
+  nav a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 0.25rem; }
+  main { min-height: 60vh; padding-block: var(--espaco-3) var(--espaco-4); }
+  main:focus { outline: none; }
+  .rodape { border-top: 1px solid var(--linha); padding-block: var(--espaco-3); color: var(--texto-2); font-size: var(--t-14); }
+  .rodape p { margin: 0; max-width: 60ch; }
+</style>

@@ -1,0 +1,23 @@
+{
+  "name": "@achadao/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "test": "vitest run",
+    "typecheck": "astro check"
+  },
+  "dependencies": {
+    "@achadao/core": "*",
+    "@achadao/dados": "*",
+    "@fontsource/anton": "^5.1.0",
+    "@fontsource/archivo": "^5.1.0",
+    "astro": "^5.0.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.4"
+  }
+}

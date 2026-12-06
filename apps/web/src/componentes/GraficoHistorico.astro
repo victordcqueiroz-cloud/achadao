@@ -1,0 +1,43 @@
+---
+import type { OfertaPublica } from "@achadao/dados";
+import { descreverHistorico, formatarPreco } from "../lib/formato";
+import { ALTURA, LARGURA, calcularGeometria } from "../lib/grafico";
+
+interface Props {
+  oferta: OfertaPublica;
+}
+const { oferta } = Astro.props;
+const tipico = oferta.selo.precoTipico;
+const g = calcularGeometria(oferta.historico, tipico);
+const descricao = descreverHistorico(oferta.historico);
+const rotulo = tipico === null ? null : `Preço típico ${formatarPreco(tipico)}`;
+---
+
+{g ? (
+  <figure class="grafico">
+    <svg viewBox={`0 0 ${LARGURA} ${ALTURA}`} role="img" aria-label={descricao} preserveAspectRatio="xMidYMid meet">
+      {g.yMediana !== null && (
+        <>
+          <line class="mediana" x1="16" x2={LARGURA - 16} y1={g.yMediana} y2={g.yMediana} stroke-width="2" stroke-dasharray="6 6" />
+          <text class="rotulo" x={LARGURA - 16} y={g.yMediana - 8} text-anchor="end">{rotulo}</text>
+        </>
+      )}
+      <polyline class="linha-preco" points={g.pontos} fill="none" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+      <circle class="ponto" cx={g.ultimo.x} cy={g.ultimo.y} r="5" />
+    </svg>
+    <figcaption>{descricao}</figcaption>
+  </figure>
+) : (
+  <p class="vazio">Histórico em formação. O gráfico aparece quando houver preços de mais de um dia.</p>
+)}
+
+<style>
+  .grafico { margin: 0; }
+  svg { display: block; width: 100%; height: auto; }
+  .linha-preco { stroke: var(--preco); }
+  .ponto { fill: var(--preco); }
+  .mediana { stroke: var(--texto-2); }
+  .rotulo { fill: var(--texto-2); font-family: var(--fonte-texto); font-size: 14px; }
+  figcaption, .vazio { color: var(--texto-2); font-size: var(--t-14); margin-top: var(--espaco-1); }
+  .vazio { margin: 0; }
+</style>
