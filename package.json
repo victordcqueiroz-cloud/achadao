@@ -19,8 +19,9 @@
     "verificar": "tsx scripts/verificar-build.ts apps/web/dist"
   },
   "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.23.15",
     "typescript": "^5.6.0",
-    "vitest": "^3.0.0",
-    "@types/node": "^22.0.0"
+    "vitest": "^3.0.0"
   }
 }
