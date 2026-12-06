@@ -38,4 +38,4 @@ jobs:
       # Se a verificação falhar, o deploy abaixo não roda.
       - run: npm run verificar
       - name: Publicar no Cloudflare Pages
-        run: npx wrangler pages deploy apps/web/dist --project-name "$CLOUDFLARE_PAGES_PROJECT" --branch main
+        run: npx --no-install wrangler pages deploy apps/web/dist --project-name "$CLOUDFLARE_PAGES_PROJECT" --branch main
