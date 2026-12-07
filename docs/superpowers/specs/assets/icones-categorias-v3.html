@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Protótipo aprovado: ícones animados das categorias (v3)</title>
+<!-- Referência visual aprovada pelo Victor em 2026-12-07. Copiar formas, cores e animações daqui. -->
+<style>
+body{font-family:system-ui,sans-serif;background:#f4f5f7;padding:20px}
+.side{background:#fff;border-radius:18px;padding:12px;color:#1a1b1e;width:250px}
+.side h3{font-size:13px;font-weight:500;color:#5a5f66;margin:4px 8px 8px}
+.cat{display:flex;align-items:center;gap:12px;padding:7px 8px;border-radius:14px;cursor:pointer;transition:background .2s,transform .3s cubic-bezier(.3,1.6,.5,1);font-size:14px;color:#1a1b1e}
+.cat:hover{background:#f4f5f7;transform:translateX(4px)}
+.cat.gamer{background:#1a1b1e;color:#fff;margin-bottom:6px}.cat.gamer:hover{background:#2a2b31}
+.cat:active .ic{transform:scale(.92)}
+.ic{width:42px;height:42px;flex:none;overflow:visible;transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+.cat:hover .ic{transform:scale(1.12) rotate(-3deg)}
+.ic *{transition:transform .5s cubic-bezier(.3,1.6,.5,1),opacity .3s,fill .3s;transform-box:fill-box;transform-origin:center}
+.n{margin-left:auto;font-size:12px;color:#8a8f96}.gamer .n{color:#aaa}
+.ctl{transform:translateY(3px)}.cat:hover .ctl{transform:translateY(-3px) rotate(-8deg);animation:flutua 1.6s ease-in-out .5s infinite}
+@keyframes flutua{50%{translate:0 -2px}}
+.bt{fill:#b8bcc4}.cat:hover .b1{fill:#3DD68C}.cat:hover .b2{fill:#FF6B78}.cat:hover .b3{fill:#4DA3FF}.cat:hover .b4{fill:#FFD400}
+.cat:hover .bt{animation:luz 1.2s ease-in-out infinite}.cat:hover .b2{animation-delay:.3s}.cat:hover .b4{animation-delay:.6s}.cat:hover .b3{animation-delay:.9s}
+@keyframes luz{50%{opacity:.45}}
+.glow{opacity:0}.cat:hover .glow{opacity:.9;animation:pulso 1.6s ease-in-out infinite}
+@keyframes pulso{50%{opacity:.5}}
+.teto{transform:translateY(-14px);opacity:0}.cat:hover .teto{transform:none;opacity:1}
+.cham{transform:translateY(8px);opacity:0;transition-delay:.15s!important}.cat:hover .cham{transform:none;opacity:1}
+.fumo{opacity:0}.cat:hover .fumo{animation:fumo 1.6s ease-out .5s infinite}.cat:hover .f2{animation-delay:1.3s}
+@keyframes fumo{0%{opacity:.9;transform:translate(0,2px) scale(.6)}100%{opacity:0;transform:translate(3px,-9px) scale(1.4)}}
+.luz{fill:#cfd3da}.cat:hover .luz{fill:#FFD400;transition-delay:.35s}
+.cat:hover .fone{animation:vib .07s linear 6}
+@keyframes vib{25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+.tela{fill:#2a2b31}.cat:hover .tela{fill:#4DA3FF}
+.ap{opacity:0;transform:scale(.3)}.cat:hover .ap{opacity:1;transform:none}
+.cat:hover .a2{transition-delay:.08s}.cat:hover .a3{transition-delay:.16s}.cat:hover .a4{transition-delay:.24s}
+.not{opacity:0;transform:scale(0)}.cat:hover .not{opacity:1;transform:none;transition-delay:.45s;animation:pulso 1s ease-in-out 1s infinite}
+.ant{transform-origin:50% 100%!important}.cat:hover .ant{animation:ant 1.4s ease-in-out infinite}
+@keyframes ant{25%{transform:rotate(-12deg)}75%{transform:rotate(8deg)}}
+.tv{fill:#2a2b31}.cat:hover .tv{fill:#FF8A3D}
+.onda{opacity:0;stroke-dasharray:4 3}.cat:hover .onda{opacity:1;animation:anda .6s linear infinite}
+@keyframes anda{to{stroke-dashoffset:-7}}
+.tampa{transform-origin:50% 100%!important;transform:scaleY(.12)}.cat:hover .tampa{transform:none}
+.cod{opacity:0;transform:scaleX(0);transform-origin:0 50%!important}.cat:hover .cod{opacity:1;transform:none}
+.cat:hover .c1{transition-delay:.3s}.cat:hover .c2{transition-delay:.45s}.cat:hover .c3{transition-delay:.6s}
+.cur{opacity:0}.cat:hover .cur{animation:cur .8s steps(1) .7s infinite}
+@keyframes cur{0%{opacity:1}50%{opacity:0}}
+.cat:hover .bola{animation:quica .7s cubic-bezier(.3,0,.6,1) infinite}
+@keyframes quica{0%,100%{transform:translateY(0) scaleY(.9)}45%{transform:translateY(-8px) rotate(80deg)}}
+.cat:hover .somb{animation:somb .7s ease infinite}@keyframes somb{45%{transform:scaleX(.55);opacity:.35}}
+.cab{transform-origin:50% 0!important}.cat:hover .cab{animation:bal 2s ease-in-out infinite}
+@keyframes bal{0%,100%{transform:rotate(0)}15%{transform:rotate(12deg)}35%{transform:rotate(-8deg)}55%{transform:rotate(4deg)}75%{transform:rotate(-2deg)}}
+.est{opacity:0;transform:scale(0)}.cat:hover .est{opacity:1;transform:none;transition-delay:.3s}
+.tampaB{transform:none}.cat:hover .tampaB{transform:translate(2px,-5px) rotate(-16deg)}
+.br{opacity:0;transform:scale(0) rotate(-45deg)}.cat:hover .br{opacity:1;transform:none;animation:twinkle 1.2s ease-in-out .5s infinite}
+.cat:hover .br2{transition-delay:.1s;animation-delay:.9s}.cat:hover .br3{transition-delay:.2s;animation-delay:1.3s}
+@keyframes twinkle{50%{transform:scale(.5) rotate(45deg);opacity:.6}}
+@media (prefers-reduced-motion:reduce){.cat,.ic,.ic *{transition:none!important;animation:none!important}}
+</style></head><body>
+<nav class="side" aria-label="Categorias">
+<h3>Categorias</h3>
+<div class="cat gamer"><svg class="ic" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#5B3FD9"/><ellipse class="glow" cx="24" cy="26" rx="18" ry="11" fill="#8C73FF"/><g class="ctl"><path d="M15 16h18c4.5 0 7.5 3 8.3 7.5l1.4 8.2c.7 3.8-3.6 6.2-6.3 3.4L32.6 31H15.4l-3.8 4.1c-2.7 2.8-7-.4-6.3-3.4l1.4-8.2C7.5 19 10.5 16 15 16z" fill="#fff"/><path d="M14 21.5v6M11 24.5h6" stroke="#2a2b31" stroke-width="2.4" stroke-linecap="round"/><circle class="bt b1" cx="33" cy="21.5" r="1.9"/><circle class="bt b2" cx="36.5" cy="24.5" r="1.9"/><circle class="bt b3" cx="29.5" cy="24.5" r="1.9"/><circle class="bt b4" cx="33" cy="27.5" r="1.9"/></g></svg>Achados gamer<span class="n">12</span></div>
+<div class="cat"><svg class="ic" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#FFE7D6"/><circle class="fumo" cx="32.5" cy="9" r="2.5" fill="#b8bcc4"/><circle class="fumo f2" cx="32.5" cy="9" r="2" fill="#b8bcc4"/><rect class="cham" x="30" y="11" width="5" height="9" rx="1" fill="#A33B20"/><path class="teto" d="M8.5 23.5 24 11l15.5 12.5" fill="#E2552E" stroke="#E2552E" stroke-width="3" stroke-linejoin="round"/><path d="M12 22.5 24 13l12 9.5V37a2 2 0 0 1-2 2H14a2 2 0 0 1-2-2z" fill="#fff"/><rect x="20.5" y="28" width="7" height="11" rx="1.5" fill="#E2552E"/><rect class="luz" x="15" y="25" width="4.5" height="4.5" rx="1"/><rect class="luz" x="28.5" y="25" width="4.5" height="4.5" rx="1"/></svg>Casa<span class="n">5</span></div>
+<div class="cat"><svg class="ic" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#DDEBFF"/><g class="fone"><rect x="15" y="7" width="18" height="34" rx="4.5" fill="#1a1b1e"/><rect class="tela" x="17" y="9.5" width="14" height="29" rx="3"/><rect x="21" y="10.5" width="6" height="2" rx="1" fill="#1a1b1e"/><rect class="ap a1" x="19" y="15" width="4" height="4" rx="1" fill="#fff"/><rect class="ap a2" x="25" y="15" width="4" height="4" rx="1" fill="#FFD400"/><rect class="ap a3" x="19" y="21" width="4" height="4" rx="1" fill="#3DD68C"/><rect class="ap a4" x="25" y="21" width="4" height="4" rx="1" fill="#FF6B78"/><rect x="21" y="35" width="6" height="1.5" rx=".75" fill="#fff" opacity=".7"/></g><circle class="not" cx="33" cy="8" r="3.2" fill="#C8102E" stroke="#DDEBFF" stroke-width="1.5"/></svg>Celular<span class="n">5</span></div>
+<div class="cat"><svg class="ic" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#FFE9D2"/><g class="ant"><path d="M24 15 18 7M24 15l6-8" stroke="#1a1b1e" stroke-width="2" stroke-linecap="round"/><circle cx="18" cy="7" r="1.6" fill="#1a1b1e"/><circle cx="30" cy="7" r="1.6" fill="#1a1b1e"/></g><rect x="8" y="15" width="32" height="21" rx="4" fill="#1a1b1e"/><rect class="tv" x="11" y="18" width="26" height="15" rx="2"/><path class="onda" d="M13 26c2-3 4-3 6 0s4 3 6 0 4-3 6 0 3 2 4 1" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><path d="M19 40h10" stroke="#1a1b1e" stroke-width="2.4" stroke-linecap="round"/></svg>Eletrônicos<span class="n">5</span></div>
+<div class="cat"><svg class="ic" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#DFF5EA"/><g class="tampa"><rect x="11" y="10" width="26" height="18" rx="2.5" fill="#1a1b1e"/><rect x="13" y="12" width="22" height="14" rx="1" fill="#2DBE7A"/><rect class="cod c1" x="15.5" y="15" width="9" height="2" rx="1" fill="#fff"/><rect class="cod c2" x="15.5" y="19" width="14" height="2" rx="1" fill="#fff" opacity=".75"/><rect class="cod c3" x="15.5" y="23" width="6" height="1.6" rx=".8" fill="#fff" opacity=".55"/><rect class="cur" x="22.5" y="22.6" width="1.6" height="2.4" fill="#fff"/></g><path d="M6.5 29h35l-2.6 5.5a3 3 0 0 1-2.7 1.7H11.8a3 3 0 0 1-2.7-1.7z" fill="#3a3b40"/><rect x="20" y="30" width="8" height="1.6" rx=".8" fill="#8a8f96"/></svg>Informática<span class="n">5</span></div>
+<div class="cat"><svg class="ic" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#E3F6D8"/><ellipse class="somb" cx="24" cy="40" rx="8" ry="1.8" fill="#00000026"/><g class="bola"><circle cx="24" cy="25" r="12" fill="#fff" stroke="#1a1b1e" stroke-width="2"/><path d="m24 19 5.4 3.9-2 6.3h-6.8l-2-6.3z" fill="#1a1b1e"/><path d="M24 19v-6M29.4 22.9l5.5-2M27.4 29.2l3.6 4.8M20.6 29.2 17 34M18.6 22.9l-5.5-2" stroke="#1a1b1e" stroke-width="1.6"/></g></svg>Esporte<span class="n">5</span></div>
+<div class="cat"><svg class="ic" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#FFE1E6"/><g class="cab"><path d="M24 7.5a3 3 0 1 1 3 3c-1.3 0-3 .8-3 2.5" fill="none" stroke="#1a1b1e" stroke-width="2" stroke-linecap="round"/><path d="M24 13 13 19h22z" fill="none" stroke="#1a1b1e" stroke-width="2" stroke-linejoin="round"/><path d="M15 17.5 20 15c1 2 2.4 3 4 3s3-1 4-3l5 2.5 4 6-4.5 2.5-1.5-2V39H16.5V24.5L15 26.5 10.5 24z" fill="#F0506E"/><path class="est" d="M24 27l1 2.4 2.4 1-2.4 1-1 2.4-1-2.4-2.4-1 2.4-1z" fill="#fff"/></g></svg>Moda<span class="n">5</span></div>
+<div class="cat"><svg class="ic" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#F6E6FF"/><rect x="18" y="20" width="12" height="20" rx="3" fill="#B65FE0"/><rect x="20.5" y="24" width="7" height="9" rx="1.5" fill="#fff" opacity=".5"/><rect class="tampaB" x="19.5" y="12" width="9" height="8" rx="2" fill="#1a1b1e"/><path class="br br1" d="M11 13l1.2 3 3 1.2-3 1.2-1.2 3-1.2-3-3-1.2 3-1.2z" fill="#FFB800"/><path class="br br2" d="M37 10l1 2.4 2.4 1-2.4 1-1 2.4-1-2.4-2.4-1 2.4-1z" fill="#FFB800"/><path class="br br3" d="M37.5 27l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" fill="#FFB800"/></svg>Beleza<span class="n">5</span></div>
+</nav>
+</body></html>
