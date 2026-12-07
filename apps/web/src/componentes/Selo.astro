@@ -20,9 +20,19 @@ else if (selo === "maquiado")
   texto = deInflado ? `Preço “de” inflado: ${real}` : motivo === "alta_previa" ? `Preço subiu antes da queda: ${real}` : `Desconto maquiado: ${real}`;
 else if (selo === "menor_preco") texto = pct > 0 ? `Menor preço em 60 dias, ${pct}% abaixo do típico` : "Menor preço em 60 dias";
 else texto = pct > 0 ? `${pct}% abaixo do preço típico` : "Preço normal, sem desconto real";
+
+// Linha visível (curta, aria-hidden): diz o mesmo que a frase completa, sem prometer mais do que ela.
+// O "−" é o sinal de menos (U+2212); o percentual só aparece quando o desconto real é maior que zero.
+let curto: string;
+if (selo === "formacao") curto = "Histórico em formação";
+else if (selo === "maquiado") {
+  const rotulo = motivo === "de_inflado" ? "“De” inflado" : motivo === "alta_previa" ? "Subiu antes da queda" : "Desconto maquiado";
+  curto = pct > 0 ? `${rotulo} · real \u2212${pct}%` : `${rotulo} · sem desconto real`;
+} else if (selo === "menor_preco") curto = pct > 0 ? `\u2212${pct}% · menor em 60 dias` : "Menor em 60 dias";
+else curto = pct > 0 ? `\u2212${pct}% abaixo do típico` : "Preço normal";
 ---
 
-<p class={`selo selo-${variante}`}>
+<p class={`selo selo-${variante}`} title={texto}>
   {variante === "maquiado" ? (
     <svg class="icone" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
       <path d="M12 3 2 21h20L12 3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
@@ -44,7 +54,8 @@ else texto = pct > 0 ? `${pct}% abaixo do preço típico` : "Preço normal, sem 
       <path d="M8 12h8" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
     </svg>
   )}
-  <span>{texto}</span>
+  <span class="so-leitor">{texto}</span>
+  <span class="selo-curto" aria-hidden="true">{curto}</span>
 </p>
 {deInflado && precoDe !== null && <p class="anuncio">A loja anuncia de <s>{formatarPreco(precoDe)}</s></p>}
 
@@ -53,11 +64,26 @@ else texto = pct > 0 ? `${pct}% abaixo do preço típico` : "Preço normal, sem 
     display: flex;
     align-items: flex-start;
     gap: 0.4rem;
+    position: relative;
     margin: 0;
     font-size: var(--t-14);
     font-weight: 600;
     line-height: 1.35;
   }
+  .selo-bom { position: relative; overflow: hidden; }
+  /* Brilho que atravessa o selo uma vez a cada hover do card. */
+  .selo-bom::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--desconto-real) 35%, transparent) 50%, transparent 70%);
+    transform: translateX(-120%);
+    pointer-events: none;
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    :global(.card:hover) .selo-bom::after { animation: brilho var(--dur-lenta) var(--suave) 1; }
+  }
+  @keyframes brilho { to { transform: translateX(120%); } }
   .icone { flex: none; margin-top: 0.05rem; }
   .selo-bom { color: var(--desconto-real); }
   .selo-maquiado { color: var(--desconto-maquiado); }

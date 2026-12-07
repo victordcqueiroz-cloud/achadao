@@ -71,6 +71,8 @@ const { oferta, demonstracao = snapshotDeExemplo } = Astro.props;
   .topo { display: grid; gap: var(--espaco-3); }
   @media (min-width: 48rem) {
     .topo { grid-template-columns: 1fr 1fr; align-items: start; }
+    /* Sem foto: o painel acompanha a altura da coluna de informações, sem bloco vazio embaixo. */
+    .topo .foto.vazia { align-self: stretch; max-height: none; }
   }
   .foto {
     aspect-ratio: 4 / 3;

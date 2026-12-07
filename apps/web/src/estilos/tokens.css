@@ -11,6 +11,7 @@
   --desconto-maquiado: light-dark(#a34e00, #ffa552);
   --destaque: #ffd400;
   --texto-sobre-destaque: #1a1b1e;
+  --texto-sobre-preco: light-dark(#ffffff, var(--texto-sobre-destaque)); /* texto sobre fundo --preco (vermelho no claro, rosa no escuro) */
   --linha: light-dark(#d9dce1, #33363c);
 
   --fonte-titulo: "Anton", "Impact", sans-serif;
@@ -27,7 +28,17 @@
   --espaco-2: 1rem;
   --espaco-3: 1.5rem;
   --espaco-4: 2.5rem;
-  --raio: 0.75rem;
+  --raio-botao: 0.75rem;
+  --raio-card: 18px;
+  --raio-pilula: 999px;
+  --raio: var(--raio-botao);
+
+  /* Movimento */
+  --mola: cubic-bezier(.3, 1.5, .5, 1);
+  --suave: cubic-bezier(.2, .8, .2, 1);
+  --dur-rapida: .2s;
+  --dur-media: .35s;
+  --dur-lenta: .6s;
   --largura: 72rem;
 }
 
@@ -77,9 +88,21 @@ a { color: inherit; text-underline-offset: 0.2em; }
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition-delay: 0s !important;
     scroll-behavior: auto !important;
   }
 }
+
+/* Posição do card na grade (só os 8 primeiros) para a entrada em cascata; do 9º em diante --i fica 0. Em CSS, sem style= no HTML. */
+.grade > li:nth-child(1) { --i: 0; }
+.grade > li:nth-child(2) { --i: 1; }
+.grade > li:nth-child(3) { --i: 2; }
+.grade > li:nth-child(4) { --i: 3; }
+.grade > li:nth-child(5) { --i: 4; }
+.grade > li:nth-child(6) { --i: 5; }
+.grade > li:nth-child(7) { --i: 6; }
+.grade > li:nth-child(8) { --i: 7; }
 
 /* Texto corrido das páginas informativas */
 .prosa { max-width: 44rem; }

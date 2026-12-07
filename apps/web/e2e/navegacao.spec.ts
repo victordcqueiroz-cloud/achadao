@@ -143,7 +143,7 @@ test.describe("filtros, busca e favoritos", () => {
     expect(depois).toBeLessThanOrEqual(antes);
     for (const li of await visiveis.all()) await expect(li).toHaveAttribute("data-frete", "0");
 
-    await page.getByLabel("Ordenar por").selectOption("menor");
+    await page.getByRole("radio", { name: "Menor preço final" }).check();
     const precos = await visiveis.evaluateAll((els) =>
       els.map((e) => Number((e as HTMLElement).dataset["preco"]) + Number((e as HTMLElement).dataset["frete"])),
     );

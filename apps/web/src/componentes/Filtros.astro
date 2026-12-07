@@ -2,21 +2,22 @@
 ---
 
 <form class="filtros" data-filtros aria-label="Filtros e ordem das ofertas" hidden>
-  <fieldset>
+  <fieldset class="filtrar">
     <legend>Filtrar</legend>
-    <label><input type="checkbox" name="freteGratis" /> Frete grátis</label>
-    <label><input type="checkbox" name="oficial" /> Loja oficial</label>
-    <label><input type="checkbox" name="esconderEsgotados" /> Esconder esgotados</label>
-    <label><input type="checkbox" name="favoritos" /> Só favoritos</label>
+    <label class="pilula"><input type="checkbox" name="freteGratis" /> Frete grátis</label>
+    <label class="pilula"><input type="checkbox" name="oficial" /> Loja oficial</label>
+    <label class="pilula"><input type="checkbox" name="esconderEsgotados" /> Esconder esgotados</label>
+    <label class="pilula"><input type="checkbox" name="favoritos" /> Só favoritos</label>
   </fieldset>
-  <div class="ordem">
-    <label for="ordem">Ordenar por</label>
-    <select id="ordem" name="ordem">
-      <option value="real">Maior desconto real</option>
-      <option value="menor">Menor preço final</option>
-      <option value="recente">Conferidas agora</option>
-    </select>
-  </div>
+  <fieldset class="ordem">
+    <legend>Ordenar por</legend>
+    <div class="opcoes" data-opcoes>
+      <span class="indicador" aria-hidden="true"></span>
+      <label><input type="radio" name="ordem" value="real" checked /> Maior desconto real</label>
+      <label><input type="radio" name="ordem" value="menor" /> Menor preço final</label>
+      <label><input type="radio" name="ordem" value="recente" /> Conferidas agora</label>
+    </div>
+  </fieldset>
   <p class="status" data-status role="status"></p>
 </form>
 
@@ -33,18 +34,69 @@
     margin-bottom: var(--espaco-2);
   }
   .filtros[hidden] { display: none; }
-  fieldset { display: flex; flex-wrap: wrap; gap: 0 var(--espaco-2); border: 0; margin: 0; padding: 0; }
-  legend { float: left; margin-right: var(--espaco-2); padding: 0; font-weight: 600; line-height: 44px; }
-  fieldset label, .ordem { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; }
-  input[type="checkbox"] { width: 1.5rem; height: 1.5rem; accent-color: var(--texto); }
-  select {
+  fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--espaco-1); border: 0; margin: 0; padding: 0; min-width: 0; }
+  legend { float: left; margin-right: var(--espaco-1); padding: 0; font-weight: 600; line-height: 44px; }
+
+  /* Pílula: o input cobre o rótulo com opacidade 0 (some, mas segue focável e clicável); o rótulo faz o papel visual. */
+  .pilula input, .opcoes input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .pilula, .opcoes label {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
     min-height: 44px;
-    padding: 0 0.75rem;
-    font: inherit;
-    color: var(--texto);
+    padding: 0 1.4rem 0 1.4rem;
+    border: 1px solid var(--linha);
+    border-radius: var(--raio-pilula);
     background: var(--superficie);
-    border: 1px solid var(--texto-2);
-    border-radius: var(--raio);
+    color: var(--texto);
+    cursor: pointer;
+    transition: background-color var(--dur-rapida) var(--suave), border-color var(--dur-rapida) var(--suave);
+  }
+  .pilula:has(:checked), .opcoes label:has(:checked) {
+    background: var(--destaque);
+    border-color: var(--destaque);
+    color: var(--texto-sobre-destaque);
+  }
+  .pilula:has(:checked) { animation: pop var(--dur-media) var(--mola); }
+  /* Pista que não depende de cor (WCAG 1.4.1): marca de seleção na pílula e negrito no rádio marcado. */
+  .pilula:has(:checked)::before { content: "✓"; content: "✓" / ""; position: absolute; left: 0.4rem; font-weight: 700; } /* decorativa: fora do nome acessível; absoluta, não desloca o texto */
+  .opcoes label:has(:checked) { font-weight: 700; }
+  .pilula:has(:focus-visible), .opcoes label:has(:focus-visible) { outline: 3px solid var(--texto); outline-offset: 2px; }
+  @keyframes pop { from { transform: scale(1.08); } to { transform: scale(1); } }
+
+  /* Ordem: grupo de rádios em pílulas com um indicador que desliza. */
+  .opcoes { position: relative; display: flex; flex-wrap: wrap; gap: var(--espaco-1); }
+  .indicador { display: none; }
+  .opcoes label { z-index: 1; }
+  /* Com o JS ativo no grupo (depois da primeira troca), os rótulos ficam transparentes e a trilha
+     (.opcoes) leva o fundo neutro; assim o indicador amarelo, atrás dos rótulos, aparece deslizando. */
+  .opcoes.com-indicador {
+    background: var(--superficie);
+    border-radius: var(--raio-pilula);
+    box-shadow: inset 0 0 0 1px var(--linha);
+    gap: 0;
+  }
+  .opcoes.com-indicador label { background: transparent; border-color: transparent; }
+  .opcoes.com-indicador .indicador {
+    display: block;
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 0;
+    width: var(--iw);
+    height: 44px;
+    border-radius: var(--raio-pilula);
+    background: var(--destaque);
+    transform: translate(var(--ix), var(--iy));
+    transition: transform var(--dur-media) var(--mola), width var(--dur-media) var(--mola);
+    pointer-events: none;
+  }
+  .opcoes.sem-transicao .indicador { transition: none; }
+  /* Alto contraste forçado: as cores de fundo somem, então o marcado usa as cores do sistema. */
+  @media (forced-colors: active) {
+    .pilula:has(:checked), .opcoes label:has(:checked) { background: Highlight; color: HighlightText; border-color: Highlight; forced-color-adjust: none; }
+    .opcoes.com-indicador label:has(:checked) { background: transparent; color: HighlightText; }
+    .opcoes.com-indicador .indicador { background: Highlight; forced-color-adjust: none; }
   }
   .status { margin: 0 0 0 auto; color: var(--texto-2); font-size: var(--t-14); }
 </style>

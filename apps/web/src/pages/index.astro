@@ -14,14 +14,19 @@ const destaque = ofertas
   .reduce<(typeof ofertas)[number] | undefined>((melhor, o) => (!melhor || (o.selo.descontoReal ?? 0) > (melhor.selo.descontoReal ?? 0) ? o : melhor), undefined);
 const VITRINE = 4;
 const porSlug = new Map(ofertas.map((o) => [o.slug, o]));
+// Ofertas em queda: é a lista que o selo "Caiu agora" usa (a faixa e as vitrines leem a mesma).
+const slugsQuedas = new Set(quedas.filter((q) => q.queda > 0).map((q) => q.slug));
+// Cada produto aparece uma vez entre destaque, "Despencou agora" e "Menor preço": quem já saiu antes não volta.
+const jaMostrados = new Set<string>(destaque ? [destaque.slug] : []);
 const despencou = quedas
   .filter((q) => q.queda > 0)
   .flatMap((q) => porSlug.get(q.slug) ?? [])
   // Defesa extra: nunca promover desconto maquiado nem histórico em formação.
-  .filter((o) => o.disponivel && (o.selo.selo === "menor_preco" || o.selo.selo === "normal"))
+  .filter((o) => o.disponivel && (o.selo.selo === "menor_preco" || o.selo.selo === "normal") && !jaMostrados.has(o.slug))
   .slice(0, VITRINE);
+despencou.forEach((o) => jaMostrados.add(o.slug));
 const menorPreco = ofertas
-  .filter((o) => o.disponivel && o.selo.selo === "menor_preco")
+  .filter((o) => o.disponivel && o.selo.selo === "menor_preco" && !jaMostrados.has(o.slug))
   .sort((a, b) => (b.selo.descontoReal ?? 0) - (a.selo.descontoReal ?? 0))
   .slice(0, VITRINE);
 ---
@@ -45,14 +50,14 @@ const menorPreco = ofertas
             <h2 id="h-destaque">Maior desconto real agora</h2>
             <div class="destaque-corpo">
               <p class="titulo"><a href={`/oferta/${destaque.slug}`}>{destaque.titulo}</a></p>
-              <Etiqueta oferta={destaque} grande />
+              <div class="etq"><Etiqueta oferta={destaque} grande /></div>
               <p class="meta">{nomeLoja(destaque.loja)}. {descreverFrete(destaque.frete)}</p>
             </div>
           </section>
         )}
 
         <Vitrine id="h-despencou" titulo="Despencou agora" ofertas={despencou} />
-        <Vitrine id="h-menor" titulo="Menor preço em 60 dias" ofertas={menorPreco} />
+        <Vitrine id="h-menor" titulo="Menor preço em 60 dias" ofertas={menorPreco} quedas={slugsQuedas} />
 
         {categorias.length > 0 && (
           <nav aria-labelledby="h-categorias">
@@ -67,7 +72,7 @@ const menorPreco = ofertas
 
         <section aria-labelledby="h-ofertas">
           <h2 id="h-ofertas">Todas as ofertas</h2>
-          <ListaOfertas ofertas={ofertas} />
+          <ListaOfertas ofertas={ofertas} quedas={slugsQuedas} />
         </section>
       </>
     )}
@@ -76,13 +81,31 @@ const menorPreco = ofertas
 
 <style>
   .pagina { display: grid; gap: var(--espaco-4); }
-  h1 { margin: 0; font-size: var(--t-28); line-height: 1.2; }
+  h1 { margin: 0; font-size: var(--t-20); font-weight: 600; color: var(--texto-2); line-height: 1.3; }
   h2 { margin: 0 0 var(--espaco-2); font-size: var(--t-20); }
-  .destaque { background: var(--superficie); border-left: 8px solid var(--destaque); border-radius: var(--raio); padding: var(--espaco-3); }
+  .destaque {
+    background: var(--superficie);
+    border-left: 8px solid var(--destaque);
+    border-radius: var(--raio-card);
+    padding: var(--espaco-2) var(--espaco-3);
+    animation: destaque-pop var(--dur-lenta) var(--mola) backwards;
+  }
+  .destaque h2 { margin: 0 0 var(--espaco-1); font-size: var(--t-16); color: var(--texto-2); }
   .destaque-corpo { display: grid; gap: var(--espaco-1); justify-items: start; }
   .titulo { margin: 0; font-size: var(--t-20); font-weight: 600; }
   .titulo a { display: inline-flex; align-items: center; min-height: 44px; }
   .meta { margin: 0; color: var(--texto-2); }
+  /* Faixa horizontal: título e meta à esquerda, etiqueta à direita. */
+  @media (min-width: 48rem) {
+    .destaque-corpo { grid-template-columns: 1fr auto; column-gap: var(--espaco-3); align-items: center; }
+    .titulo { grid-column: 1; grid-row: 1; }
+    .meta { grid-column: 1; grid-row: 2; }
+    .etq { grid-column: 2; grid-row: 1 / span 2; justify-self: end; }
+  }
+  @keyframes destaque-pop {
+    from { transform: translateY(24px) scale(0.95); }
+    to { transform: none; }
+  }
   .categorias { display: flex; flex-wrap: wrap; gap: var(--espaco-1); list-style: none; margin: 0; padding: 0; }
   .categorias a {
     display: inline-flex;
@@ -92,9 +115,13 @@ const menorPreco = ofertas
     padding: 0 var(--espaco-2);
     background: var(--superficie);
     border: 1px solid var(--linha);
-    border-radius: 999px;
+    border-radius: var(--raio-pilula);
     text-decoration: none;
     font-weight: 600;
+    transition: transform var(--dur-rapida) var(--suave), border-color var(--dur-rapida) var(--suave);
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .categorias a:hover { transform: translateY(-2px); border-color: var(--destaque); }
   }
   .total { color: var(--texto-2); font-weight: 400; }
   .vazio { background: var(--superficie); border-radius: var(--raio); padding: var(--espaco-3); }

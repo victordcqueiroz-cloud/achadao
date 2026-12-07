@@ -6,6 +6,7 @@ import "../estilos/tokens.css";
 import { SITE } from "@achadao/core";
 import { demonstracao as snapshotDeExemplo } from "../dados";
 import { AVISO_DEMONSTRACAO } from "../lib/demonstracao";
+import { EXEMPLOS_BUSCA } from "../lib/animacao";
 
 interface Props {
   titulo: string;
@@ -57,17 +58,32 @@ const canonica = new URL(Astro.url.pathname, SITE.url).href;
     <header class="topo">
       <div class="faixa" aria-hidden="true"></div>
       <div class="contido barra">
-        <a class="marca" href="/">{SITE.nome}</a>
-        <nav aria-label="Principal">
-          <ul>
-            <li><a href="/">Início</a></li>
-            <li><a href="/cupons">Cupons</a></li>
-            <li><a href="/como-funciona">Como funciona</a></li>
-          </ul>
-        </nav>
+        <a class="marca" href="/">
+          <svg class="marca-icone" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false">
+            <path d="M3 12V4h8l10 10-8 8L3 12Z" fill="var(--destaque)" stroke="var(--texto)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M7.5 8h.01" stroke="var(--texto)" stroke-width="2" stroke-linecap="round" />
+          </svg>
+          <span>{SITE.nome}</span>
+        </a>
+        {/* Abaixo de 40rem vira o botão "Menu" (details: abre sem JavaScript); de 40rem em diante a nav fica sempre à mostra. */}
+        <details class="menu">
+          <summary>
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+              <path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+            Menu
+          </summary>
+          <nav aria-label="Principal">
+            <ul>
+              <li><a href="/">Início</a></li>
+              <li><a href="/cupons">Cupons</a></li>
+              <li><a href="/como-funciona">Como funciona</a></li>
+            </ul>
+          </nav>
+        </details>
         <div class="busca" data-busca role="search" hidden>
           <label for="busca-campo" class="so-leitor">Buscar ofertas</label>
-          <input id="busca-campo" type="search" placeholder="Buscar ofertas" autocomplete="off" aria-controls="busca-resultados" />
+          <input id="busca-campo" type="search" placeholder="Buscar ofertas" data-exemplos={JSON.stringify(EXEMPLOS_BUSCA)} autocomplete="off" aria-controls="busca-resultados" />
           <p class="so-leitor" data-busca-status role="status"></p>
           <ul id="busca-resultados" data-resultados hidden></ul>
         </div>
@@ -91,6 +107,7 @@ const canonica = new URL(Astro.url.pathname, SITE.url).href;
     </footer>
     <script>
       import "../scripts/busca";
+      import "../scripts/animacoes";
     </script>
   </body>
 </html>
@@ -111,10 +128,52 @@ const canonica = new URL(Astro.url.pathname, SITE.url).href;
   .topo { border-bottom: 1px solid var(--linha); }
   .barra {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
     justify-content: space-between;
     gap: 0 var(--espaco-3);
+  }
+  /* Celular: linha 1 = logo + botão Menu; linha 2 = busca. A lista de links abre sobre o conteúdo, sem empurrar a busca. */
+  @media (max-width: 39.999rem) {
+    .barra { flex-wrap: wrap; }
+    .busca { flex: 1 1 100%; max-width: none; order: 3; }
+    .menu { position: relative; flex: none; }
+    .menu nav {
+      position: absolute;
+      right: 0;
+      top: 100%;
+      z-index: 6;
+      min-width: 12rem;
+      padding: 0.25rem 0.5rem;
+      background: var(--fundo);
+      border: 1px solid var(--texto-2);
+      border-radius: var(--raio-botao);
+    }
+    .menu nav ul { flex-direction: column; flex-wrap: nowrap; gap: 0; }
+    .menu nav a { display: flex; }
+  }
+  .menu { flex: none; }
+  .menu summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 var(--espaco-2);
+    border: 1px solid var(--linha);
+    border-radius: var(--raio-botao);
+    background: var(--superficie);
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+  }
+  .menu summary::-webkit-details-marker { display: none; }
+  /* Com ::details-content dá para mostrar o conteúdo mesmo fechado; sem ele (navegador antigo) o botão Menu fica em todas as larguras. */
+  @supports selector(::details-content) {
+    @media (min-width: 40rem) {
+      .menu summary { display: none; }
+      .menu::details-content { content-visibility: visible; }
+    }
   }
   .marca {
     font-family: var(--fonte-titulo);
@@ -122,22 +181,48 @@ const canonica = new URL(Astro.url.pathname, SITE.url).href;
     text-decoration: none;
     display: inline-flex;
     align-items: center;
+    gap: 0.4rem;
     min-height: 44px;
+    flex: none;
+  }
+  .marca-icone { transform-origin: 50% 80%; animation: balanco var(--dur-lenta) var(--mola) 1; }
+  .marca:hover .marca-icone { animation: balanco-hover var(--dur-lenta) var(--mola) 1; }
+  @keyframes balanco {
+    0% { transform: rotate(0); }
+    35% { transform: rotate(-18deg); }
+    70% { transform: rotate(6deg); }
+    100% { transform: rotate(0); }
+  }
+  @keyframes balanco-hover {
+    0% { transform: rotate(0); }
+    35% { transform: rotate(-18deg); }
+    70% { transform: rotate(6deg); }
+    100% { transform: rotate(0); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .marca-icone, .marca:hover .marca-icone { animation: none; }
+    .busca input { transition: none; }
   }
   nav ul { display: flex; flex-wrap: wrap; gap: 0 var(--espaco-2); list-style: none; margin: 0; padding: 0; }
   nav a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 0.25rem; }
-  .busca { position: relative; flex: 1 1 14rem; max-width: 24rem; margin-block: 0.25rem; }
+  .busca { position: relative; flex: 1 1 10rem; min-width: 0; max-width: 24rem; margin-block: 0.25rem; }
   .busca[hidden] { display: none; }
   .busca input {
     width: 100%;
     min-height: 44px;
-    padding: 0 0.75rem;
+    padding: 0 1rem;
     font: inherit;
     color: var(--texto);
     background: var(--superficie);
-    border: 1px solid var(--texto-2);
-    border-radius: var(--raio);
+    border: 2px solid transparent;
+    border-radius: var(--raio-pilula);
+    transition: border-color var(--dur-rapida), box-shadow var(--dur-rapida);
   }
+  .busca:focus-within input {
+    border-color: var(--destaque);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--destaque) 20%, transparent);
+  }
+  .busca input:not(:focus) { outline: 1px solid var(--texto-2); outline-offset: -1px; }
   #busca-resultados {
     position: absolute;
     left: 0;
