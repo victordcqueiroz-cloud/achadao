@@ -1,0 +1,247 @@
+import { experimental_AstroContainer as AstroContainer } from "astro/container";
+import { beforeAll, describe, expect, it } from "vitest";
+import type { OfertaPublica } from "@achadao/dados";
+import CardOferta from "../src/componentes/CardOferta.astro";
+import Selo from "../src/componentes/Selo.astro";
+import Etiqueta from "../src/componentes/Etiqueta.astro";
+import GraficoHistorico from "../src/componentes/GraficoHistorico.astro";
+import Base from "../src/layouts/Base.astro";
+import { formatarPreco } from "../src/lib/formato";
+
+const base: OfertaPublica = {
+  slug: "fone-teste-loja",
+  titulo: "Fone Bluetooth",
+  categoria: "Áudio",
+  categoriaSlug: "audio",
+  loja: "shopee",
+  preco: 119.9,
+  precoDe: 189,
+  frete: 0,
+  imagem: "https://exemplo.test/f.jpg",
+  link: "https://loja.test/produto?aff=1",
+  disponivel: true,
+  vendedorOficial: false,
+  selo: { selo: "menor_preco", descontoReal: 25, precoTipico: 160 },
+  ultimaConferencia: "2026-12-05T18:00:00.000Z",
+  historico: [
+    { em: "2026-10-10T12:00:00.000Z", preco: 189 },
+    { em: "2026-11-10T12:00:00.000Z", preco: 160 },
+    { em: "2026-12-05T12:00:00.000Z", preco: 119.9 },
+  ],
+};
+
+let c: AstroContainer;
+beforeAll(async () => {
+  c = await AstroContainer.create();
+});
+const render = (comp: any, oferta: Partial<OfertaPublica> = {}) =>
+  c.renderToString(comp, { props: { oferta: { ...base, ...oferta } } });
+
+describe("CardOferta", () => {
+  it("escapa título malicioso como texto", async () => {
+    const html = await render(CardOferta, { titulo: "<img src=x onerror=alert(1)>" });
+    expect(html).not.toContain("<img src=x");
+    expect(html).toContain("&lt;img src=x onerror=alert(1)&gt;");
+  });
+  it("mostra preço, selo, loja e frete, sem gráfico", async () => {
+    const html = await render(CardOferta);
+    expect(html).toContain("R$ 119,90");
+    expect(html).toContain("Shopee");
+    expect(html).toContain("Frete grátis");
+    expect(html).toContain("Menor preço em 60 dias");
+    expect(html).not.toContain("<svg viewBox=\"0 0 600");
+    expect(html).toContain("/oferta/fone-teste-loja");
+  });
+  it.each([
+    ["shopee", "Shopee"],
+    ["mercadolivre", "Mercado Livre"],
+    ["exemplo", "Loja de exemplo"],
+  ])("mostra o nome de exibição da loja %s, nunca o id", async (loja, nome) => {
+    const html = await render(CardOferta, { loja });
+    expect(html).toMatch(new RegExp(`>${nome}</p>`));
+    expect(html).not.toMatch(new RegExp(`>${loja}<`));
+  });
+  it("sem imagem: caixa compacta com ícone da categoria e o nome dela", async () => {
+    const html = await render(CardOferta, { imagem: null, categoria: "Games", categoriaSlug: "games" });
+    expect(html).not.toContain("<img");
+    expect(html).toMatch(/class="sem-foto[^"]*"/);
+    expect(html).toMatch(/<svg[^>]*aria-hidden="true"[\s\S]*?<\/svg>\s*<span[^>]*>Games<\/span>/);
+  });
+  it("sem imagem e categoria desconhecida: ícone genérico com o nome da categoria", async () => {
+    const html = await render(CardOferta, { imagem: null });
+    expect(html).toContain("Áudio");
+    expect(html).toContain("M3 12V4h8l10 10-8 8L3 12Z");
+  });
+  it("oferta indisponível mostra Esgotado e não linka a loja", async () => {
+    const html = await render(CardOferta, { disponivel: false });
+    expect(html).toContain("Esgotado");
+    expect(html).not.toContain("loja.test");
+  });
+});
+
+describe("Selo", () => {
+  const casos: OfertaPublica["selo"][] = [
+    { selo: "formacao", descontoReal: null, precoTipico: null },
+    { selo: "menor_preco", descontoReal: 25, precoTipico: 160 },
+    { selo: "normal", descontoReal: 0, precoTipico: 120 },
+    { selo: "maquiado", descontoReal: 4, precoTipico: 125 },
+  ];
+  for (const selo of casos) {
+    it(`${selo.selo} tem texto e ícone`, async () => {
+      const html = await render(Selo, { selo });
+      const texto = html.replace(/<svg[\s\S]*?<\/svg>/g, "").replace(/<[^>]+>/g, "").trim();
+      expect(texto.length).toBeGreaterThan(5);
+      expect(html).toContain("<svg");
+    });
+  }
+  it("formação mostra Histórico em formação", async () => {
+    expect(await render(Selo, { selo: casos[0]! })).toContain("Histórico em formação");
+  });
+  it("maquiado mostra o desconto real", async () => {
+    const html = await render(Selo, { selo: casos[3]! });
+    expect(html).toContain("4%");
+  });
+  const textoDe = (html: string) => html.replace(/<svg[\s\S]*?<\/svg>/g, "").replace(/<[^>]+>/g, "").replace(/[ \t\n]+/g, " ").trim();
+  it("maquiado por preço 'de' inflado diz isso e mostra o 'de' da loja riscado, como alegação da loja", async () => {
+    const html = await render(Selo, { precoDe: 189, selo: { selo: "maquiado", descontoReal: 4, precoTipico: 125, motivo: "de_inflado" } });
+    expect(textoDe(html)).toContain("Preço “de” inflado: desconto real de 4%");
+    expect(textoDe(html)).toContain(`A loja anuncia de ${formatarPreco(189)}`);
+    expect(html).toMatch(new RegExp(`<s[^>]*>${formatarPreco(189).replace("$", "\\$")}</s>`));
+    expect(textoDe(html)).not.toContain("não o anunciado");
+  });
+  it("maquiado por alta antes da queda diz isso e não fala de preço anunciado", async () => {
+    const html = await render(Selo, { precoDe: null, selo: { selo: "maquiado", descontoReal: 4, precoTipico: 125, motivo: "alta_previa" } });
+    expect(textoDe(html)).toContain("Preço subiu antes da queda: desconto real de 4%");
+    expect(textoDe(html)).not.toMatch(/anunci/);
+    expect(html).not.toMatch(/<s[ >]/);
+  });
+  it("maquiado sem desconto real diz que não há desconto real", async () => {
+    const html = await render(Selo, { precoDe: null, selo: { selo: "maquiado", descontoReal: 0, precoTipico: 125, motivo: "alta_previa" } });
+    expect(textoDe(html)).toContain("Preço subiu antes da queda: sem desconto real");
+  });
+});
+
+describe("Etiqueta", () => {
+  it("mostra preço e selo", async () => {
+    const html = await render(Etiqueta);
+    expect(html).toContain("R$ 119,90");
+    expect(html).toContain("Menor preço em 60 dias");
+  });
+  it("esgotada não mostra selo de oferta, só o último preço registrado", async () => {
+    const html = await render(Etiqueta, { disponivel: false });
+    expect(html).toContain("Esgotado");
+    expect(html).toContain(`Último preço registrado: ${formatarPreco(119.9)}`);
+    expect(html).not.toContain("Menor preço em 60 dias");
+    expect(html).not.toContain("selo-");
+  });
+});
+
+describe("GraficoHistorico", () => {
+  it("renderiza svg com role=img, aria-label e linha da mediana", async () => {
+    const html = await render(GraficoHistorico);
+    expect(html).toContain('role="img"');
+    expect(html).toContain("Caiu de R$ 189,00 para R$ 119,90 nos últimos 60 dias");
+    expect(html).toContain("stroke-dasharray");
+    expect(html).toContain("Preço típico R$ 160,00");
+  });
+  it("sem pontos suficientes mostra texto", async () => {
+    const html = await render(GraficoHistorico, { historico: [], selo: { selo: "formacao", descontoReal: null, precoTipico: null } });
+    expect(html).not.toContain("<svg");
+    expect(html).toContain("Histórico em formação");
+  });
+});
+
+describe("Base", () => {
+  it("tem skip link, lang, color-scheme, nav e aviso de afiliado", async () => {
+    const html = await c.renderToString(Base, { props: { titulo: "Teste" }, slots: { default: "<p>x</p>" } });
+    expect(html).toContain('lang="pt-BR"');
+    expect(html).toContain('name="color-scheme" content="light dark"');
+    expect(html).toContain('href="#conteudo"');
+    expect(html).toContain("Como funciona");
+    expect(html).toContain("O Achadão ganha uma pequena comissão quando você compra pelos links. O preço para você é o mesmo.");
+    expect(html).not.toMatch(/\sstyle=/);
+  });
+  it("rodapé linka Como funciona, Privacidade e Termos", async () => {
+    const html = await c.renderToString(Base, { props: { titulo: "Teste" } });
+    const rodape = html.slice(html.indexOf('<footer'));
+    for (const rota of ["/como-funciona", "/privacidade", "/termos"]) expect(rodape).toContain(`href="${rota}"`);
+  });
+  it("em demonstração mostra o aviso e pede noindex; fora dela, não", async () => {
+    const demo = await c.renderToString(Base, { props: { titulo: "Teste", demonstracao: true } });
+    expect(demo).toContain("Site em demonstração: produtos e preços de exemplo, não são ofertas reais.");
+    expect(demo).toContain('<meta name="robots" content="noindex">');
+    const real = await c.renderToString(Base, { props: { titulo: "Teste", demonstracao: false } });
+    expect(real).not.toContain("Site em demonstração");
+    expect(real).not.toContain("noindex");
+  });
+});
+
+describe("página da oferta", () => {
+  it("link de compra tem rel sponsored nofollow noopener", async () => {
+    const pagina = (await import("../src/pages/oferta/[slug].astro")).default;
+    const html = await render(pagina);
+    expect(html).toMatch(/href="https:\/\/loja\.test\/produto\?aff=1"[^>]*rel="sponsored nofollow noopener"|rel="sponsored nofollow noopener"[^>]*href="https:\/\/loja\.test/);
+    expect(html).toContain("Preço conferido em 5 de dez., 14:00");
+  });
+  it("esgotada não tem link para a loja", async () => {
+    const pagina = (await import("../src/pages/oferta/[slug].astro")).default;
+    const html = await render(pagina, { disponivel: false });
+    expect(html).toContain("Esgotado");
+    expect(html).not.toContain("loja.test");
+  });
+
+  const renderPagina = async (oferta: Partial<OfertaPublica>, demonstracao: boolean) => {
+    const pagina = (await import("../src/pages/oferta/[slug].astro")).default;
+    return c.renderToString(pagina, { props: { oferta: { ...base, ...oferta }, demonstracao } });
+  };
+  const descricao = (html: string) => /<meta name="description" content="([^"]*)"/.exec(html)?.[1];
+
+  it.each([
+    ["shopee", "Ver oferta na Shopee", "Vendido por Shopee"],
+    ["mercadolivre", "Ver oferta no Mercado Livre", "Vendido por Mercado Livre"],
+  ])("botão de compra e vendedor usam o nome da loja (%s)", async (loja, botao, vendido) => {
+    const html = await renderPagina({ loja }, false);
+    expect(html).toMatch(new RegExp(`rel="sponsored nofollow noopener"[^>]*>\\s*${botao}\\s*</a>`));
+    expect(html).toContain(vendido);
+  });
+
+  it("sem imagem: caixa compacta com o ícone e o nome da categoria", async () => {
+    const html = await renderPagina({ imagem: null, categoria: "Casa", categoriaSlug: "casa" }, false);
+    expect(html).toMatch(/class="sem-foto grande[^"]*"/);
+    expect(html).toContain('width="48"');
+    expect(html).toMatch(/<span[^>]*>Casa<\/span>/);
+  });
+
+  it.each<[string, OfertaPublica["selo"], string]>([
+    ["menor preço", { selo: "menor_preco", descontoReal: 25, precoTipico: 160 }, "Menor preço em 60 dias, 25% abaixo do típico."],
+    ["formação", { selo: "formacao", descontoReal: null, precoTipico: null }, "Histórico em formação."],
+    ["normal sem desconto", { selo: "normal", descontoReal: 0, precoTipico: 119.9 }, "Preço normal, sem desconto real."],
+    ["maquiado (de inflado)", { selo: "maquiado", descontoReal: 0, precoTipico: 119.9, motivo: "de_inflado" }, "Preço “de” inflado: sem desconto real."],
+    ["maquiado (alta prévia)", { selo: "maquiado", descontoReal: 3, precoTipico: 124, motivo: "alta_previa" }, "Preço subiu antes da queda: desconto real de 3%."],
+  ])("meta description descreve o selo de verdade (%s)", async (_n, selo, frase) => {
+    const d = descricao(await renderPagina({ selo }, false))!;
+    expect(d).toContain(`Preço atual ${formatarPreco(119.9)} na Shopee.`);
+    expect(d).toContain(frase);
+    expect(d).not.toContain("selo de desconto real");
+  });
+
+  it("meta description de esgotada fala do último preço", async () => {
+    const d = descricao(await renderPagina({ disponivel: false }, false))!;
+    expect(d).toContain(`Esgotado na Shopee. Último preço registrado ${formatarPreco(119.9)}.`);
+    expect(d).not.toContain("Menor preço");
+  });
+
+  it("fora da demonstração: tem JSON-LD de produto, sem aviso e sem noindex", async () => {
+    const html = await renderPagina({}, false);
+    expect(html).toContain('type="application/ld+json"');
+    expect(html).not.toContain("data-demonstracao");
+    expect(html).not.toContain("noindex");
+  });
+
+  it("em demonstração: sem JSON-LD, com aviso e noindex", async () => {
+    const html = await renderPagina({ loja: "exemplo" }, true);
+    expect(html).not.toContain("application/ld+json");
+    expect(html).toContain("Site em demonstração: produtos e preços de exemplo, não são ofertas reais.");
+    expect(html).toContain('<meta name="robots" content="noindex">');
+  });
+});

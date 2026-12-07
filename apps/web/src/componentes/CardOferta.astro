@@ -1,0 +1,86 @@
+---
+import type { OfertaPublica } from "@achadao/dados";
+import { descreverFrete } from "../lib/formato";
+import { nomeLoja } from "@achadao/core";
+import Etiqueta from "./Etiqueta.astro";
+import SemFoto from "./SemFoto.astro";
+
+interface Props {
+  oferta: OfertaPublica;
+}
+const { oferta } = Astro.props;
+---
+
+<article class="card">
+  <div class:list={["foto", { vazia: !oferta.imagem }]}>
+    {oferta.imagem ? (
+      <img src={oferta.imagem} alt="" width="320" height="240" loading="lazy" decoding="async" />
+    ) : (
+      <SemFoto categoria={oferta.categoria} categoriaSlug={oferta.categoriaSlug} />
+    )}
+  </div>
+  <div class="corpo">
+    <h3 class="titulo"><a href={`/oferta/${oferta.slug}`}>{oferta.titulo}</a></h3>
+    <Etiqueta oferta={oferta} />
+    <p class="meta">{nomeLoja(oferta.loja)}</p>
+    <p class="meta">{descreverFrete(oferta.frete)}</p>
+  </div>
+  <button type="button" class="fav" data-favorito={oferta.slug} aria-pressed="false" hidden>
+    <span class="so-leitor">Favoritar {oferta.titulo}</span>
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+      <path d="M12 20.5s-8-4.8-8-10.6A4.4 4.4 0 0 1 12 7.4a4.4 4.4 0 0 1 8 2.5c0 5.8-8 10.6-8 10.6Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+    </svg>
+  </button>
+</article>
+
+<script>
+  import "../scripts/favoritos";
+</script>
+
+<style>
+  .card {
+    position: relative;
+    display: grid;
+    grid-template-rows: auto 1fr;
+    background: var(--superficie);
+    border-radius: var(--raio);
+    overflow: hidden;
+  }
+  .card:hover { outline: 1px solid var(--linha); }
+  .card:focus-within { outline: 3px solid var(--texto); outline-offset: 2px; }
+  .foto {
+    aspect-ratio: 4 / 3;
+    display: grid;
+    place-items: center;
+    background: var(--fundo);
+    border-bottom: 1px solid var(--linha);
+  }
+  .foto.vazia { aspect-ratio: auto; }
+  .foto img { width: 100%; height: 100%; object-fit: contain; }
+  .corpo { display: grid; gap: var(--espaco-1); padding: var(--espaco-2); align-content: start; }
+  .titulo { margin: 0; font-size: var(--t-16); font-weight: 600; line-height: 1.3; }
+  .titulo a { text-decoration: none; display: block; min-height: 44px; }
+  .titulo a:focus-visible { outline: none; }
+  .titulo a::after { content: ""; position: absolute; inset: 0; }
+  .fav {
+    position: absolute;
+    top: 0.25rem;
+    right: 0.25rem;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--fundo);
+    color: var(--texto);
+    cursor: pointer;
+  }
+  .fav[hidden] { display: none; }
+  .fav svg { fill: none; }
+  .fav[aria-pressed="true"] { color: var(--preco); }
+  .fav[aria-pressed="true"] svg { fill: currentColor; }
+  .meta { margin: 0; color: var(--texto-2); font-size: var(--t-14); }
+</style>

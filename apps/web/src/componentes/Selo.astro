@@ -1,0 +1,66 @@
+---
+import type { OfertaPublica } from "@achadao/dados";
+import { formatarPreco } from "../lib/formato";
+
+interface Props {
+  oferta: Pick<OfertaPublica, "selo" | "precoDe">;
+}
+const { selo, descontoReal, motivo } = Astro.props.oferta.selo;
+const precoDe = Astro.props.oferta.precoDe;
+const pct = descontoReal ?? 0;
+
+const variante = selo === "maquiado" ? "maquiado" : selo === "formacao" ? "formacao" : selo === "menor_preco" || pct > 0 ? "bom" : "neutro";
+const real = pct > 0 ? `desconto real de ${pct}%` : "sem desconto real";
+// O "de" da loja só aparece (riscado) quando é ele que foi inflado: é a alegação da loja, não um preço praticado.
+const deInflado = selo === "maquiado" && motivo === "de_inflado" && precoDe !== null;
+
+let texto: string;
+if (selo === "formacao") texto = "Histórico em formação";
+else if (selo === "maquiado")
+  texto = deInflado ? `Preço “de” inflado: ${real}` : motivo === "alta_previa" ? `Preço subiu antes da queda: ${real}` : `Desconto maquiado: ${real}`;
+else if (selo === "menor_preco") texto = pct > 0 ? `Menor preço em 60 dias, ${pct}% abaixo do típico` : "Menor preço em 60 dias";
+else texto = pct > 0 ? `${pct}% abaixo do preço típico` : "Preço normal, sem desconto real";
+---
+
+<p class={`selo selo-${variante}`}>
+  {variante === "maquiado" ? (
+    <svg class="icone" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+      <path d="M12 3 2 21h20L12 3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+      <path d="M12 10v5M12 18v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+    </svg>
+  ) : variante === "formacao" ? (
+    <svg class="icone" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+      <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2" />
+      <path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+    </svg>
+  ) : variante === "bom" ? (
+    <svg class="icone" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+      <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2" />
+      <path d="m7.5 12.5 3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+  ) : (
+    <svg class="icone" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+      <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2" />
+      <path d="M8 12h8" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+    </svg>
+  )}
+  <span>{texto}</span>
+</p>
+{deInflado && precoDe !== null && <p class="anuncio">A loja anuncia de <s>{formatarPreco(precoDe)}</s></p>}
+
+<style>
+  .selo {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.4rem;
+    margin: 0;
+    font-size: var(--t-14);
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .icone { flex: none; margin-top: 0.05rem; }
+  .selo-bom { color: var(--desconto-real); }
+  .selo-maquiado { color: var(--desconto-maquiado); }
+  .selo-formacao, .selo-neutro { color: var(--texto-2); }
+  .anuncio { margin: 0; color: var(--texto-2); font-size: var(--t-14); }
+</style>

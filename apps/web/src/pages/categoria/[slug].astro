@@ -1,0 +1,34 @@
+---
+import type { GetStaticPaths } from "astro";
+import type { OfertaPublica } from "@achadao/dados";
+import Base from "../../layouts/Base.astro";
+import ListaOfertas from "../../componentes/ListaOfertas.astro";
+import { snapshot } from "../../dados";
+
+export const getStaticPaths = (() =>
+  snapshot.categorias.map((c) => ({
+    params: { slug: c.slug },
+    props: { nome: c.nome, ofertas: snapshot.ofertas.filter((o) => o.categoriaSlug === c.slug) },
+  }))) satisfies GetStaticPaths;
+
+interface Props {
+  nome: string;
+  ofertas: OfertaPublica[];
+}
+const { nome, ofertas } = Astro.props;
+---
+
+<Base titulo={nome} descricao={`Ofertas de ${nome} com histórico de preço e selo de desconto real.`}>
+  <div class="contido pagina">
+    <p class="voltar"><a href="/">Voltar para o início</a></p>
+    <h1>{nome}</h1>
+    <ListaOfertas ofertas={ofertas} />
+  </div>
+</Base>
+
+<style>
+  .pagina { display: grid; gap: var(--espaco-2); }
+  .voltar { margin: 0; }
+  .voltar a { display: inline-flex; align-items: center; min-height: 44px; }
+  h1 { margin: 0; font-size: var(--t-28); line-height: 1.2; }
+</style>

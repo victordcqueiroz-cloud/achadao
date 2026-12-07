@@ -1,0 +1,107 @@
+---
+import type { Snapshot } from "@achadao/dados";
+import { formatarPreco } from "../lib/formato";
+
+interface Props {
+  quedas: Snapshot["quedas"];
+}
+// O snapshot só traz quedas honestas (selo menor preço ou normal, medidas contra o preço típico).
+const quedas = Astro.props.quedas.filter((q) => q.queda > 0);
+---
+
+{quedas.length > 0 && (
+  <section class="quedas" data-faixa aria-label="Quedas de preço recentes">
+    <button type="button" class="pausar" data-pausar aria-pressed="false" hidden>Pausar faixa</button>
+    <div class="janela">
+      <div class="trilho">
+        <ul class="lista">
+          {quedas.map((q) => (
+            <li>
+              <a href={`/oferta/${q.slug}`}>
+                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+                  <path d="M12 5v14m0 0-6-6m6 6 6-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span>{q.titulo}: {formatarPreco(q.preco)}, {q.queda}% abaixo do preço típico</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+        <ul class="lista copia" aria-hidden="true">
+          {quedas.map((q) => (
+            <li>
+              <a href={`/oferta/${q.slug}`} tabindex="-1">
+                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+                  <path d="M12 5v14m0 0-6-6m6 6 6-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span>{q.titulo}: {formatarPreco(q.preco)}, {q.queda}% abaixo do preço típico</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+    <script>
+      import "../scripts/faixa";
+    </script>
+  </section>
+)}
+
+<style>
+  .quedas {
+    display: flex;
+    align-items: center;
+    gap: var(--espaco-1);
+    background: var(--superficie);
+    border-bottom: 1px solid var(--linha);
+    padding-inline: max(1rem, calc((100% - var(--largura)) / 2));
+  }
+  .pausar {
+    flex: none;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 0.75rem;
+    font: inherit;
+    font-size: var(--t-14);
+    font-weight: 600;
+    color: var(--texto);
+    background: var(--fundo);
+    border: 1px solid var(--texto-2);
+    border-radius: var(--raio);
+    cursor: pointer;
+  }
+  .pausar[hidden] { display: none; }
+  .janela { flex: 1; min-width: 0; overflow-x: auto; }
+  .trilho { display: flex; width: max-content; }
+  .lista { display: flex; align-items: center; gap: var(--espaco-3); list-style: none; margin: 0; padding: 0 var(--espaco-3) 0 0; }
+  .copia { display: none; }
+  .lista a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 44px;
+    font-size: var(--t-14);
+    font-weight: 600;
+    white-space: nowrap;
+    text-decoration: none;
+  }
+  .lista a:hover span { text-decoration: underline; }
+  .lista svg { color: var(--desconto-real); flex: none; }
+
+  /* Movimento só para quem não pediu para reduzir; sem JavaScript a faixa fica parada e rolável. */
+  @media (prefers-reduced-motion: no-preference) {
+    .animada .janela { overflow: hidden; }
+    .animada .copia { display: flex; }
+    .animada .lista { min-width: 100vw; }
+    .animada .trilho { animation: deslizar 80s linear infinite; }
+    .animada:hover .trilho,
+    .animada:focus-within .trilho,
+    .animada.pausada .trilho { animation-play-state: paused; }
+    /* Com foco de teclado a faixa vira lista parada e rolável, para o item focado nunca ficar fora da janela. */
+    .animada.foco .janela { overflow-x: auto; }
+    .animada.foco .copia { display: none; }
+    .animada.foco .trilho { animation-name: none; transform: none; }
+  }
+  @keyframes deslizar {
+    to { transform: translateX(-50%); }
+  }
+</style>

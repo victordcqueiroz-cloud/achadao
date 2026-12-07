@@ -1,0 +1,177 @@
+---
+import "@fontsource/anton/latin-400.css";
+import "@fontsource/archivo/latin-400.css";
+import "@fontsource/archivo/latin-600.css";
+import "../estilos/tokens.css";
+import { SITE } from "@achadao/core";
+import { demonstracao as snapshotDeExemplo } from "../dados";
+import { AVISO_DEMONSTRACAO } from "../lib/demonstracao";
+
+interface Props {
+  titulo: string;
+  descricao?: string;
+  /** Imagem do Open Graph (só quando a oferta tem foto). */
+  imagem?: string | undefined;
+  /** Tipo do Open Graph. */
+  tipo?: "website" | "product";
+  /** Páginas que não devem aparecer em buscadores (só a 404). */
+  semIndice?: boolean | undefined;
+  /** Site com dados de exemplo: aviso em todas as páginas e noindex. Padrão: vem do snapshot. */
+  demonstracao?: boolean | undefined;
+}
+const { titulo, imagem, tipo = "website", semIndice = false, demonstracao = snapshotDeExemplo, descricao = `${SITE.nome} mostra se o desconto é de verdade, com o histórico de preços das ofertas.` } = Astro.props;
+const tituloCompleto = titulo === SITE.nome ? titulo : `${titulo} | ${SITE.nome}`;
+const canonica = new URL(Astro.url.pathname, SITE.url).href;
+---
+
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content={descricao} />
+    <title>{tituloCompleto}</title>
+    <link rel="canonical" href={canonica} />
+    {(semIndice || demonstracao) && <meta name="robots" content="noindex" />}
+    <meta property="og:site_name" content={SITE.nome} />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:type" content={tipo} />
+    <meta property="og:title" content={tituloCompleto} />
+    <meta property="og:description" content={descricao} />
+    <meta property="og:url" content={canonica} />
+    {imagem && <meta property="og:image" content={imagem} />}
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+    {demonstracao && (
+      <p class="demonstracao" data-demonstracao role="note">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2" />
+          <path d="M12 11v6M12 7.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+        <span>{AVISO_DEMONSTRACAO}</span>
+      </p>
+    )}
+    <header class="topo">
+      <div class="faixa" aria-hidden="true"></div>
+      <div class="contido barra">
+        <a class="marca" href="/">{SITE.nome}</a>
+        <nav aria-label="Principal">
+          <ul>
+            <li><a href="/">Início</a></li>
+            <li><a href="/cupons">Cupons</a></li>
+            <li><a href="/como-funciona">Como funciona</a></li>
+          </ul>
+        </nav>
+        <div class="busca" data-busca role="search" hidden>
+          <label for="busca-campo" class="so-leitor">Buscar ofertas</label>
+          <input id="busca-campo" type="search" placeholder="Buscar ofertas" autocomplete="off" aria-controls="busca-resultados" />
+          <p class="so-leitor" data-busca-status role="status"></p>
+          <ul id="busca-resultados" data-resultados hidden></ul>
+        </div>
+      </div>
+    </header>
+    <slot name="faixa" />
+    <main id="conteudo" tabindex="-1">
+      <slot />
+    </main>
+    <footer class="rodape">
+      <div class="contido">
+        <p>O {SITE.nome} ganha uma pequena comissão quando você compra pelos links. O preço para você é o mesmo.</p>
+        <nav aria-label="Rodapé">
+          <ul>
+            <li><a href="/como-funciona">Como funciona</a></li>
+            <li><a href="/privacidade">Privacidade</a></li>
+            <li><a href="/termos">Termos</a></li>
+          </ul>
+        </nav>
+      </div>
+    </footer>
+    <script>
+      import "../scripts/busca";
+    </script>
+  </body>
+</html>
+
+<style>
+  .pular {
+    position: absolute;
+    left: 0.5rem;
+    top: -4rem;
+    padding: 0.75rem 1rem;
+    background: var(--destaque);
+    color: var(--texto-sobre-destaque);
+    font-weight: 600;
+    z-index: 10;
+  }
+  .pular:focus { top: 0.5rem; }
+  .faixa { height: 4px; background: var(--destaque); }
+  .topo { border-bottom: 1px solid var(--linha); }
+  .barra {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 var(--espaco-3);
+  }
+  .marca {
+    font-family: var(--fonte-titulo);
+    font-size: var(--t-28);
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  nav ul { display: flex; flex-wrap: wrap; gap: 0 var(--espaco-2); list-style: none; margin: 0; padding: 0; }
+  nav a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 0.25rem; }
+  .busca { position: relative; flex: 1 1 14rem; max-width: 24rem; margin-block: 0.25rem; }
+  .busca[hidden] { display: none; }
+  .busca input {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 0.75rem;
+    font: inherit;
+    color: var(--texto);
+    background: var(--superficie);
+    border: 1px solid var(--texto-2);
+    border-radius: var(--raio);
+  }
+  #busca-resultados {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    z-index: 5;
+    margin: 0.25rem 0 0;
+    padding: 0.25rem;
+    list-style: none;
+    background: var(--fundo);
+    border: 1px solid var(--texto-2);
+    border-radius: var(--raio);
+  }
+  #busca-resultados[hidden] { display: none; }
+  #busca-resultados a { display: flex; align-items: center; min-height: 44px; padding: 0 0.5rem; text-decoration: none; }
+  #busca-resultados a:hover { background: var(--superficie); }
+  main { min-height: 60vh; padding-block: var(--espaco-3) var(--espaco-4); }
+  main:focus { outline: none; }
+  .rodape { border-top: 1px solid var(--linha); padding-block: var(--espaco-3); color: var(--texto-2); font-size: var(--t-14); }
+  .rodape .contido { display: grid; gap: var(--espaco-1); }
+  .rodape p { margin: 0; max-width: 60ch; }
+  .rodape a { color: var(--texto); }
+  .demonstracao {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0.5rem 1rem;
+    background: var(--destaque);
+    color: var(--texto-sobre-destaque);
+    font-size: var(--t-14);
+    font-weight: 600;
+    text-align: center;
+  }
+  .demonstracao svg { flex: none; }
+</style>

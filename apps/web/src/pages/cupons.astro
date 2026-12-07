@@ -1,0 +1,22 @@
+---
+import Pagina from "../componentes/Pagina.astro";
+import { SITE } from "@achadao/core";
+---
+
+<Pagina titulo="Cupons" descricao={`Cupons testados pela comunidade do ${SITE.nome}.`}>
+  <h1>Cupons</h1>
+  <section aria-labelledby="h-vazio" class="vazio">
+    <h2 id="h-vazio">Ainda não há cupons</h2>
+    <p>
+      Aqui vão aparecer os cupons que a comunidade testou e confirmou que funcionam, com a data do último teste. Cupom que
+      não funciona sai da lista.
+    </p>
+    <p>Enquanto isso, veja as <a href="/">ofertas com histórico de preço</a>.</p>
+  </section>
+</Pagina>
+
+<style>
+  .vazio { background: var(--superficie); border-radius: var(--raio); padding: var(--espaco-3); }
+  .vazio h2 { margin-top: 0; }
+  .vazio p:last-child { margin-bottom: 0; }
+</style>

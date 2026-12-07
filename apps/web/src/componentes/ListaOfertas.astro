@@ -1,0 +1,46 @@
+---
+import type { OfertaPublica } from "@achadao/dados";
+import CardOferta from "./CardOferta.astro";
+import Filtros from "./Filtros.astro";
+import { filtrarOrdenar } from "../lib/filtrar";
+
+interface Props {
+  ofertas: OfertaPublica[];
+  /** Mostra os controles de filtro e ordenação (que só aparecem com JavaScript). */
+  filtros?: boolean;
+}
+const { filtros = true } = Astro.props;
+// Ordem padrão já no servidor: sem JavaScript, esgotadas também ficam no fim.
+const ofertas = filtrarOrdenar(Astro.props.ofertas, { freteGratis: false, oficial: false, esconderEsgotados: false, ordem: "real" });
+---
+
+{filtros && ofertas.length > 1 && <Filtros />}
+<ul class="grade" data-lista>
+  {ofertas.map((o) => (
+    <li
+      data-oferta={o.slug}
+      data-preco={o.preco}
+      data-frete={o.frete}
+      data-disponivel={String(o.disponivel)}
+      data-oficial={String(o.vendedorOficial)}
+      data-desconto-real={o.selo.descontoReal ?? ""}
+      data-ultima-conferencia={o.ultimaConferencia}
+    >
+      <CardOferta oferta={o} />
+    </li>
+  ))}
+</ul>
+<p class="vazio" data-sem-resultado hidden>Nenhuma oferta com esses filtros. Tente desmarcar algum deles.</p>
+
+<style>
+  .grade {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--espaco-2);
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  }
+  .grade > li[hidden] { display: none; }
+  .vazio { margin: var(--espaco-2) 0 0; color: var(--texto-2); }
+</style>

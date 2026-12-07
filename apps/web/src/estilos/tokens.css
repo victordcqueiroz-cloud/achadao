@@ -1,0 +1,89 @@
+/* Paleta do spec 7.8. Claro/escuro via light-dark(); data-theme força um dos dois. */
+:root {
+  color-scheme: light dark;
+
+  --fundo: light-dark(#ffffff, #121316);
+  --superficie: light-dark(#f4f5f7, #1c1e22);
+  --texto: light-dark(#1a1b1e, #f2f3f5);
+  --texto-2: light-dark(#5a5f66, #a3a8b0);
+  --preco: light-dark(#c8102e, #ff6b78);
+  --desconto-real: light-dark(#0a7a3d, #3dd68c);
+  --desconto-maquiado: light-dark(#a34e00, #ffa552);
+  --destaque: #ffd400;
+  --texto-sobre-destaque: #1a1b1e;
+  --linha: light-dark(#d9dce1, #33363c);
+
+  --fonte-titulo: "Anton", "Impact", sans-serif;
+  --fonte-texto: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Escala tipográfica fixa */
+  --t-14: 0.875rem;
+  --t-16: 1rem;
+  --t-20: 1.25rem;
+  --t-28: 1.75rem;
+  --t-40: 2.5rem;
+
+  --espaco-1: 0.5rem;
+  --espaco-2: 1rem;
+  --espaco-3: 1.5rem;
+  --espaco-4: 2.5rem;
+  --raio: 0.75rem;
+  --largura: 72rem;
+}
+
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--fundo);
+  color: var(--texto);
+  font-family: var(--fonte-texto);
+  font-size: var(--t-16);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+img, svg { max-width: 100%; }
+
+a { color: inherit; text-underline-offset: 0.2em; }
+
+:focus-visible {
+  outline: 3px solid var(--texto);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+.so-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.contido {
+  width: min(100% - 2rem, var(--largura));
+  margin-inline: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Texto corrido das páginas informativas */
+.prosa { max-width: 44rem; }
+.prosa h1 { font-size: var(--t-28); line-height: 1.2; margin: 0 0 var(--espaco-2); }
+.prosa h2 { font-size: var(--t-20); margin: var(--espaco-3) 0 var(--espaco-1); }
+.prosa p, .prosa li { max-width: 65ch; }
+.prosa a { text-decoration: underline; }

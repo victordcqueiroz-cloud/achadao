@@ -1,0 +1,36 @@
+---
+import Pagina from "../componentes/Pagina.astro";
+import { SITE } from "@achadao/core";
+---
+
+<Pagina titulo="Privacidade" descricao={`Que dados o ${SITE.nome} guarda sobre você: quase nenhum.`}>
+  <h1>Privacidade</h1>
+  <p>O {SITE.nome} foi feito para guardar o mínimo de dados sobre você.</p>
+
+  <h2>Sem conta e sem cadastro</h2>
+  <p>Você não precisa criar conta nem informar e-mail, nome ou telefone para ver as ofertas.</p>
+
+  <h2>Favoritos ficam no seu navegador</h2>
+  <p>
+    Quando você favorita uma oferta, a escolha é salva no armazenamento local do seu navegador (localStorage). Ela não é
+    enviada para nenhum servidor e some se você limpar os dados do navegador.
+  </p>
+
+  <h2>Sem rastreamento de terceiros</h2>
+  <p>
+    O site não usa cookies de publicidade nem ferramentas de rastreamento de terceiros. Se um dia houver estatística de
+    visitas, será uma ferramenta sem cookies, e esta página será atualizada para explicar.
+  </p>
+
+  <h2>Links para as lojas</h2>
+  <p>
+    Ao clicar para comprar, você sai do {SITE.nome} e passa a seguir a política de privacidade da loja. O link de afiliado
+    permite que a loja saiba que a visita veio daqui, para pagar a comissão.
+  </p>
+
+  <h2>Seus direitos</h2>
+  <p>
+    Como não guardamos dados pessoais seus, não há o que corrigir ou apagar do nosso lado. Para apagar os favoritos, limpe os
+    dados do site no seu navegador.
+  </p>
+</Pagina>
