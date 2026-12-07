@@ -7,11 +7,12 @@ export function movimentoPermitido(): boolean {
   return !matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-/** Digita e apaga exemplos no placeholder; para com foco ou texto e volta ao padrão. */
+/** Digita cada exemplo uma vez (uma volta só, para respeitar WCAG 2.2.2) e termina em "Buscar ofertas"; para com foco ou texto. */
 export function iniciarPlaceholder(campo: HTMLInputElement, exemplos: readonly string[]): void {
   if (!movimentoPermitido() || exemplos.length === 0) return;
 
   let estado: EstadoDigitacao = { indice: 0, letras: 0, apagando: false };
+  let concluido = false;
   let temporizador: ReturnType<typeof setTimeout> | undefined;
 
   const parar = (): void => {
@@ -22,12 +23,17 @@ export function iniciarPlaceholder(campo: HTMLInputElement, exemplos: readonly s
   const passo = (): void => {
     if (document.activeElement === campo || campo.value !== "") return parar();
     const proximo = proximoPlaceholder(estado, exemplos);
+    const deuVolta = estado.apagando && !proximo.estado.apagando && proximo.estado.indice === 0;
     estado = proximo.estado;
+    if (deuVolta) {
+      concluido = true;
+      return parar();
+    }
     campo.placeholder = proximo.texto;
     temporizador = setTimeout(passo, proximo.esperaMs);
   };
   const retomar = (): void => {
-    if (temporizador === undefined && campo.value === "") passo();
+    if (!concluido && temporizador === undefined && campo.value === "") passo();
   };
 
   campo.addEventListener("focus", parar);

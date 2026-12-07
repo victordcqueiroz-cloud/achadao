@@ -139,8 +139,14 @@ const canonica = new URL(Astro.url.pathname, SITE.url).href;
     flex: none;
   }
   .marca-icone { transform-origin: 50% 80%; animation: balanco var(--dur-lenta) var(--mola) 1; }
-  .marca:hover .marca-icone { animation: balanco var(--dur-lenta) var(--mola) 1; }
+  .marca:hover .marca-icone { animation: balanco-hover var(--dur-lenta) var(--mola) 1; }
   @keyframes balanco {
+    0% { transform: rotate(0); }
+    35% { transform: rotate(-18deg); }
+    70% { transform: rotate(6deg); }
+    100% { transform: rotate(0); }
+  }
+  @keyframes balanco-hover {
     0% { transform: rotate(0); }
     35% { transform: rotate(-18deg); }
     70% { transform: rotate(6deg); }
