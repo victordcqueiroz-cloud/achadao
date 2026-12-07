@@ -1,0 +1,24 @@
+---
+import BarraCategorias from "./BarraCategorias.astro";
+
+interface Props {
+  categorias: { slug: string; nome: string; total: number }[];
+  atual?: string | undefined;
+}
+const { categorias, atual } = Astro.props;
+---
+
+<div class:list={["contido", "com-barra", { "sem-barra": categorias.length === 0 }]}>
+  <BarraCategorias categorias={categorias} atual={atual} />
+  <div class="com-barra-conteudo">
+    <slot />
+  </div>
+</div>
+
+<style>
+  .com-barra { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espaco-2); }
+  .com-barra-conteudo { min-width: 0; }
+  @media (min-width: 64rem) {
+    .com-barra:not(.sem-barra) { grid-template-columns: 250px minmax(0, 1fr); gap: var(--espaco-3); align-items: start; }
+  }
+</style>

@@ -1,0 +1,243 @@
+/*
+ * Barra de categorias com ícones animados.
+ * Formas, cores, tempos e keyframes copiados do protótipo aprovado (docs/superpowers/specs/assets/icones-categorias-v3.html).
+ * Tudo com prefixo cat-; as regras de animação disparam com ".cat-item:is(:hover, :focus-visible)" (mouse em cima ou foco do teclado).
+ * Sem JavaScript. A animação contínua só roda durante a interação (WCAG 2.2.2).
+ */
+
+/* ---------- Layout (sem movimento) ---------- */
+.cat-barra {
+  background: var(--superficie);
+  border-radius: var(--raio-card);
+  padding: 12px;
+  min-width: 0;
+}
+.cat-titulo { margin: 4px 8px 8px; font-size: var(--t-14); font-weight: 600; color: var(--texto-2); }
+.cat-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.cat-item {
+  position: relative; /* contém o .so-leitor da contagem, que senão vaza da faixa que rola */
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 7px 8px;
+  border-radius: 14px;
+  color: var(--texto);
+  font-size: var(--t-14);
+  text-decoration: none;
+}
+.cat-item[aria-current="page"] .cat-nome { font-weight: 700; text-decoration: underline; text-underline-offset: 0.25em; }
+.cat-nome { min-width: 0; }
+.cat-n { margin-left: auto; font-size: 0.75rem; color: var(--texto-2); }
+.cat-gamer {
+  background: #1a1b1e;
+  color: #fff;
+  margin-bottom: 6px;
+  box-shadow: inset 0 0 0 1px light-dark(transparent, #3a3d44);
+}
+.cat-gamer .cat-n { color: #c4c8ce; }
+.cat-ic { width: 42px; height: 42px; flex: none; overflow: visible; max-width: none; }
+.cat-ic * { transform-box: fill-box; transform-origin: center; }
+.cat-ic .ant, .cat-ic .tampa { transform-origin: 50% 100% !important; }
+.cat-ic .cab { transform-origin: 50% 0 !important; }
+.cat-ic .cod { transform-origin: 0 50% !important; }
+.cat-ic .fumo { opacity: 0; }
+.cat-ic .onda { stroke-dasharray: 4 3; }
+
+/* De 64rem em diante: coluna fixa à esquerda. */
+@media (min-width: 64rem) {
+  .cat-barra { position: sticky; top: var(--espaco-2); max-height: calc(100vh - 2 * var(--espaco-2)); overflow-y: auto; }
+}
+
+/* Abaixo de 64rem: faixa horizontal que rola para o lado. O respiro em volta deixa o foco e a fumaça à mostra. */
+@media (max-width: 63.999rem) {
+  .cat-lista {
+    display: flex;
+    gap: var(--espaco-1);
+    overflow-x: auto;
+    padding: 6px;
+    scroll-padding-inline: 6px;
+  }
+  .cat-lista > li { flex: none; }
+  .cat-gamer { margin-bottom: 0; }
+  .cat-item { white-space: nowrap; padding-right: 12px; }
+  .cat-n { margin-left: 4px; }
+}
+
+/* ---------- Com movimento: repouso e animação ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .cat-item { transition: background .2s, transform .3s cubic-bezier(.3, 1.6, .5, 1); }
+  .cat-item:not(.cat-gamer):focus-visible { background: var(--fundo); }
+  .cat-item:focus-visible { transform: translateX(4px); }
+  .cat-gamer:focus-visible { background: #2a2b31; }
+  .cat-ic { transition: transform .35s cubic-bezier(.3, 1.6, .5, 1); }
+  .cat-item:focus-visible .cat-ic { transform: scale(1.12) rotate(-3deg); }
+  .cat-ic * { transition: transform .5s cubic-bezier(.3, 1.6, .5, 1), opacity .3s, fill .3s; }
+
+  /* Games: controle */
+  .cat-ic .ctl { transform: translateY(3px); }
+  .cat-item:focus-visible .ctl { transform: translateY(-3px) rotate(-8deg); animation: cat-flutua 1.6s ease-in-out .5s infinite; }
+  .cat-ic .bt { fill: #b8bcc4; }
+  .cat-item:focus-visible .b1 { fill: #3DD68C; }
+  .cat-item:focus-visible .b2 { fill: #FF6B78; }
+  .cat-item:focus-visible .b3 { fill: #4DA3FF; }
+  .cat-item:focus-visible .b4 { fill: #FFD400; }
+  .cat-item:focus-visible .bt { animation: cat-luz 1.2s ease-in-out infinite; }
+  .cat-item:focus-visible .b2 { animation-delay: .3s; }
+  .cat-item:focus-visible .b4 { animation-delay: .6s; }
+  .cat-item:focus-visible .b3 { animation-delay: .9s; }
+  .cat-ic .glow { opacity: 0; }
+  .cat-item:focus-visible .glow { opacity: .9; animation: cat-pulso 1.6s ease-in-out infinite; }
+
+  /* Casa: telhado, chaminé, fumaça, janelas */
+  .cat-ic .teto { transform: translateY(-14px); opacity: 0; }
+  .cat-item:focus-visible .teto { transform: none; opacity: 1; }
+  .cat-ic .cham { transform: translateY(8px); opacity: 0; transition-delay: .15s !important; }
+  .cat-item:focus-visible .cham { transform: none; opacity: 1; }
+  .cat-item:focus-visible .fumo { animation: cat-fumo 1.6s ease-out .5s infinite; }
+  .cat-item:focus-visible .f2 { animation-delay: 1.3s; }
+  .cat-ic .luz { fill: #cfd3da; }
+  .cat-item:focus-visible .luz { fill: #FFD400; transition-delay: .35s; }
+
+  /* Celular */
+  .cat-item:focus-visible .fone { animation: cat-vib .07s linear 6; }
+  .cat-ic .tela { fill: #2a2b31; }
+  .cat-item:focus-visible .tela { fill: #4DA3FF; }
+  .cat-ic .ap { opacity: 0; transform: scale(.3); }
+  .cat-item:focus-visible .ap { opacity: 1; transform: none; }
+  .cat-item:focus-visible .a2 { transition-delay: .08s; }
+  .cat-item:focus-visible .a3 { transition-delay: .16s; }
+  .cat-item:focus-visible .a4 { transition-delay: .24s; }
+  .cat-ic .not { opacity: 0; transform: scale(0); }
+  .cat-item:focus-visible .not { opacity: 1; transform: none; transition-delay: .45s; animation: cat-pulso 1s ease-in-out 1s infinite; }
+
+  /* Eletrônicos */
+  .cat-item:focus-visible .ant { animation: cat-ant 1.4s ease-in-out infinite; }
+  .cat-ic .tv { fill: #2a2b31; }
+  .cat-item:focus-visible .tv { fill: #FF8A3D; }
+  .cat-ic .onda { opacity: 0; }
+  .cat-item:focus-visible .onda { opacity: 1; animation: cat-anda .6s linear infinite; }
+
+  /* Informática */
+  .cat-ic .tampa { transform: scaleY(.12); }
+  .cat-item:focus-visible .tampa { transform: none; }
+  .cat-ic .cod { opacity: 0; transform: scaleX(0); }
+  .cat-item:focus-visible .cod { opacity: 1; transform: none; }
+  .cat-item:focus-visible .c1 { transition-delay: .3s; }
+  .cat-item:focus-visible .c2 { transition-delay: .45s; }
+  .cat-item:focus-visible .c3 { transition-delay: .6s; }
+  .cat-ic .cur { opacity: 0; }
+  .cat-item:focus-visible .cur { animation: cat-cur .8s steps(1) .7s infinite; }
+
+  /* Esporte */
+  .cat-item:focus-visible .bola { animation: cat-quica .7s cubic-bezier(.3, 0, .6, 1) infinite; }
+  .cat-item:focus-visible .somb { animation: cat-somb .7s ease infinite; }
+
+  /* Moda */
+  .cat-item:focus-visible .cab { animation: cat-bal 2s ease-in-out infinite; }
+  .cat-ic .est { opacity: 0; transform: scale(0); }
+  .cat-item:focus-visible .est { opacity: 1; transform: none; transition-delay: .3s; }
+
+  /* Beleza */
+  .cat-ic .tampaB { transform: none; }
+  .cat-item:focus-visible .tampaB { transform: translate(2px, -5px) rotate(-16deg); }
+  .cat-ic .br { opacity: 0; transform: scale(0) rotate(-45deg); }
+  .cat-item:focus-visible .br { opacity: 1; transform: none; animation: cat-twinkle 1.2s ease-in-out .5s infinite; }
+  .cat-item:focus-visible .br2 { transition-delay: .1s; animation-delay: .9s; }
+  .cat-item:focus-visible .br3 { transition-delay: .2s; animation-delay: 1.3s; }
+
+  /* Genérico: etiqueta balança */
+  .cat-item:focus-visible .etq { transform: rotate(-14deg); animation: cat-balanca 1.4s ease-in-out infinite; }
+
+
+  /* Só onde existe ponteiro que paira: no toque, o :hover ficaria preso depois do toque e o ícone ficaria animando. O foco do teclado vale em qualquer dispositivo. */
+  @media (hover: hover) {
+    .cat-item:not(.cat-gamer):hover { background: var(--fundo); }
+    .cat-item:hover { transform: translateX(4px); }
+    .cat-gamer:hover { background: #2a2b31; }
+    .cat-item:hover .cat-ic { transform: scale(1.12) rotate(-3deg); }
+    .cat-item:hover .ctl { transform: translateY(-3px) rotate(-8deg); animation: cat-flutua 1.6s ease-in-out .5s infinite; }
+    .cat-item:hover .b1 { fill: #3DD68C; }
+    .cat-item:hover .b2 { fill: #FF6B78; }
+    .cat-item:hover .b3 { fill: #4DA3FF; }
+    .cat-item:hover .b4 { fill: #FFD400; }
+    .cat-item:hover .bt { animation: cat-luz 1.2s ease-in-out infinite; }
+    .cat-item:hover .b2 { animation-delay: .3s; }
+    .cat-item:hover .b4 { animation-delay: .6s; }
+    .cat-item:hover .b3 { animation-delay: .9s; }
+    .cat-item:hover .glow { opacity: .9; animation: cat-pulso 1.6s ease-in-out infinite; }
+    .cat-item:hover .teto { transform: none; opacity: 1; }
+    .cat-item:hover .cham { transform: none; opacity: 1; }
+    .cat-item:hover .fumo { animation: cat-fumo 1.6s ease-out .5s infinite; }
+    .cat-item:hover .f2 { animation-delay: 1.3s; }
+    .cat-item:hover .luz { fill: #FFD400; transition-delay: .35s; }
+    .cat-item:hover .fone { animation: cat-vib .07s linear 6; }
+    .cat-item:hover .tela { fill: #4DA3FF; }
+    .cat-item:hover .ap { opacity: 1; transform: none; }
+    .cat-item:hover .a2 { transition-delay: .08s; }
+    .cat-item:hover .a3 { transition-delay: .16s; }
+    .cat-item:hover .a4 { transition-delay: .24s; }
+    .cat-item:hover .not { opacity: 1; transform: none; transition-delay: .45s; animation: cat-pulso 1s ease-in-out 1s infinite; }
+    .cat-item:hover .ant { animation: cat-ant 1.4s ease-in-out infinite; }
+    .cat-item:hover .tv { fill: #FF8A3D; }
+    .cat-item:hover .onda { opacity: 1; animation: cat-anda .6s linear infinite; }
+    .cat-item:hover .tampa { transform: none; }
+    .cat-item:hover .cod { opacity: 1; transform: none; }
+    .cat-item:hover .c1 { transition-delay: .3s; }
+    .cat-item:hover .c2 { transition-delay: .45s; }
+    .cat-item:hover .c3 { transition-delay: .6s; }
+    .cat-item:hover .cur { animation: cat-cur .8s steps(1) .7s infinite; }
+    .cat-item:hover .bola { animation: cat-quica .7s cubic-bezier(.3, 0, .6, 1) infinite; }
+    .cat-item:hover .somb { animation: cat-somb .7s ease infinite; }
+    .cat-item:hover .cab { animation: cat-bal 2s ease-in-out infinite; }
+    .cat-item:hover .est { opacity: 1; transform: none; transition-delay: .3s; }
+    .cat-item:hover .tampaB { transform: translate(2px, -5px) rotate(-16deg); }
+    .cat-item:hover .br { opacity: 1; transform: none; animation: cat-twinkle 1.2s ease-in-out .5s infinite; }
+    .cat-item:hover .br2 { transition-delay: .1s; animation-delay: .9s; }
+    .cat-item:hover .br3 { transition-delay: .2s; animation-delay: 1.3s; }
+    .cat-item:hover .etq { transform: rotate(-14deg); animation: cat-balanca 1.4s ease-in-out infinite; }
+  }
+  .cat-item:active .cat-ic { transform: scale(.92); }
+}
+
+@keyframes cat-flutua { 50% { translate: 0 -2px; } }
+@keyframes cat-luz { 50% { opacity: .45; } }
+@keyframes cat-pulso { 50% { opacity: .5; } }
+@keyframes cat-fumo {
+  0% { opacity: .9; transform: translate(0, 2px) scale(.6); }
+  100% { opacity: 0; transform: translate(3px, -9px) scale(1.4); }
+}
+@keyframes cat-vib { 25% { transform: rotate(-6deg); } 75% { transform: rotate(6deg); } }
+@keyframes cat-ant { 25% { transform: rotate(-12deg); } 75% { transform: rotate(8deg); } }
+@keyframes cat-anda { to { stroke-dashoffset: -7; } }
+@keyframes cat-cur { 0% { opacity: 1; } 50% { opacity: 0; } }
+@keyframes cat-quica { 0%, 100% { transform: translateY(0) scaleY(.9); } 45% { transform: translateY(-8px) rotate(80deg); } }
+@keyframes cat-somb { 45% { transform: scaleX(.55); opacity: .35; } }
+@keyframes cat-bal {
+  0%, 100% { transform: rotate(0); }
+  15% { transform: rotate(12deg); }
+  35% { transform: rotate(-8deg); }
+  55% { transform: rotate(4deg); }
+  75% { transform: rotate(-2deg); }
+}
+@keyframes cat-twinkle { 50% { transform: scale(.5) rotate(45deg); opacity: .6; } }
+@keyframes cat-balanca { 50% { transform: rotate(10deg); } }
+
+/* ---------- Movimento reduzido: nada se mexe, o ícone mostra direto a pose final ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .cat-item, .cat-ic, .cat-ic * { transition: none !important; animation: none !important; }
+  .cat-ic .ctl { transform: translateY(-3px) rotate(-8deg); }
+  .cat-ic .b1 { fill: #3DD68C; }
+  .cat-ic .b2 { fill: #FF6B78; }
+  .cat-ic .b3 { fill: #4DA3FF; }
+  .cat-ic .b4 { fill: #FFD400; }
+  .cat-ic .glow { opacity: .9; }
+  .cat-ic .luz { fill: #FFD400; }
+  .cat-ic .tela { fill: #4DA3FF; }
+  .cat-ic .tv { fill: #FF8A3D; }
+  .cat-ic .tampaB { transform: translate(2px, -5px) rotate(-16deg); }
+  .cat-ic .etq { transform: rotate(-14deg); }
+  .cat-ic .cur { opacity: 1; }
+  /* Fumaça só existe em movimento: fica escondida. */
+  .cat-ic .fumo { opacity: 0; }
+}

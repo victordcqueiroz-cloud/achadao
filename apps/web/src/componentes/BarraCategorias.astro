@@ -1,0 +1,41 @@
+---
+import IconeCategoria from "./IconeCategoria.astro";
+import "../estilos/categorias.css";
+
+interface Props {
+  categorias: { slug: string; nome: string; total: number }[];
+  /** Slug da categoria da página atual (fica com aria-current="page"). Na home, não passa. */
+  atual?: string | undefined;
+}
+const { categorias, atual } = Astro.props;
+const GAMER = "games";
+// "Achados gamer" é o item de destaque e leva à categoria games: ela não repete na lista comum.
+const gamer = categorias.find((c) => c.slug === GAMER);
+const demais = categorias.filter((c) => c.slug !== GAMER);
+---
+
+{categorias.length > 0 && (
+  <nav class="cat-barra" aria-label="Categorias">
+    <p class="cat-titulo">Categorias</p>
+    <ul class="cat-lista">
+      {gamer && (
+        <li>
+          <a class="cat-item cat-gamer" href={`/categoria/${gamer.slug}`} aria-current={atual === gamer.slug ? "page" : undefined}>
+            <IconeCategoria slug={gamer.slug} />
+            <span class="cat-nome">Achados gamer</span>
+            <span class="cat-n">{gamer.total}<span class="so-leitor">{gamer.total === 1 ? " oferta" : " ofertas"}</span></span>
+          </a>
+        </li>
+      )}
+      {demais.map((c) => (
+        <li>
+          <a class="cat-item" href={`/categoria/${c.slug}`} aria-current={atual === c.slug ? "page" : undefined}>
+            <IconeCategoria slug={c.slug} />
+            <span class="cat-nome">{c.nome}</span>
+            <span class="cat-n">{c.total}<span class="so-leitor">{c.total === 1 ? " oferta" : " ofertas"}</span></span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+)}
