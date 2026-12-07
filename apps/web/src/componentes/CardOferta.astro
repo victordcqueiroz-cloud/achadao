@@ -149,7 +149,8 @@ const mostrarCaiu = caiu && oferta.selo.selo !== "maquiado" && oferta.selo.selo 
 
   @media (hover: hover) and (prefers-reduced-motion: no-preference) {
     .card:hover {
-      transform: translateY(-6px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+      transition-duration: var(--dur-rapida), var(--dur-media);
+      transform: perspective(800px) translateY(-6px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
       box-shadow: 0 12px 28px -12px rgb(0 0 0 / 0.35);
     }
     .card:hover .foto img, .card:hover .foto :global(.sem-foto svg) { transform: scale(1.25) rotate(-8deg); }
