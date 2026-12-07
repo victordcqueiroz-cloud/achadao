@@ -58,6 +58,9 @@
     color: var(--texto-sobre-destaque);
   }
   .pilula:has(:checked) { animation: pop var(--dur-media) var(--mola); }
+  /* Pista que não depende de cor (WCAG 1.4.1): marca de seleção na pílula e negrito no rádio marcado. */
+  .pilula:has(:checked)::before { content: "✓"; margin-right: 0.4rem; font-weight: 700; }
+  .opcoes label:has(:checked) { font-weight: 700; }
   .pilula:has(:focus-visible), .opcoes label:has(:focus-visible) { outline: 3px solid var(--texto); outline-offset: 2px; }
   @keyframes pop { from { transform: scale(1.08); } to { transform: scale(1); } }
 
@@ -65,8 +68,15 @@
   .opcoes { position: relative; display: flex; flex-wrap: wrap; gap: var(--espaco-1); }
   .indicador { display: none; }
   .opcoes label { z-index: 1; }
-  /* Com o JS ativo no grupo (depois da primeira troca), o indicador amarelo faz o papel do fundo. */
-  .opcoes.com-indicador label:has(:checked) { background: transparent; border-color: transparent; }
+  /* Com o JS ativo no grupo (depois da primeira troca), os rótulos ficam transparentes e a trilha
+     (.opcoes) leva o fundo neutro; assim o indicador amarelo, atrás dos rótulos, aparece deslizando. */
+  .opcoes.com-indicador {
+    background: var(--superficie);
+    border-radius: var(--raio-pilula);
+    box-shadow: inset 0 0 0 1px var(--linha);
+    gap: 0;
+  }
+  .opcoes.com-indicador label { background: transparent; border-color: transparent; }
   .opcoes.com-indicador .indicador {
     display: block;
     position: absolute;
@@ -82,5 +92,12 @@
     pointer-events: none;
   }
   .opcoes.sem-transicao .indicador { transition: none; }
+  /* Alto contraste forçado: as cores de fundo somem, então o marcado usa as cores do sistema. */
+  @media (forced-colors: active) {
+    .pilula:has(:checked), .opcoes label:has(:checked) { background: Highlight; color: HighlightText; border-color: Highlight; forced-color-adjust: none; }
+    .opcoes.com-indicador label:has(:checked) { background: transparent; }
+    .opcoes.com-indicador .indicador { background: Highlight; forced-color-adjust: none; }
+    .opcoes.com-indicador label:has(:checked) { color: HighlightText; }
+  }
   .status { margin: 0 0 0 auto; color: var(--texto-2); font-size: var(--t-14); }
 </style>

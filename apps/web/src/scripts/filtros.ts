@@ -56,8 +56,8 @@ function iniciar(): void {
     if (!opcoes) return;
     const atual = rotuloMarcado();
     if (!opcoes.classList.contains("com-indicador")) {
-      posicionar(anterior);
       opcoes.classList.add("com-indicador", "sem-transicao");
+      posicionar(anterior);
       void opcoes.offsetWidth; // fixa o ponto de partida antes de animar
       opcoes.classList.remove("sem-transicao");
     }

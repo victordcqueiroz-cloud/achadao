@@ -97,7 +97,9 @@ const menorPreco = ofertas
     font-weight: 600;
     transition: transform var(--dur-rapida) var(--suave), border-color var(--dur-rapida) var(--suave);
   }
-  .categorias a:hover { transform: translateY(-2px); border-color: var(--destaque); }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .categorias a:hover { transform: translateY(-2px); border-color: var(--destaque); }
+  }
   .total { color: var(--texto-2); font-weight: 400; }
   .vazio { background: var(--superficie); border-radius: var(--raio); padding: var(--espaco-3); }
   .vazio p { margin: 0; max-width: 60ch; }

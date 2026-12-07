@@ -180,3 +180,13 @@ test("filtro marcado vira pílula amarela (--destaque)", async ({ page }) => {
   await expect(pilula).toHaveCSS("background-color", esperado);
   await expect(pilula).toHaveCSS("color", "rgb(26, 27, 30)");
 });
+
+test("filtro marcado mostra uma marca além da cor; o desmarcado não", async ({ page }) => {
+  await page.goto("/");
+  const marca = (texto: string) =>
+    page.locator("label.pilula", { hasText: texto }).evaluate((el) => getComputedStyle(el, "::before").content);
+  expect(await marca("Frete grátis")).toBe("none");
+  await page.getByRole("checkbox", { name: "Frete grátis" }).check();
+  expect(await marca("Frete grátis")).toContain("✓");
+  expect(await marca("Loja oficial")).toBe("none");
+});
