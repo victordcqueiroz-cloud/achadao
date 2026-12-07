@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { OfertaColetada } from "@achadao/core";
 import { RepositorioMemoria } from "@achadao/dados";
-import { processarColeta } from "../src/processar";
+import { LIMITE_OFERTAS_POR_COLETA, processarColeta } from "../src/processar";
 import type { Coletor } from "../src/coletor";
 
 const oferta = (id: string, preco: number, extra: Partial<OfertaColetada> = {}): OfertaColetada => ({
@@ -99,5 +99,23 @@ describe("processarColeta", () => {
     const rel = await processarColeta(falho, repo, dia(2));
     expect(rel).toMatchObject({ salvas: 0, indisponiveis: 0, erro: "fora do ar" });
     expect((await repo.listarPorLoja("exemplo"))[0]!.disponivel).toBe(true);
+  });
+
+  it("aceita no máximo 2000 ofertas por loja por coleta; as excedentes são rejeitadas com motivo claro e não viram indisponíveis", async () => {
+    const repo = new RepositorioMemoria();
+    await processarColeta(coletorCom([oferta("extra-0", 50)]), repo, dia(1));
+    const lote = Array.from({ length: 2000 }, (_, i) => oferta(`p${i}`, 10 + i));
+    lote.push(oferta("extra-0", 50), oferta("extra-1", 60));
+    const rel = await processarColeta(coletorCom(lote), repo, dia(2));
+    expect(LIMITE_OFERTAS_POR_COLETA).toBe(2000);
+    expect(rel.salvas).toBe(2000);
+    expect(rel.rejeitadas).toEqual([
+      { idNaLoja: "extra-0", motivo: "acima do limite de 2000 ofertas por coleta desta loja" },
+      { idNaLoja: "extra-1", motivo: "acima do limite de 2000 ofertas por coleta desta loja" },
+    ]);
+    expect(rel.indisponiveis).toBe(0);
+    const lista = await repo.listarPorLoja("exemplo");
+    expect(lista.find((o) => o.idNaLoja === "extra-1")).toBeUndefined();
+    expect(lista.find((o) => o.idNaLoja === "extra-0")!.disponivel).toBe(true);
   });
 });

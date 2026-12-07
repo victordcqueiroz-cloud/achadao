@@ -18,6 +18,9 @@ export type RelatorioColeta = {
   erro: string | null;
 };
 
+/** Uma coleta com mais ofertas que isso vem de um feed com defeito ou adulterado: o resto é rejeitado. */
+export const LIMITE_OFERTAS_POR_COLETA = 2000;
+
 const mensagem = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export async function processarColeta(
@@ -38,11 +41,18 @@ export async function processarColeta(
     const coletadas = await coletor.coletar();
     const vistos = new Set<string>();
 
-    for (const bruta of coletadas) {
+    for (const [posicao, bruta] of coletadas.entries()) {
       let idNaLoja = "?";
       try {
         idNaLoja = bruta.idNaLoja;
         vistos.add(idNaLoja); // veio na coleta (mesmo rejeitada): não vira indisponível
+        if (posicao >= LIMITE_OFERTAS_POR_COLETA) {
+          relatorio.rejeitadas.push({
+            idNaLoja,
+            motivo: `acima do limite de ${LIMITE_OFERTAS_POR_COLETA} ofertas por coleta desta loja`,
+          });
+          continue;
+        }
         const validacao = validarOferta(bruta);
         if (!validacao.ok) {
           relatorio.rejeitadas.push(validacao.rejeicao);
