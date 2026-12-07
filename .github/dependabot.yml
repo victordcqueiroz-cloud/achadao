@@ -1,9 +1,13 @@
 version: 2
 updates:
+  # cooldown: só propõe versões publicadas há pelo menos 7 dias (pacotes sequestrados costumam ser
+  # descobertos antes disso). Mesmo assim, leia o que mudou antes de aprovar.
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
       minor-e-patch:
         update-types:
@@ -13,3 +17,5 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7

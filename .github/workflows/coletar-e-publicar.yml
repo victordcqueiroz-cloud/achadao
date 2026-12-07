@@ -12,10 +12,16 @@ concurrency:
 permissions:
   contents: read
 
+# Um job por segredo: cada job roda numa máquina nova, então um pacote comprometido num job não
+# consegue alterar o disco (node_modules) de outro nem ler segredos que não são dele.
+# Os segredos ficam no environment "producao", que só aceita a branch main (ver docs/configurar-contas.md).
 jobs:
-  coletar-e-publicar:
+  coletar:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
+    environment: producao
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -25,27 +31,76 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      # Cada segredo só existe no passo que precisa dele.
+      # Único passo com a service_role (grava no banco).
       # Falha (e nada é publicado) se todos os coletores falharem.
       - name: Coletar
         run: npm run coletar
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+
+  construir:
+    needs: coletar
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: producao
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # Só leitura: chave anon, limitada pelo RLS e pelos grants à visão pública.
       - name: Exportar snapshot
         run: npm run snapshot -w packages/dados
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
       - name: Construir o site
         run: npm run build -w apps/web
         env:
-          # Endereço público (variável do repositório); vazio usa https://achadao.pages.dev
+          # Endereço público (variável do environment); vazio usa https://achadao.pages.dev
           SITE_URL: ${{ vars.SITE_URL }}
-      # Se a verificação falhar, o deploy abaixo não roda.
+      # Se a verificação falhar, nada é enviado e o deploy não roda.
       - run: npm run verificar
+      - name: Enviar o site construído
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: apps/web/dist
+          if-no-files-found: error
+          retention-days: 1
+
+  publicar:
+    needs: construir
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: producao
+    permissions:
+      contents: read
+    steps:
+      # O checkout só traz o package-lock.json para instalar o wrangler na versão travada.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      # Sem scripts de instalação: nenhum pacote roda código ao ser instalado na máquina do token.
+      - run: npm ci --ignore-scripts
+      - name: Baixar o site construído
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: site-publicar
       - name: Publicar no Cloudflare Pages
-        run: npx --no-install wrangler pages deploy apps/web/dist --project-name "$CLOUDFLARE_PAGES_PROJECT" --branch main
+        run: npx --no-install wrangler pages deploy site-publicar --project-name "$CLOUDFLARE_PAGES_PROJECT" --branch main
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
