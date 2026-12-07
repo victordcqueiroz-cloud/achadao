@@ -33,7 +33,7 @@
   --raio: var(--raio-botao);
 
   /* Movimento */
-  --mola: linear(0, 0.55 12%, 1.08 28%, 0.97 44%, 1.01 62%, 1);
+  --mola: cubic-bezier(.3, 1.5, .5, 1);
   --suave: cubic-bezier(.2, .8, .2, 1);
   --dur-rapida: .2s;
   --dur-media: .35s;
