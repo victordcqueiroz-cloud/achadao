@@ -67,35 +67,6 @@ describe("ListaOfertas", () => {
 });
 
 describe("vitrines da home", () => {
-  const secao = (html: string, id: string) => {
-    const ini = html.indexOf(`aria-labelledby="${id}"`);
-    expect(ini, id).toBeGreaterThan(-1);
-    return html.slice(ini, html.indexOf("</section>", ini));
-  };
-  const slugs = (trecho: string) => [...new Set([...trecho.matchAll(/href="\/oferta\/([^"]+)"/g)].map((m) => m[1]!))];
-
-  it("o snapshot de exemplo tem dados para as duas vitrines", () => {
-    expect(snapshot.quedas.length).toBeGreaterThanOrEqual(3);
-    expect(snapshot.ofertas.filter((o) => o.disponivel && o.selo.selo === "menor_preco").length).toBeGreaterThanOrEqual(3);
-  });
-
-  it("Despencou agora mostra só ofertas honestas (nunca maquiado nem formação)", async () => {
-    const html = await c.renderToString(Inicio);
-    const lista = slugs(secao(html, "h-despencou"));
-    expect(lista.length).toBeGreaterThan(0);
-    const porSlug = new Map(snapshot.ofertas.map((o) => [o.slug, o]));
-    for (const s of lista) expect(["menor_preco", "normal"], s).toContain(porSlug.get(s)!.selo.selo);
-  });
-
-  it("Menor preço em 60 dias mostra só ofertas com esse selo", async () => {
-    const html = await c.renderToString(Inicio);
-    // Depois de tirar o destaque e as quedas já mostradas, a vitrine pode não existir com os dados de exemplo do dia.
-    if (!html.includes('aria-labelledby="h-menor"')) return;
-    const lista = slugs(secao(html, "h-menor"));
-    const porSlug = new Map(snapshot.ofertas.map((o) => [o.slug, o]));
-    for (const s of lista) expect(porSlug.get(s)!.selo.selo, s).toBe("menor_preco");
-  });
-
   it("a faixa de quedas não traz ofertas maquiadas", async () => {
     const maquiada = snapshot.ofertas.find((o) => o.selo.selo === "maquiado")!;
     expect(maquiada).toBeDefined();

@@ -97,8 +97,12 @@ describe("home com snapshot fixo", () => {
   it("Menor preço em 60 dias só tem ofertas com esse selo; Despencou nunca maquiado nem formação", async () => {
     const html = await c.renderToString(Inicio);
     const selo = new Map(completo.ofertas.map((o) => [o.slug, o.selo.selo]));
-    for (const s of slugs(secao(html, "h-menor"))) expect(selo.get(s), s).toBe("menor_preco");
-    for (const s of slugs(secao(html, "h-despencou"))) expect(["menor_preco", "normal"], s).toContain(selo.get(s));
+    const menor = slugs(secao(html, "h-menor"));
+    const despencou = slugs(secao(html, "h-despencou"));
+    expect(menor.length).toBeGreaterThan(0);
+    expect(despencou.length).toBeGreaterThan(0);
+    for (const s of menor) expect(selo.get(s), s).toBe("menor_preco");
+    for (const s of despencou) expect(["menor_preco", "normal"], s).toContain(selo.get(s));
   });
 
   it("a faixa de quedas continua mostrando todas as quedas", async () => {
