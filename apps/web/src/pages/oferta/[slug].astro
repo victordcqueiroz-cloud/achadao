@@ -49,7 +49,7 @@ const { oferta, demonstracao = snapshotDeExemplo } = Astro.props;
         </p>
         <p class="meta">Preço conferido em {formatarConferencia(oferta.ultimaConferencia)}</p>
         {oferta.disponivel ? (
-          <a class="comprar" href={oferta.link} rel="sponsored nofollow" target="_blank">
+          <a class="comprar" href={oferta.link} rel="sponsored nofollow noopener" target="_blank">
             Ver oferta {naLoja(oferta.loja)}
           </a>
         ) : (

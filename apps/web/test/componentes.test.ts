@@ -177,10 +177,10 @@ describe("Base", () => {
 });
 
 describe("página da oferta", () => {
-  it("link de compra tem rel sponsored nofollow", async () => {
+  it("link de compra tem rel sponsored nofollow noopener", async () => {
     const pagina = (await import("../src/pages/oferta/[slug].astro")).default;
     const html = await render(pagina);
-    expect(html).toMatch(/href="https:\/\/loja\.test\/produto\?aff=1"[^>]*rel="sponsored nofollow"|rel="sponsored nofollow"[^>]*href="https:\/\/loja\.test/);
+    expect(html).toMatch(/href="https:\/\/loja\.test\/produto\?aff=1"[^>]*rel="sponsored nofollow noopener"|rel="sponsored nofollow noopener"[^>]*href="https:\/\/loja\.test/);
     expect(html).toContain("Preço conferido em 5 de dez., 14:00");
   });
   it("esgotada não tem link para a loja", async () => {
@@ -201,7 +201,7 @@ describe("página da oferta", () => {
     ["mercadolivre", "Ver oferta no Mercado Livre", "Vendido por Mercado Livre"],
   ])("botão de compra e vendedor usam o nome da loja (%s)", async (loja, botao, vendido) => {
     const html = await renderPagina({ loja }, false);
-    expect(html).toMatch(new RegExp(`rel="sponsored nofollow"[^>]*>\\s*${botao}\\s*</a>`));
+    expect(html).toMatch(new RegExp(`rel="sponsored nofollow noopener"[^>]*>\\s*${botao}\\s*</a>`));
     expect(html).toContain(vendido);
   });
 

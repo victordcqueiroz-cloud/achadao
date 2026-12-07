@@ -10,11 +10,12 @@ import { verificarBuild } from "./verificar-build";
 const raiz = resolve(import.meta.dirname, "..");
 const CABECALHOS = [
   "/*",
-  "  Content-Security-Policy: default-src 'self'; frame-ancestors 'none'; base-uri 'self'",
+  "  Content-Security-Policy: default-src 'self'; img-src 'self' https://*.mlstatic.com; object-src 'none'; frame-ancestors 'none'; base-uri 'self'",
   "  Strict-Transport-Security: max-age=31536000; includeSubDomains",
   "  X-Content-Type-Options: nosniff",
   "  Referrer-Policy: strict-origin-when-cross-origin",
   "  Permissions-Policy: camera=()",
+  "  Cross-Origin-Opener-Policy: same-origin",
   "",
 ].join("\n");
 
@@ -101,8 +102,17 @@ describe("verificarBuild (build mínimo)", () => {
     ["Referrer-Policy", /Referrer-Policy/],
     ["Permissions-Policy", /Permissions-Policy/],
     ["frame-ancestors 'none'", /frame-ancestors/],
+    ["Cross-Origin-Opener-Policy", /Cross-Origin-Opener-Policy/],
+    ["object-src 'none'", /object-src/],
   ])("acusa _headers sem %s", (trecho, padrao) => {
-    escrever("_headers", CABECALHOS.split("\n").filter((l) => !l.includes(trecho)).join("\n").replace("frame-ancestors 'none'; ", ""));
+    escrever(
+      "_headers",
+      CABECALHOS.split("\n")
+        .filter((l) => !l.trim().startsWith(trecho))
+        .join("\n")
+        .replace("frame-ancestors 'none'; ", trecho === "frame-ancestors 'none'" ? "" : "frame-ancestors 'none'; ")
+        .replace("object-src 'none'; ", trecho === "object-src 'none'" ? "" : "object-src 'none'; "),
+    );
     expect(verificarBuild(dist).erros.join("\n")).toMatch(padrao);
   });
 
@@ -124,6 +134,84 @@ describe("verificarBuild (build mínimo)", () => {
     expect(verificarBuild(dist).erros).toEqual([]);
     escrever("termos/index.html", pagina("Termos", `<p style="color:red">x</p>`));
     expect(verificarBuild(dist).erros.join("\n")).toMatch(/termos.*style=/i);
+  });
+});
+
+describe("verificarBuild: HTML analisado com parser (M3)", () => {
+  const comOg = (titulo: string, corpo: string) =>
+    `<!doctype html><html><head><title>${titulo}</title><meta property="og:title" content="${titulo}"></head><body>${corpo}</body></html>`;
+
+  it("título com <script e style= no og:title e no texto não trava a publicação", () => {
+    const t = `Capa <script> iPhone style="x" <style>`;
+    escrever("oferta/capa/index.html", comOg(t.replace(/"/g, "&quot;"), `<h1>Capa &lt;script&gt; iPhone</h1><p>texto com style= e <b>onde style=1</b></p>${jsonld(produto())}`));
+    expect(verificarBuild(dist).erros).toEqual([]);
+  });
+
+  it("título com <script> em atributo alt também não trava", () => {
+    escrever("termos/index.html", pagina("Termos", `<img src="/a.png" alt="<script>alert(1)</script> style=x">`));
+    expect(verificarBuild(dist).erros).toEqual([]);
+  });
+
+  it("script inline de verdade continua acusado, inclusive com type=module", () => {
+    escrever("termos/index.html", pagina("Termos", `<p>x</p><script type="module">alert(1)</script>`));
+    expect(verificarBuild(dist).erros.join("\n")).toMatch(/termos.*script inline/i);
+  });
+
+  it("JSON-LD com src não esconde script inline em outra tag", () => {
+    escrever("termos/index.html", pagina("Termos", `${jsonld({ a: 1 })}<div><script>alert(1)</script></div>`));
+    expect(verificarBuild(dist).erros.join("\n")).toMatch(/termos.*script inline/i);
+  });
+
+  it("style= de verdade fora de svg continua acusado, mesmo depois de um svg", () => {
+    escrever("termos/index.html", pagina("Termos", `<svg><rect style="fill:red"/></svg><div STYLE="color:red">x</div>`));
+    expect(verificarBuild(dist).erros.join("\n")).toMatch(/termos.*style=/i);
+  });
+
+  it("texto data-demonstracao num título não liga o modo demonstração", () => {
+    escrever("oferta/ssd/index.html", `<!doctype html><html><head><title>SSD</title><meta property="og:title" content="SSD data-demonstracao x"></head><body>${jsonld(produto())}</body></html>`);
+    expect(verificarBuild(dist).erros).toEqual([]);
+  });
+
+  it("acusa elemento <style> fora de svg", () => {
+    escrever("termos/index.html", pagina("Termos", `<style>p{color:red}</style>`));
+    expect(verificarBuild(dist).erros.join("\n")).toMatch(/termos.*<style>/i);
+  });
+});
+
+describe("verificarBuild: links (M2)", () => {
+  const comLink = (href: string) => pagina("Termos", `<a href="${href}">x</a>`);
+
+  it.each(["/", "/oferta/ssd", "#conteudo", "oferta/ssd", "../termos", "https://shopee.com.br/p/1", "https://s.shopee.com.br/abc", "https://produto.mercadolivre.com.br/x", "https://example.com/a"])(
+    "aceita %s",
+    (href) => {
+      escrever("termos/index.html", comLink(href));
+      expect(verificarBuild(dist).erros).toEqual([]);
+    },
+  );
+
+  it.each([
+    "javascript:alert(5)",
+    " javascript:alert(5)",
+    "java&#9;script:alert(5)",
+    "JAVASCRIPT:alert(5)",
+    "data:text/html,x",
+    "//golpe.com/x",
+    "/\\golpe.com/x",
+    "\\\\golpe.com",
+    "http://shopee.com.br/p/1",
+    "https://golpe.com/x",
+    "https://shopee.com.br.golpe.com/x",
+    "mailto:a@b.c",
+  ])("acusa %s", (href) => {
+    escrever("termos/index.html", comLink(href));
+    expect(verificarBuild(dist).erros.join("\n")).toMatch(/termos.*link/i);
+  });
+});
+
+describe("verificarBuild: CSP de imagens (M1)", () => {
+  it.each(["https:", "*", "http:", "data:", "https://*"])("acusa img-src com %s", (fonte) => {
+    escrever("_headers", CABECALHOS.replace("img-src 'self'", `img-src 'self' ${fonte}`));
+    expect(verificarBuild(dist).erros.join("\n")).toMatch(/img-src/);
   });
 });
 
