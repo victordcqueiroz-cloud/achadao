@@ -93,6 +93,16 @@ a { color: inherit; text-underline-offset: 0.2em; }
   }
 }
 
+/* Posição do card na grade (só os 8 primeiros) para a entrada em cascata; do 9º em diante --i fica 0. Em CSS, sem style= no HTML. */
+.grade > li:nth-child(1) { --i: 0; }
+.grade > li:nth-child(2) { --i: 1; }
+.grade > li:nth-child(3) { --i: 2; }
+.grade > li:nth-child(4) { --i: 3; }
+.grade > li:nth-child(5) { --i: 4; }
+.grade > li:nth-child(6) { --i: 5; }
+.grade > li:nth-child(7) { --i: 6; }
+.grade > li:nth-child(8) { --i: 7; }
+
 /* Texto corrido das páginas informativas */
 .prosa { max-width: 44rem; }
 .prosa h1 { font-size: var(--t-28); line-height: 1.2; margin: 0 0 var(--espaco-2); }

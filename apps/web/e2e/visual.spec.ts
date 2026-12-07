@@ -69,3 +69,34 @@ test.describe("movimento reduzido", () => {
     await expect(page.locator("#busca-campo")).toHaveAttribute("placeholder", "Buscar ofertas");
   });
 });
+
+test.describe("card de oferta", () => {
+  test("hover levanta e inclina o card", async ({ page }) => {
+    await page.goto("/");
+    const card = page.locator(".card").first();
+    await card.scrollIntoViewIfNeeded();
+    await expect(card).toHaveCSS("transform", "none", { timeout: 5000 });
+    await card.hover();
+    await expect.poll(async () => card.evaluate((el) => getComputedStyle(el).transform)).not.toBe("none");
+  });
+  test("o clique em Ver oferta ainda navega", async ({ page }) => {
+    await page.goto("/");
+    const card = page.locator(".card").first();
+    await card.scrollIntoViewIfNeeded();
+    // force: o link do título cobre a pílula decorativa de propósito; o clique real cai no link.
+    await card.locator(".ver").click({ force: true });
+    await expect(page).toHaveURL(/\/oferta\//);
+  });
+});
+
+test.describe("card com movimento reduzido", () => {
+  test.use({ reducedMotion: "reduce" });
+  test("hover não move o card", async ({ page }) => {
+    await page.goto("/");
+    const card = page.locator(".card").first();
+    await card.scrollIntoViewIfNeeded();
+    await card.hover();
+    await page.waitForTimeout(500);
+    await expect(card).toHaveCSS("transform", "none");
+  });
+});

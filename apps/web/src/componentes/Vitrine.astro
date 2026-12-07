@@ -6,15 +6,17 @@ interface Props {
   id: string;
   titulo: string;
   ofertas: OfertaPublica[];
+  /** Marca cada card com "Caiu agora" (só a vitrine das quedas). */
+  caiu?: boolean;
 }
-const { id, titulo, ofertas } = Astro.props;
+const { id, titulo, ofertas, caiu = false } = Astro.props;
 ---
 
 {ofertas.length > 0 && (
   <section aria-labelledby={id} data-vitrine={id}>
     <h2 id={id}>{titulo}</h2>
     <ul class="grade">
-      {ofertas.map((o) => <li><CardOferta oferta={o} /></li>)}
+      {ofertas.map((o) => <li><CardOferta oferta={o} caiu={caiu} /></li>)}
     </ul>
   </section>
 )}
@@ -27,6 +29,7 @@ const { id, titulo, ofertas } = Astro.props;
     padding: 0;
     display: grid;
     gap: var(--espaco-2);
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+    perspective: 800px;
   }
 </style>

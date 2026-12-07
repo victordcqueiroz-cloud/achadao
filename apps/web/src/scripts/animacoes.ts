@@ -44,7 +44,52 @@ export function iniciarPlaceholder(campo: HTMLInputElement, exemplos: readonly s
   passo();
 }
 
+const MAX_INCLINACAO_X = 10;
+const MAX_INCLINACAO_Y = 12;
+
+/** Inclina o card na direção do ponteiro (--rx/--ry via CSSOM); só com mouse e movimento permitido. */
+export function iniciarInclinacao(): void {
+  if (!movimentoPermitido() || !matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+  document.querySelectorAll<HTMLElement>(".card").forEach((card) => {
+    card.addEventListener("pointermove", (e) => {
+      if (e.pointerType !== "mouse") return;
+      const r = card.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) return;
+      const x = (e.clientX - r.left) / r.width - 0.5;
+      const y = (e.clientY - r.top) / r.height - 0.5;
+      card.style.setProperty("--ry", `${(x * 2 * MAX_INCLINACAO_Y).toFixed(2)}deg`);
+      card.style.setProperty("--rx", `${(-y * 2 * MAX_INCLINACAO_X).toFixed(2)}deg`);
+    });
+    card.addEventListener("pointerleave", () => {
+      card.style.removeProperty("--rx");
+      card.style.removeProperty("--ry");
+    });
+  });
+}
+
+/** Onda no ponto do clique em "Ver oferta". Não chama preventDefault: o clique segue navegando. */
+export function iniciarOnda(): void {
+  if (!movimentoPermitido()) return;
+  document.addEventListener("click", (e) => {
+    if (!(e.target instanceof Element)) return;
+    const card = e.target.closest(".card");
+    const ver = card?.querySelector<HTMLElement>(".ver");
+    if (!ver) return;
+    const r = ver.getBoundingClientRect();
+    // O link do título cobre o card inteiro, então o alvo do clique é o link: confere pelo ponto.
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+    const onda = document.createElement("span");
+    onda.className = "onda";
+    onda.style.setProperty("left", `${e.clientX - r.left}px`);
+    onda.style.setProperty("top", `${e.clientY - r.top}px`);
+    ver.appendChild(onda);
+    setTimeout(() => onda.remove(), 650);
+  });
+}
+
 function iniciar(): void {
+  iniciarInclinacao();
+  iniciarOnda();
   const campo = document.querySelector<HTMLInputElement>("#busca-campo");
   if (!campo) return;
   try {

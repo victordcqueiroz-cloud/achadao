@@ -34,8 +34,8 @@ let c: AstroContainer;
 beforeAll(async () => {
   c = await AstroContainer.create();
 });
-const render = (comp: any, oferta: Partial<OfertaPublica> = {}) =>
-  c.renderToString(comp, { props: { oferta: { ...base, ...oferta } } });
+const render = (comp: any, oferta: Partial<OfertaPublica> = {}, extras: Record<string, unknown> = {}) =>
+  c.renderToString(comp, { props: { oferta: { ...base, ...oferta }, ...extras } });
 
 describe("CardOferta", () => {
   it("escapa título malicioso como texto", async () => {
@@ -71,6 +71,23 @@ describe("CardOferta", () => {
     const html = await render(CardOferta, { imagem: null });
     expect(html).toContain("Áudio");
     expect(html).toContain("M3 12V4h8l10 10-8 8L3 12Z");
+  });
+  it("com caiu: true mostra a pílula Caiu agora", async () => {
+    const html = await render(CardOferta, {}, { caiu: true });
+    expect(html).toMatch(/class="caiu[^"]*"[^>]*>\s*Caiu agora\s*</);
+  });
+  it("sem caiu não há pílula Caiu agora", async () => {
+    const html = await render(CardOferta);
+    expect(html).not.toContain('class="caiu');
+    expect(html).not.toContain("Caiu agora");
+  });
+  it.each(["maquiado", "formacao"] as const)("nunca promove selo %s com Caiu agora", async (selo) => {
+    const html = await render(CardOferta, { selo: { selo, descontoReal: 0, precoTipico: 160 } }, { caiu: true });
+    expect(html).not.toContain("Caiu agora");
+  });
+  it("tem a pílula Ver oferta decorativa, escondida dos leitores de tela", async () => {
+    const html = await render(CardOferta);
+    expect(html).toMatch(/<span class="ver[^"]*"[^>]*aria-hidden="true"[^>]*>\s*Ver oferta/);
   });
   it("oferta indisponível mostra Esgotado e não linka a loja", async () => {
     const html = await render(CardOferta, { disponivel: false });

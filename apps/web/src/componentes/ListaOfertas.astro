@@ -39,7 +39,8 @@ const ofertas = filtrarOrdenar(Astro.props.ofertas, { freteGratis: false, oficia
     padding: 0;
     display: grid;
     gap: var(--espaco-2);
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+    perspective: 800px;
   }
   .grade > li[hidden] { display: none; }
   .vazio { margin: var(--espaco-2) 0 0; color: var(--texto-2); }
