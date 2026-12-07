@@ -166,6 +166,14 @@ describe("Base", () => {
     const rodape = html.slice(html.indexOf('<footer'));
     for (const rota of ["/como-funciona", "/privacidade", "/termos"]) expect(rodape).toContain(`href="${rota}"`);
   });
+  it("marca tem ícone de etiqueta e a busca traz exemplos para o placeholder", async () => {
+    const html = await c.renderToString(Base, { props: { titulo: "Teste" } });
+    expect(html).toMatch(/class="marca"[^>]*>\s*<svg[^>]*aria-hidden="true"/);
+    const m = html.match(/id="busca-campo"[^>]*data-exemplos="([^"]*)"/) ?? html.match(/data-exemplos="([^"]*)"[^>]*id="busca-campo"/);
+    expect(m).not.toBeNull();
+    const exemplos = JSON.parse((m?.[1] ?? "").replace(/&#34;|&quot;/g, '"')) as string[];
+    expect(exemplos.length).toBeGreaterThanOrEqual(3);
+  });
   it("em demonstração mostra o aviso e pede noindex; fora dela, não", async () => {
     const demo = await c.renderToString(Base, { props: { titulo: "Teste", demonstracao: true } });
     expect(demo).toContain("Site em demonstração: produtos e preços de exemplo, não são ofertas reais.");
