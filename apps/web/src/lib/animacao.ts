@@ -26,9 +26,13 @@ export function deveContar(primeiraLeitura: boolean, agoraMs: number): boolean {
 
 export type EstadoDigitacao = { indice: number; letras: number; apagando: boolean };
 
-const MS_ESCREVER = 90;
-const MS_PAUSA = 1400;
-const MS_APAGAR = 40;
+/** Exemplos digitados no campo de busca (fonte única: Base.astro e os testes leem daqui). */
+export const EXEMPLOS_BUSCA: readonly string[] = ["fone bluetooth", "air fryer"];
+
+/** Movimento automático dura no máximo 5 s (restrição global); uma volta com estes tempos fica em ~4 s. */
+export const MS_ESCREVER = 70;
+export const MS_PAUSA = 800;
+export const MS_APAGAR = 30;
 
 /** Próximo passo do placeholder que digita e apaga exemplos em ciclo. */
 export function proximoPlaceholder(

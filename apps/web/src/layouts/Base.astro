@@ -6,6 +6,7 @@ import "../estilos/tokens.css";
 import { SITE } from "@achadao/core";
 import { demonstracao as snapshotDeExemplo } from "../dados";
 import { AVISO_DEMONSTRACAO } from "../lib/demonstracao";
+import { EXEMPLOS_BUSCA } from "../lib/animacao";
 
 interface Props {
   titulo: string;
@@ -20,7 +21,6 @@ interface Props {
   demonstracao?: boolean | undefined;
 }
 const { titulo, imagem, tipo = "website", semIndice = false, demonstracao = snapshotDeExemplo, descricao = `${SITE.nome} mostra se o desconto é de verdade, com o histórico de preços das ofertas.` } = Astro.props;
-const EXEMPLOS_BUSCA = ["fone bluetooth", "air fryer", "ventilador", "cadeira gamer"];
 const tituloCompleto = titulo === SITE.nome ? titulo : `${titulo} | ${SITE.nome}`;
 const canonica = new URL(Astro.url.pathname, SITE.url).href;
 ---

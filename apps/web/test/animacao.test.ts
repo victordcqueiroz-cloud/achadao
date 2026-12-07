@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { JANELA_CONTAGEM_INICIAL_MS, deveContar, easeOutCubic, proximoPlaceholder, valorNaContagem } from "../src/lib/animacao";
+import { EXEMPLOS_BUSCA, JANELA_CONTAGEM_INICIAL_MS, MS_APAGAR, MS_ESCREVER, MS_PAUSA, type EstadoDigitacao, deveContar, easeOutCubic, proximoPlaceholder, valorNaContagem } from "../src/lib/animacao";
 
 describe("easeOutCubic", () => {
   it("clampa e calcula a curva", () => {
@@ -21,22 +21,22 @@ describe("valorNaContagem", () => {
 });
 
 describe("proximoPlaceholder", () => {
-  it("escreve uma letra a 90 ms", () => {
+  it("escreve uma letra por vez", () => {
     const r = proximoPlaceholder({ indice: 0, letras: 0, apagando: false }, ["fone"]);
     expect(r.texto).toBe("Buscar f");
-    expect(r.esperaMs).toBe(90);
+    expect(r.esperaMs).toBe(MS_ESCREVER);
   });
-  it("espera 1400 ms com a palavra completa e passa a apagar", () => {
+  it("espera a pausa com a palavra completa e passa a apagar", () => {
     const r = proximoPlaceholder({ indice: 0, letras: 3, apagando: false }, ["fone"]);
     expect(r.estado).toEqual({ indice: 0, letras: 4, apagando: true });
-    expect(r.esperaMs).toBe(1400);
+    expect(r.esperaMs).toBe(MS_PAUSA);
     expect(r.texto).toBe("Buscar fone");
   });
-  it("apaga a 40 ms e passa ao próximo exemplo (circular)", () => {
+  it("apaga rápido e passa ao próximo exemplo (circular)", () => {
     const r = proximoPlaceholder({ indice: 0, letras: 1, apagando: true }, ["fone", "air fryer"]);
     expect(r.estado).toEqual({ indice: 1, letras: 0, apagando: false });
     expect(r.texto).toBe("Buscar ");
-    expect(r.esperaMs).toBe(40);
+    expect(r.esperaMs).toBe(MS_APAGAR);
   });
 });
 
@@ -52,5 +52,34 @@ describe("deveContar", () => {
   it("preço que entra em vista depois, por rolagem, sempre conta", () => {
     expect(deveContar(false, 100)).toBe(true);
     expect(deveContar(false, 60_000)).toBe(true);
+  });
+});
+
+describe("uma volta do placeholder", () => {
+  /** Soma as esperas até o índice voltar a 0 (o que animacoes.ts trata como fim da volta). */
+  function voltaCompleta(exemplos: readonly string[]): { totalMs: number; passos: number } {
+    let estado: EstadoDigitacao = { indice: 0, letras: 0, apagando: false };
+    let totalMs = 0;
+    let passos = 0;
+    for (;;) {
+      const r = proximoPlaceholder(estado, exemplos);
+      const deuVolta = estado.apagando && !r.estado.apagando && r.estado.indice === 0;
+      estado = r.estado;
+      passos++;
+      if (deuVolta) return { totalMs, passos };
+      totalMs += r.esperaMs;
+      if (passos > 10_000) throw new Error("não terminou");
+    }
+  }
+  it("os exemplos configurados terminam em menos de 5 s (movimento automático)", () => {
+    expect(EXEMPLOS_BUSCA.length).toBeGreaterThan(0);
+    const { totalMs } = voltaCompleta(EXEMPLOS_BUSCA);
+    expect(totalMs).toBeLessThan(5000);
+  });
+  it("volta ao índice 0 depois do último exemplo", () => {
+    const ex = ["ab", "cd", "ef"];
+    const r = proximoPlaceholder({ indice: 2, letras: 1, apagando: true }, ex);
+    expect(r.estado).toEqual({ indice: 0, letras: 0, apagando: false });
+    expect(r.texto).toBe("Buscar ");
   });
 });

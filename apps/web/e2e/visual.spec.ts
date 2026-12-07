@@ -38,12 +38,12 @@ test("o logo balança de novo no hover", async ({ page }) => {
 });
 
 test("placeholder percorre os exemplos uma vez e termina em Buscar ofertas", async ({ page }) => {
-  test.setTimeout(45_000);
   await page.goto("/");
   await expect(page.locator("[data-busca]")).toBeVisible();
   const campo = page.locator("#busca-campo");
   await expect.poll(async () => campo.getAttribute("placeholder"), { timeout: 3000 }).not.toBe("Buscar ofertas");
-  await expect(campo).toHaveAttribute("placeholder", "Buscar ofertas", { timeout: 30_000 });
+  // Movimento automático: a volta inteira termina em até 5 s (restrição global).
+  await expect(campo).toHaveAttribute("placeholder", "Buscar ofertas", { timeout: 5000 });
   await page.waitForTimeout(2500);
   await expect(campo).toHaveAttribute("placeholder", "Buscar ofertas");
 });
