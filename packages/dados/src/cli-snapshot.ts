@@ -11,7 +11,8 @@ function exigir(nome: string): string {
   return v;
 }
 
-const repo = new RepositorioSupabase(exigir("SUPABASE_URL"), exigir("SUPABASE_SERVICE_ROLE_KEY"));
+// Só leitura: a chave anon (limitada pelo RLS e pelos grants à visão ofertas_publicas), nunca a service_role.
+const repo = new RepositorioSupabase(exigir("SUPABASE_URL"), exigir("SUPABASE_ANON_KEY"));
 const snapshot = await exportarSnapshot(repo, new Date());
 const caminho = gravarSnapshot(snapshot);
 console.log(`Snapshot gravado em ${caminho}: ${snapshot.ofertas.length} ofertas, ${snapshot.categorias.length} categorias.`);

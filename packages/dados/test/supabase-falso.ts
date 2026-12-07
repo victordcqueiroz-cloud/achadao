@@ -1,7 +1,8 @@
 /**
  * Dublê mínimo do cliente do Supabase (PostgREST) para testar o RepositorioSupabase sem rede.
  * Implementa só o que o repositório usa: select (com historico_precos embutido), eq, in, lt,
- * upsert(...).select().single(), insert, update e delete.
+ * upsert(...).select().single(), insert, update e delete. A visão ofertas_publicas é a tabela ofertas
+ * sem a coluna id_na_loja, só para leitura (como na migração).
  */
 type Linha = Record<string, unknown>;
 type Filtro = (l: Linha) => boolean;
@@ -60,6 +61,12 @@ class Consulta implements PromiseLike<{ data: unknown; error: { message: string 
   }
 
   private executar(): unknown {
+    if (this.tabela === "ofertas_publicas") {
+      if (this.op !== "select") throw new Error("ofertas_publicas é uma visão só de leitura");
+      return this.banco.tabelas["ofertas"]!
+        .filter((l) => this.filtros.every((f) => f(l)))
+        .map(({ id_na_loja: _interno, ...publica }) => ({ ...publica, historico_precos: this.historicoDe(publica["id"]) }));
+    }
     const linhas = this.banco.tabelas[this.tabela]!;
     const passa = (l: Linha) => this.filtros.every((f) => f(l));
     switch (this.op) {
@@ -87,12 +94,16 @@ class Consulta implements PromiseLike<{ data: unknown; error: { message: string 
         const achadas = linhas.filter(passa).map((l) => ({ ...l }));
         if (this.tabela === "ofertas")
           for (const o of achadas)
-            o["historico_precos"] = this.banco.tabelas["historico_precos"]!
-              .filter((h) => h["oferta_id"] === o["id"])
-              .map((h) => ({ preco: String(h["preco"]), em: h["em"] }));
+            o["historico_precos"] = this.historicoDe(o["id"]);
         return achadas;
       }
     }
+  }
+
+  private historicoDe(ofertaId: unknown) {
+    return this.banco.tabelas["historico_precos"]!
+      .filter((h) => h["oferta_id"] === ofertaId)
+      .map((h) => ({ preco: String(h["preco"]), em: h["em"] }));
   }
 
   then<R1, R2>(
@@ -107,11 +118,14 @@ class Consulta implements PromiseLike<{ data: unknown; error: { message: string 
 
 export class BancoFalso {
   tabelas: Record<string, Linha[]> = { ofertas: [], historico_precos: [] };
+  /** Tabelas e visões consultadas, na ordem. */
+  consultadas: string[] = [];
   private id = 0;
   proximoId(): number {
     return ++this.id;
   }
   from(tabela: string): Consulta {
+    this.consultadas.push(tabela);
     return new Consulta(this, tabela);
   }
 }

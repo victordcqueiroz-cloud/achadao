@@ -8,6 +8,9 @@ export type OfertaSalva = OfertaColetada & {
   historico: PontoPreco[];
 };
 
+/** O que a leitura pública devolve: sem o id interno da loja (a chave anon não lê essa coluna). */
+export type OfertaPublicada = Omit<OfertaSalva, "idNaLoja">;
+
 export interface RepositorioOfertas {
   listarPorLoja(loja: Loja): Promise<OfertaSalva[]>;
   /**
@@ -21,5 +24,6 @@ export interface RepositorioOfertas {
    */
   salvar(o: OfertaSalva): Promise<void>;
   marcarIndisponivel(ids: string[], em: Date): Promise<void>;
-  listarPublicas(): Promise<OfertaSalva[]>;
+  /** Todas as ofertas, como o público as vê (visão ofertas_publicas no Supabase). */
+  listarPublicas(): Promise<OfertaPublicada[]>;
 }

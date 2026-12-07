@@ -139,4 +139,99 @@ describe("exportarSnapshot", () => {
     const repo = await repoCom(oferta({ selo: { selo: "maquiado", descontoReal: 3, precoTipico: 103, motivo: "alta_previa" } }));
     expect((await exportarSnapshot(repo, AGORA)).ofertas[0]!.selo).toEqual({ selo: "maquiado", descontoReal: 3, precoTipico: 103, motivo: "alta_previa" });
   });
+
+  describe("revalidação na exportação (M2)", () => {
+    const avisos: string[] = [];
+    const exportar = async (...lista: OfertaSalva[]) => {
+      avisos.length = 0;
+      return exportarSnapshot(await repoCom(...lista), AGORA, { avisar: (m) => avisos.push(m) });
+    };
+
+    it.each([
+      ["javascript:", "javascript:alert(5)"],
+      ["http", "http://example.com/a"],
+      ["domínio de outra loja", "https://shopee.com.br/a"],
+      ["domínio de golpe", "https://example.com.golpe.net/a"],
+      ["acima de 500 caracteres", "https://example.com/" + "a".repeat(500)],
+    ])("descarta e registra oferta com link inválido (%s)", async (_n, link) => {
+      const s = await exportar(oferta({ id: "ok", idNaLoja: "ok", slug: "ok" }), oferta({ id: "x", idNaLoja: "x", slug: "ruim", link }));
+      expect(s.ofertas.map((o) => o.slug)).toEqual(["ok"]);
+      expect(s.categorias).toEqual([{ slug: "eletronicos", nome: "Eletrônicos", total: 1 }]);
+      expect(avisos.join("\n")).toMatch(/1 oferta.*link inválido/);
+      expect(avisos.join("\n")).not.toContain(link); // o log nunca mostra o endereço
+    });
+
+    it.each(["../x", "Com-Maiuscula", "", "a b", "a/b", "x".repeat(101), "ç"])("descarta e registra oferta com slug inválido (%j)", async (slug) => {
+      const s = await exportar(oferta({ id: "ok", idNaLoja: "ok", slug: "ok" }), oferta({ id: "x", idNaLoja: "x", slug }));
+      expect(s.ofertas.map((o) => o.slug)).toEqual(["ok"]);
+      expect(avisos.join("\n")).toMatch(/1 oferta.*slug inválido/);
+    });
+
+    it("aceita slug no limite de 100 caracteres", async () => {
+      const slug = "a-1".repeat(33) + "b";
+      expect((await exportar(oferta({ slug }))).ofertas.map((o) => o.slug)).toEqual([slug]);
+      expect(avisos).toEqual([]);
+    });
+
+    it("anula imagem inválida, mantém a oferta e registra", async () => {
+      const s = await exportar(
+        oferta({ id: "a", idNaLoja: "a", slug: "a", imagem: "http://tracker.evil/p.gif" }),
+        oferta({ id: "b", idNaLoja: "b", slug: "b", imagem: "https://example.com/foto.jpg" }),
+      );
+      expect(s.ofertas.find((o) => o.slug === "a")!.imagem).toBeNull();
+      expect(s.ofertas.find((o) => o.slug === "b")!.imagem).toBe("https://example.com/foto.jpg");
+      expect(avisos.join("\n")).toMatch(/1 imagem.*removida/);
+      expect(avisos.join("\n")).not.toContain("tracker.evil");
+    });
+
+    it("quedas e categorias não incluem ofertas descartadas", async () => {
+      const s = await exportar(
+        oferta({ id: "x", idNaLoja: "x", slug: "x", link: "javascript:alert(1)", categoria: "Golpe", preco: 50, selo: { selo: "normal", descontoReal: 50, precoTipico: 100 } }),
+      );
+      expect(s).toEqual({ geradoEm: AGORA.toISOString(), ofertas: [], categorias: [], quedas: [] });
+    });
+
+    it("sem problemas, não registra nada", async () => {
+      await exportar(oferta());
+      expect(avisos).toEqual([]);
+    });
+  });
+
+  describe("limite de categorias (B2)", () => {
+    it("no máximo 50 categorias; as menores vão para Outros", async () => {
+      const lista: OfertaSalva[] = [];
+      // 60 categorias: a categoria Cn tem n+1 ofertas (C59 é a maior)
+      for (let c = 0; c < 60; c++)
+        for (let i = 0; i <= c; i++) lista.push(oferta({ id: `${c}-${i}`, idNaLoja: `${c}-${i}`, slug: `o-${c}-${i}`, categoria: `C${c}` }));
+      const s = await exportarSnapshot(await repoCom(...lista), AGORA, { avisar: () => {} });
+      expect(s.categorias).toHaveLength(50);
+      const outros = s.categorias.find((c) => c.nome === "Outros")!;
+      // ficam as 49 maiores (C11 a C59); C0 a C10 somam 1+2+...+11 = 66 ofertas
+      expect(outros).toEqual({ slug: "outros", nome: "Outros", total: 66 });
+      expect(s.categorias.map((c) => c.nome)).not.toContain("C10");
+      expect(s.categorias.map((c) => c.nome)).toContain("C11");
+      const movida = s.ofertas.find((o) => o.slug === "o-0-0")!;
+      expect([movida.categoria, movida.categoriaSlug]).toEqual(["Outros", "outros"]);
+      expect(s.categorias.reduce((t, c) => t + c.total, 0)).toBe(s.ofertas.length);
+    });
+
+    it("junta com uma categoria Outros que já existia", async () => {
+      const lista: OfertaSalva[] = [];
+      for (let c = 0; c < 49; c++)
+        for (let i = 0; i < 3; i++) lista.push(oferta({ id: `${c}-${i}`, idNaLoja: `${c}-${i}`, slug: `o-${c}-${i}`, categoria: `C${c}` }));
+      lista.push(oferta({ id: "out", idNaLoja: "out", slug: "out", categoria: "Outros" }));
+      lista.push(oferta({ id: "pq", idNaLoja: "pq", slug: "pq", categoria: "Pequena" }));
+      const s = await exportarSnapshot(await repoCom(...lista), AGORA, { avisar: () => {} });
+      expect(s.categorias).toHaveLength(50);
+      expect(s.categorias.find((c) => c.nome === "Outros")!.total).toBe(2);
+    });
+
+    it("até 50 categorias, nada muda", async () => {
+      const lista: OfertaSalva[] = [];
+      for (let c = 0; c < 50; c++) lista.push(oferta({ id: `${c}`, idNaLoja: `${c}`, slug: `o-${c}`, categoria: `C${c}` }));
+      const s = await exportarSnapshot(await repoCom(...lista), AGORA, { avisar: () => {} });
+      expect(s.categorias).toHaveLength(50);
+      expect(s.categorias.map((c) => c.nome)).not.toContain("Outros");
+    });
+  });
 });

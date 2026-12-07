@@ -1,5 +1,5 @@
 import type { Loja } from "@achadao/core";
-import type { OfertaSalva, RepositorioOfertas } from "./repositorio";
+import type { OfertaPublicada, OfertaSalva, RepositorioOfertas } from "./repositorio";
 
 const copiar = (o: OfertaSalva): OfertaSalva => ({
   ...o,
@@ -34,7 +34,10 @@ export class RepositorioMemoria implements RepositorioOfertas {
     }
   }
 
-  async listarPublicas(): Promise<OfertaSalva[]> {
-    return [...this.porId.values()].map(copiar);
+  async listarPublicas(): Promise<OfertaPublicada[]> {
+    return [...this.porId.values()].map((o) => {
+      const { idNaLoja: _interno, ...publica } = copiar(o);
+      return publica;
+    });
   }
 }
