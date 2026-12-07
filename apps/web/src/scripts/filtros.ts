@@ -24,7 +24,7 @@ function iniciar(): void {
   const vazio = document.querySelector<HTMLElement>("[data-sem-resultado]");
 
   const aplicar = (): void => {
-    const ordem = form.querySelector<HTMLSelectElement>("select[name=ordem]")?.value;
+    const ordem = form.querySelector<HTMLInputElement>("input[name=ordem]:checked")?.value;
     const f: FiltrosOfertas = {
       freteGratis: marcado("freteGratis"),
       oficial: marcado("oficial"),
@@ -39,6 +39,41 @@ function iniciar(): void {
     if (status) status.textContent = `${visiveis.length} ${visiveis.length === 1 ? "oferta" : "ofertas"}`;
     if (vazio) vazio.hidden = visiveis.length > 0;
   };
+
+  // Indicador deslizante da ordem. No carregamento nada é escrito (sem atributo style): o rótulo
+  // marcado já tem fundo amarelo pelo CSS (:has(:checked)). Na primeira troca o indicador nasce
+  // sobre o rótulo antigo e então desliza até o novo; --ix/--iy/--iw vão por CSSOM.
+  const opcoes = form.querySelector<HTMLElement>("[data-opcoes]");
+  const rotuloMarcado = () => form.querySelector<HTMLInputElement>("input[name=ordem]:checked")?.closest("label") ?? null;
+  const posicionar = (rotulo: HTMLElement | null): void => {
+    if (!opcoes || !rotulo) return;
+    opcoes.style.setProperty("--ix", `${rotulo.offsetLeft}px`);
+    opcoes.style.setProperty("--iy", `${rotulo.offsetTop}px`);
+    opcoes.style.setProperty("--iw", `${rotulo.offsetWidth}px`);
+  };
+  let anterior = rotuloMarcado();
+  const deslizar = (): void => {
+    if (!opcoes) return;
+    const atual = rotuloMarcado();
+    if (!opcoes.classList.contains("com-indicador")) {
+      posicionar(anterior);
+      opcoes.classList.add("com-indicador", "sem-transicao");
+      void opcoes.offsetWidth; // fixa o ponto de partida antes de animar
+      opcoes.classList.remove("sem-transicao");
+    }
+    posicionar(atual);
+    anterior = atual;
+  };
+  form.addEventListener("change", (e) => {
+    if ((e.target as HTMLElement | null)?.getAttribute("name") === "ordem") deslizar();
+  });
+  window.addEventListener("resize", () => {
+    if (!opcoes?.classList.contains("com-indicador")) return;
+    opcoes.classList.add("sem-transicao"); // reposiciona sem deslizar
+    posicionar(rotuloMarcado());
+    void opcoes.offsetWidth;
+    opcoes.classList.remove("sem-transicao");
+  });
 
   form.hidden = false;
   form.addEventListener("change", aplicar);

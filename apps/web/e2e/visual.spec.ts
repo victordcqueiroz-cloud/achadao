@@ -144,3 +144,39 @@ test("clicar no coração solta confete que some depois", async ({ page }) => {
   await page.waitForTimeout(800);
   expect(await page.locator(".confete").count()).toBe(0);
 });
+
+test("o indicador da ordem desliza até o rótulo marcado, também depois de redimensionar", async ({ page }) => {
+  await page.goto("/");
+  const indicador = page.locator(".ordem .indicador");
+  const rotulo = page.locator(".ordem label", { hasText: "Menor preço final" });
+  await page.getByRole("radio", { name: "Menor preço final" }).check();
+  // espera --dur-media (.35s) e a mola assentar
+  await page.waitForTimeout(900);
+  const perto = async () => {
+    const i = await indicador.boundingBox();
+    const r = await rotulo.boundingBox();
+    return Math.abs((i?.x ?? -999) - (r?.x ?? 999));
+  };
+  expect(await perto()).toBeLessThan(4);
+
+  await page.setViewportSize({ width: 700, height: 800 });
+  await page.waitForTimeout(900);
+  expect(await perto()).toBeLessThan(4);
+});
+
+test("filtro marcado vira pílula amarela (--destaque)", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("checkbox", { name: "Frete grátis" }).check();
+  const pilula = page.locator("label.pilula", { hasText: "Frete grátis" });
+  await page.waitForTimeout(600);
+  const esperado = await page.evaluate(() => {
+    const sonda = document.createElement("span");
+    sonda.style.backgroundColor = "var(--destaque)";
+    document.body.append(sonda);
+    const cor = getComputedStyle(sonda).backgroundColor;
+    sonda.remove();
+    return cor;
+  });
+  await expect(pilula).toHaveCSS("background-color", esperado);
+  await expect(pilula).toHaveCSS("color", "rgb(26, 27, 30)");
+});
