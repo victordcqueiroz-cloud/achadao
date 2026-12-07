@@ -215,6 +215,7 @@ test("destaque fica em uma faixa", async ({ page }) => {
   const titulo = await page.locator(".destaque .titulo").boundingBox();
   const etiqueta = await page.locator(".destaque .destaque-corpo > :not(.titulo):not(.meta)").first().boundingBox();
   expect(Math.abs((titulo?.y ?? 0) - (etiqueta?.y ?? 999))).toBeLessThan(40);
+  expect(etiqueta?.x ?? 0).toBeGreaterThan((titulo?.x ?? 0) + (titulo?.width ?? 0));
   await expect(page.locator(".destaque")).toHaveCSS("border-top-left-radius", "18px");
 });
 
@@ -225,4 +226,35 @@ test("gráfico do histórico não cresce sem limite a 1920px", async ({ page }) 
   await page.goto(href ?? "/");
   const caixa = await page.locator("figure svg").first().boundingBox();
   expect(caixa?.height ?? 9999).toBeLessThanOrEqual(321);
+});
+
+test("gráfico a 1920px usa a largura do contêiner limitada, sem encolher dentro do svg", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto("/");
+  await page.goto((await page.locator(".card .titulo a").first().getAttribute("href")) ?? "/");
+  const svg = await page.locator("figure svg").first().boundingBox();
+  // O desenho preenche o svg inteiro (proporção 600x240): sem faixas laterais vazias.
+  expect(Math.abs((svg?.width ?? 0) / (svg?.height ?? 1) - 600 / 240)).toBeLessThan(0.05);
+});
+
+test("rótulo do preço típico fica no topo, longe da linha, e tem contorno de leitura", async ({ page }) => {
+  await page.goto("/");
+  await page.goto((await page.locator(".card .titulo a").first().getAttribute("href")) ?? "/");
+  const rotulo = page.locator("figure svg .rotulo");
+  await expect(rotulo).toHaveCSS("paint-order", /stroke/);
+  const r = await rotulo.boundingBox();
+  const linha = await page.locator("figure svg line.mediana").first().boundingBox();
+  expect((r?.y ?? 0) + (r?.height ?? 0)).toBeLessThan(linha?.y ?? 0);
+  const topo = await page.locator("figure svg").boundingBox();
+  const esq = await rotulo.evaluate((e) => e.getBoundingClientRect().left);
+  expect(esq - (topo?.x ?? 0)).toBeLessThan(200);
+});
+
+test("oferta a 1920px: sem bloco vazio embaixo da foto", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto("/");
+  await page.goto((await page.locator(".card .titulo a").first().getAttribute("href")) ?? "/");
+  const foto = await page.locator(".topo .foto").boundingBox();
+  const info = await page.locator(".topo .info").boundingBox();
+  expect(Math.abs((foto?.height ?? 0) - (info?.height ?? 999))).toBeLessThan(8);
 });
