@@ -19,7 +19,7 @@
     "verificar": "tsx scripts/verificar-build.ts apps/web/dist"
   },
   "devDependencies": {
-    "@types/node": "^22.0.0",
+    "@types/node": "^26.6.11",
     "parse5": "8.1.1",
     "supabase": "3.5.0",
     "tsx": "^4.23.15",
