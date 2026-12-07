@@ -27,7 +27,17 @@
   --espaco-2: 1rem;
   --espaco-3: 1.5rem;
   --espaco-4: 2.5rem;
-  --raio: 0.75rem;
+  --raio-botao: 0.75rem;
+  --raio-card: 1rem;
+  --raio-pilula: 999px;
+  --raio: var(--raio-botao);
+
+  /* Movimento */
+  --mola: linear(0, 0.55 12%, 1.08 28%, 0.97 44%, 1.01 62%, 1);
+  --suave: cubic-bezier(.2, .8, .2, 1);
+  --dur-rapida: .2s;
+  --dur-media: .35s;
+  --dur-lenta: .6s;
   --largura: 72rem;
 }
 
@@ -77,6 +87,8 @@ a { color: inherit; text-underline-offset: 0.2em; }
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition-delay: 0s !important;
     scroll-behavior: auto !important;
   }
 }
