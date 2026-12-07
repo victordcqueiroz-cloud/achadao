@@ -4,3 +4,6 @@ node_modules/
 .env.*
 !.env.example
 apps/web/src/dados/snapshot.json
+# criadas pelo `supabase link` (project ref e endereço do banco)
+supabase/.temp/
+supabase/.branches/
