@@ -44,7 +44,7 @@
     display: inline-flex;
     align-items: center;
     min-height: 44px;
-    padding: 0 var(--espaco-2);
+    padding: 0 1.4rem 0 1.4rem;
     border: 1px solid var(--linha);
     border-radius: var(--raio-pilula);
     background: var(--superficie);
@@ -59,7 +59,7 @@
   }
   .pilula:has(:checked) { animation: pop var(--dur-media) var(--mola); }
   /* Pista que não depende de cor (WCAG 1.4.1): marca de seleção na pílula e negrito no rádio marcado. */
-  .pilula:has(:checked)::before { content: "✓"; margin-right: 0.4rem; font-weight: 700; }
+  .pilula:has(:checked)::before { content: "✓"; content: "✓" / ""; position: absolute; left: 0.4rem; font-weight: 700; } /* decorativa: fora do nome acessível; absoluta, não desloca o texto */
   .opcoes label:has(:checked) { font-weight: 700; }
   .pilula:has(:focus-visible), .opcoes label:has(:focus-visible) { outline: 3px solid var(--texto); outline-offset: 2px; }
   @keyframes pop { from { transform: scale(1.08); } to { transform: scale(1); } }
@@ -95,9 +95,8 @@
   /* Alto contraste forçado: as cores de fundo somem, então o marcado usa as cores do sistema. */
   @media (forced-colors: active) {
     .pilula:has(:checked), .opcoes label:has(:checked) { background: Highlight; color: HighlightText; border-color: Highlight; forced-color-adjust: none; }
-    .opcoes.com-indicador label:has(:checked) { background: transparent; }
+    .opcoes.com-indicador label:has(:checked) { background: transparent; color: HighlightText; }
     .opcoes.com-indicador .indicador { background: Highlight; forced-color-adjust: none; }
-    .opcoes.com-indicador label:has(:checked) { color: HighlightText; }
   }
   .status { margin: 0 0 0 auto; color: var(--texto-2); font-size: var(--t-14); }
 </style>

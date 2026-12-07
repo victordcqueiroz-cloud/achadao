@@ -190,3 +190,9 @@ test("filtro marcado mostra uma marca além da cor; o desmarcado não", async ({
   expect(await marca("Frete grátis")).toContain("✓");
   expect(await marca("Loja oficial")).toBe("none");
 });
+
+test("a marca do filtro não entra no nome acessível", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("checkbox", { name: "Frete grátis", exact: true }).check();
+  await expect(page.getByRole("checkbox", { name: "Frete grátis", exact: true })).toBeChecked();
+});
