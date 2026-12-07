@@ -198,6 +198,34 @@ test.describe("preço que conta em conexão lenta", () => {
   });
 });
 
+test("a largura do preço não muda enquanto ele conta (sem deslocar o layout)", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("[data-busca]")).toBeVisible();
+  await page.waitForTimeout(1200);
+  const numero = page.locator(".card .numero").last();
+  // Começa a amostrar antes de rolar: um preço abaixo da dobra só conta quando entra em vista.
+  await numero.evaluate((el) => {
+    const w = window as unknown as { __larg: number[]; __textos: Set<string> };
+    w.__larg = [];
+    w.__textos = new Set();
+    const amostra = () => {
+      w.__larg.push(el.getBoundingClientRect().width);
+      w.__textos.add(el.textContent ?? "");
+      requestAnimationFrame(amostra);
+    };
+    amostra();
+  });
+  await numero.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(1600);
+  const r = await page.evaluate(() => {
+    const w = window as unknown as { __larg: number[]; __textos: Set<string> };
+    return { min: Math.min(...w.__larg), max: Math.max(...w.__larg), textos: w.__textos.size };
+  });
+  expect(r.textos).toBeGreaterThan(2); // contou de verdade
+  expect(r.max - r.min).toBeLessThan(0.5);
+  await expect(numero).toHaveCSS("font-variant-numeric", "tabular-nums");
+});
+
 test("clicar no coração solta confete que some depois", async ({ page }) => {
   await page.goto("/");
   const fav = page.locator(".card .fav").first();
