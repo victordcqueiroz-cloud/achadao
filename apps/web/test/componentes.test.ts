@@ -7,6 +7,7 @@ import Etiqueta from "../src/componentes/Etiqueta.astro";
 import GraficoHistorico from "../src/componentes/GraficoHistorico.astro";
 import Base from "../src/layouts/Base.astro";
 import { formatarPreco } from "../src/lib/formato";
+import { EXEMPLOS_BUSCA } from "../src/lib/animacao";
 
 const base: OfertaPublica = {
   slug: "fone-teste-loja",
@@ -200,7 +201,7 @@ describe("Base", () => {
     const m = html.match(/id="busca-campo"[^>]*data-exemplos="([^"]*)"/) ?? html.match(/data-exemplos="([^"]*)"[^>]*id="busca-campo"/);
     expect(m).not.toBeNull();
     const exemplos = JSON.parse((m?.[1] ?? "").replace(/&#34;|&quot;/g, '"')) as string[];
-    expect(exemplos.length).toBeGreaterThanOrEqual(3);
+    expect(exemplos).toEqual([...EXEMPLOS_BUSCA]); // a lista vem de lib/animacao.ts (a mesma do teste de duração)
   });
   it("em demonstração mostra o aviso e pede noindex; fora dela, não", async () => {
     const demo = await c.renderToString(Base, { props: { titulo: "Teste", demonstracao: true } });
