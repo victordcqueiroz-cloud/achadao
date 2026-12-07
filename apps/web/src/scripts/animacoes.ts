@@ -52,9 +52,14 @@ const MAX_INCLINACAO_Y = 12;
 export function iniciarInclinacao(): void {
   if (!movimentoPermitido() || !matchMedia("(hover: hover) and (pointer: fine)").matches) return;
   document.querySelectorAll<HTMLElement>(".card").forEach((card) => {
+    // O rect é lido uma vez na entrada: o card já inclinado devolveria um retângulo deformado a cada movimento.
+    let r: DOMRect | null = null;
+    card.addEventListener("pointerenter", () => {
+      r = card.getBoundingClientRect();
+    });
     card.addEventListener("pointermove", (e) => {
       if (e.pointerType !== "mouse") return;
-      const r = card.getBoundingClientRect();
+      r ??= card.getBoundingClientRect();
       if (r.width === 0 || r.height === 0) return;
       const x = (e.clientX - r.left) / r.width - 0.5;
       const y = (e.clientY - r.top) / r.height - 0.5;
@@ -62,6 +67,7 @@ export function iniciarInclinacao(): void {
       card.style.setProperty("--rx", `${(-y * 2 * MAX_INCLINACAO_X).toFixed(2)}deg`);
     });
     card.addEventListener("pointerleave", () => {
+      r = null;
       card.style.removeProperty("--rx");
       card.style.removeProperty("--ry");
     });
