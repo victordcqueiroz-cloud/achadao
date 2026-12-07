@@ -58,6 +58,8 @@ const mostrarCaiu = caiu && oferta.selo.selo !== "maquiado" && oferta.selo.selo 
     animation-delay: calc(var(--i, 0) * 60ms);
     transition: transform var(--dur-media) var(--suave), box-shadow var(--dur-media) var(--suave);
   }
+  /* filtros.ts marca o card depois da primeira entrada: ao filtrar/reordenar ele não "pula" de novo. */
+  .card.entrou { animation: none; }
   .card:focus-within { outline: 3px solid var(--texto); outline-offset: 2px; }
   .foto {
     aspect-ratio: 4 / 3;

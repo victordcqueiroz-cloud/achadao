@@ -239,6 +239,23 @@ test("a 375px os rótulos da ordem quebram e ficam em pílulas estáticas, sem t
   await expect(opcoes).not.toHaveClass(/com-indicador/);
 });
 
+test("filtrar não repete a entrada (card-pop) dos cards", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("form[data-filtros]")).toBeVisible();
+  await page.waitForTimeout(1800); // entrada em cascata termina (atraso máx. ~420 ms + 600 ms)
+  const rodando = () =>
+    page.locator("[data-lista] .card").evaluateAll(
+      (els) => els.flatMap((el) => el.getAnimations().filter((a) => ((a as CSSAnimation).animationName ?? "").includes("card-pop"))).length,
+    );
+  expect(await rodando()).toBe(0);
+  await page.getByRole("checkbox", { name: "Frete grátis" }).check();
+  await page.waitForTimeout(50);
+  expect(await rodando()).toBe(0);
+  await page.getByRole("checkbox", { name: "Frete grátis" }).uncheck();
+  await page.waitForTimeout(50);
+  expect(await rodando()).toBe(0);
+});
+
 test("filtro marcado vira pílula amarela (--destaque)", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("checkbox", { name: "Frete grátis" }).check();

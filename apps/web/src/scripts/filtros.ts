@@ -19,6 +19,15 @@ function iniciar(): void {
     selo: { descontoReal: li.dataset["descontoReal"] === "" ? null : Number(li.dataset["descontoReal"]) },
   }));
 
+  // A entrada (card-pop) roda uma vez: reordenar/esconder reanexa os <li> e a reiniciaria em todos.
+  const jaEntrou = (c: Card): void => c.li.querySelector(".card")?.classList.add("entrou");
+  for (const c of cards) {
+    const el = c.li.querySelector<HTMLElement>(".card");
+    el?.addEventListener("animationend", (e) => {
+      if (e.target === el) jaEntrou(c);
+    });
+  }
+
   const marcado = (nome: string) => form.querySelector<HTMLInputElement>(`input[name="${nome}"]`)?.checked ?? false;
   const status = form.querySelector<HTMLElement>("[data-status]");
   const vazio = document.querySelector<HTMLElement>("[data-sem-resultado]");
@@ -31,6 +40,10 @@ function iniciar(): void {
       esconderEsgotados: marcado("esconderEsgotados"),
       ordem: ordem === "menor" || ordem === "recente" ? ordem : "real",
     };
+    for (const c of cards) {
+      // Entrada já terminada (sem animação ativa): não deixa repetir.
+      if (c.li.querySelector(".card")?.getAnimations().length === 0) jaEntrou(c);
+    }
     const favoritos = marcado("favoritos") ? lerFavoritos() : null;
     const visiveis = filtrarOrdenar(cards, f).filter((c) => !favoritos || favoritos.has(c.slug));
     const mostrar = new Set(visiveis);
