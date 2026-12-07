@@ -28,7 +28,7 @@
   --espaco-3: 1.5rem;
   --espaco-4: 2.5rem;
   --raio-botao: 0.75rem;
-  --raio-card: 1rem;
+  --raio-card: 18px;
   --raio-pilula: 999px;
   --raio: var(--raio-botao);
 
