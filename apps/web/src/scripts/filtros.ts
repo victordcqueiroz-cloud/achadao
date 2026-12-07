@@ -52,27 +52,51 @@ function iniciar(): void {
     opcoes.style.setProperty("--iw", `${rotulo.offsetWidth}px`);
   };
   let anterior = rotuloMarcado();
+  let trocou = false; // só depois da primeira troca o indicador entra (nada de style no carregamento)
+  // O indicador só faz sentido numa linha só: se os rótulos quebram, a trilha 999px viraria um bloco
+  // em volta de todas as linhas e o indicador pularia entre elas. Aí ficam as pílulas estáticas (:has).
+  const emUmaLinha = (): boolean => {
+    const rotulos = [...(opcoes?.querySelectorAll<HTMLElement>("label") ?? [])];
+    return rotulos.length > 0 && rotulos.every((r) => r.offsetTop === rotulos[0]?.offsetTop);
+  };
+  const semAnimar = (fn: () => void): void => {
+    if (!opcoes) return;
+    opcoes.classList.add("sem-transicao");
+    fn();
+    void opcoes.offsetWidth; // fixa o ponto de partida antes de animar
+    opcoes.classList.remove("sem-transicao");
+  };
   const deslizar = (): void => {
     if (!opcoes) return;
     const atual = rotuloMarcado();
-    if (!opcoes.classList.contains("com-indicador")) {
-      opcoes.classList.add("com-indicador", "sem-transicao");
-      posicionar(anterior);
-      void opcoes.offsetWidth; // fixa o ponto de partida antes de animar
-      opcoes.classList.remove("sem-transicao");
+    trocou = true;
+    if (!emUmaLinha()) {
+      opcoes.classList.remove("com-indicador");
+    } else if (!opcoes.classList.contains("com-indicador")) {
+      opcoes.classList.add("com-indicador");
+      semAnimar(() => posicionar(anterior)); // nasce sobre o rótulo antigo e então desliza
+      posicionar(atual);
+    } else {
+      posicionar(atual);
     }
-    posicionar(atual);
     anterior = atual;
   };
   form.addEventListener("change", (e) => {
     if ((e.target as HTMLElement | null)?.getAttribute("name") === "ordem") deslizar();
   });
   window.addEventListener("resize", () => {
-    if (!opcoes?.classList.contains("com-indicador")) return;
-    opcoes.classList.add("sem-transicao"); // reposiciona sem deslizar
-    posicionar(rotuloMarcado());
-    void opcoes.offsetWidth;
-    opcoes.classList.remove("sem-transicao");
+    if (!opcoes || !trocou) return;
+    const ativo = opcoes.classList.contains("com-indicador");
+    if (!emUmaLinha()) {
+      // Quebrou em mais de uma linha: volta às pílulas estáticas.
+      opcoes.classList.remove("com-indicador");
+    } else if (!ativo) {
+      opcoes.classList.add("com-indicador");
+      semAnimar(() => posicionar(rotuloMarcado())); // volta a caber: reposiciona sem deslizar
+    } else {
+      semAnimar(() => posicionar(rotuloMarcado()));
+    }
+    anterior = rotuloMarcado();
   });
 
   form.hidden = false;

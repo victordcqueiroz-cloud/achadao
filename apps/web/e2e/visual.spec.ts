@@ -208,6 +208,37 @@ test("o indicador da ordem desliza até o rótulo marcado, também depois de red
   expect(await perto()).toBeLessThan(4);
 });
 
+test("a 375px os rótulos da ordem quebram e ficam em pílulas estáticas, sem trilha única", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto("/");
+  const opcoes = page.locator(".ordem .opcoes");
+  await page.getByRole("radio", { name: "Menor preço final" }).check();
+  await page.waitForTimeout(600);
+  await expect(opcoes).not.toHaveClass(/com-indicador/);
+  expect((await opcoes.boundingBox())?.height ?? 0).toBeGreaterThan(50); // várias linhas, cada uma sua pílula
+  const rotulo = page.locator(".ordem label", { hasText: "Menor preço final" });
+  const esperado = await page.evaluate(() => {
+    const sonda = document.createElement("span");
+    sonda.style.backgroundColor = "var(--destaque)";
+    document.body.append(sonda);
+    const cor = getComputedStyle(sonda).backgroundColor;
+    sonda.remove();
+    return cor;
+  });
+  await expect(rotulo).toHaveCSS("background-color", esperado);
+  expect((await rotulo.boundingBox())?.height ?? 999).toBeLessThan(50);
+  // Cresce a tela até caberem numa linha: o indicador volta e acompanha o marcado.
+  await page.setViewportSize({ width: 900, height: 800 });
+  await expect(opcoes).toHaveClass(/com-indicador/);
+  await page.waitForTimeout(600);
+  const i = await page.locator(".ordem .indicador").boundingBox();
+  const r = await rotulo.boundingBox();
+  expect(Math.abs((i?.x ?? -999) - (r?.x ?? 999))).toBeLessThan(4);
+  // E encolhe de novo: some a trilha.
+  await page.setViewportSize({ width: 375, height: 800 });
+  await expect(opcoes).not.toHaveClass(/com-indicador/);
+});
+
 test("filtro marcado vira pílula amarela (--destaque)", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("checkbox", { name: "Frete grátis" }).check();
