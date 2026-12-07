@@ -33,7 +33,7 @@ const rotulo = tipico === null ? null : `Preço típico ${formatarPreco(tipico)}
 
 <style>
   .grafico { margin: 0; }
-  svg { display: block; width: 100%; height: auto; }
+  svg { display: block; width: 100%; height: auto; max-height: 320px; }
   .linha-preco { stroke: var(--preco); }
   .ponto { fill: var(--preco); }
   .mediana { stroke: var(--texto-2); }

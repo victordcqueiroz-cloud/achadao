@@ -196,3 +196,33 @@ test("a marca do filtro não entra no nome acessível", async ({ page }) => {
   await page.getByRole("checkbox", { name: "Frete grátis", exact: true }).check();
   await expect(page.getByRole("checkbox", { name: "Frete grátis", exact: true })).toBeChecked();
 });
+
+test("sem vazio gigante a 1920px", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto("/");
+  const contido = await page.locator("main .contido").first().boundingBox();
+  expect(contido?.width ?? 9999).toBeLessThanOrEqual(72 * 16 + 1);
+  const destaque = await page.locator(".destaque").boundingBox();
+  expect(destaque?.height ?? 9999).toBeLessThan(260);
+  const alturas = await page.locator(".card .foto").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
+  expect(alturas.length).toBeGreaterThan(0);
+  for (const h of alturas) expect(h).toBeLessThanOrEqual(260);
+});
+
+test("destaque fica em uma faixa", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/");
+  const titulo = await page.locator(".destaque .titulo").boundingBox();
+  const etiqueta = await page.locator(".destaque .destaque-corpo > :not(.titulo):not(.meta)").first().boundingBox();
+  expect(Math.abs((titulo?.y ?? 0) - (etiqueta?.y ?? 999))).toBeLessThan(40);
+  await expect(page.locator(".destaque")).toHaveCSS("border-top-left-radius", "18px");
+});
+
+test("gráfico do histórico não cresce sem limite a 1920px", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto("/");
+  const href = await page.locator(".card .titulo a").first().getAttribute("href");
+  await page.goto(href ?? "/");
+  const caixa = await page.locator("figure svg").first().boundingBox();
+  expect(caixa?.height ?? 9999).toBeLessThanOrEqual(321);
+});

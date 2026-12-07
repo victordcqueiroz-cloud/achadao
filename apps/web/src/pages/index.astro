@@ -45,7 +45,7 @@ const menorPreco = ofertas
             <h2 id="h-destaque">Maior desconto real agora</h2>
             <div class="destaque-corpo">
               <p class="titulo"><a href={`/oferta/${destaque.slug}`}>{destaque.titulo}</a></p>
-              <Etiqueta oferta={destaque} grande />
+              <div class="etq"><Etiqueta oferta={destaque} grande /></div>
               <p class="meta">{nomeLoja(destaque.loja)}. {descreverFrete(destaque.frete)}</p>
             </div>
           </section>
@@ -76,13 +76,31 @@ const menorPreco = ofertas
 
 <style>
   .pagina { display: grid; gap: var(--espaco-4); }
-  h1 { margin: 0; font-size: var(--t-28); line-height: 1.2; }
+  h1 { margin: 0; font-size: var(--t-20); font-weight: 600; color: var(--texto-2); line-height: 1.3; }
   h2 { margin: 0 0 var(--espaco-2); font-size: var(--t-20); }
-  .destaque { background: var(--superficie); border-left: 8px solid var(--destaque); border-radius: var(--raio); padding: var(--espaco-3); }
+  .destaque {
+    background: var(--superficie);
+    border-left: 8px solid var(--destaque);
+    border-radius: var(--raio-card);
+    padding: var(--espaco-2) var(--espaco-3);
+    animation: destaque-pop var(--dur-lenta) var(--mola) backwards;
+  }
+  .destaque h2 { margin: 0 0 var(--espaco-1); font-size: var(--t-16); color: var(--texto-2); }
   .destaque-corpo { display: grid; gap: var(--espaco-1); justify-items: start; }
   .titulo { margin: 0; font-size: var(--t-20); font-weight: 600; }
   .titulo a { display: inline-flex; align-items: center; min-height: 44px; }
   .meta { margin: 0; color: var(--texto-2); }
+  /* Faixa horizontal: título e meta à esquerda, etiqueta à direita. */
+  @media (min-width: 48rem) {
+    .destaque-corpo { grid-template-columns: 1fr auto; column-gap: var(--espaco-3); align-items: center; }
+    .titulo { grid-column: 1; grid-row: 1; }
+    .meta { grid-column: 1; grid-row: 2; }
+    .etq { grid-column: 2; grid-row: 1 / span 2; justify-self: end; }
+  }
+  @keyframes destaque-pop {
+    from { transform: translateY(24px) scale(0.95); }
+    to { transform: none; }
+  }
   .categorias { display: flex; flex-wrap: wrap; gap: var(--espaco-1); list-style: none; margin: 0; padding: 0; }
   .categorias a {
     display: inline-flex;
