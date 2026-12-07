@@ -11,6 +11,7 @@
   --desconto-maquiado: light-dark(#a34e00, #ffa552);
   --destaque: #ffd400;
   --texto-sobre-destaque: #1a1b1e;
+  --texto-sobre-preco: light-dark(#ffffff, var(--texto-sobre-destaque)); /* texto sobre fundo --preco (vermelho no claro, rosa no escuro) */
   --linha: light-dark(#d9dce1, #33363c);
 
   --fonte-titulo: "Anton", "Impact", sans-serif;
