@@ -15,15 +15,15 @@ const demais = categorias.filter((c) => c.slug !== GAMER);
 ---
 
 {categorias.length > 0 && (
-  <nav class="cat-barra" aria-labelledby="h-categorias">
-    <h2 id="h-categorias" class="cat-titulo">Categorias</h2>
+  <nav class="cat-barra" aria-label="Categorias">
+    <p class="cat-titulo">Categorias</p>
     <ul class="cat-lista">
       {gamer && (
         <li>
           <a class="cat-item cat-gamer" href={`/categoria/${gamer.slug}`} aria-current={atual === gamer.slug ? "page" : undefined}>
             <IconeCategoria slug={gamer.slug} />
             <span class="cat-nome">Achados gamer</span>
-            <span class="cat-n">{gamer.total}<span class="so-leitor"> ofertas</span></span>
+            <span class="cat-n">{gamer.total}<span class="so-leitor">{gamer.total === 1 ? " oferta" : " ofertas"}</span></span>
           </a>
         </li>
       )}
@@ -32,7 +32,7 @@ const demais = categorias.filter((c) => c.slug !== GAMER);
           <a class="cat-item" href={`/categoria/${c.slug}`} aria-current={atual === c.slug ? "page" : undefined}>
             <IconeCategoria slug={c.slug} />
             <span class="cat-nome">{c.nome}</span>
-            <span class="cat-n">{c.total}<span class="so-leitor"> ofertas</span></span>
+            <span class="cat-n">{c.total}<span class="so-leitor">{c.total === 1 ? " oferta" : " ofertas"}</span></span>
           </a>
         </li>
       ))}

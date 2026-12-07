@@ -55,8 +55,8 @@
     display: flex;
     gap: var(--espaco-1);
     overflow-x: auto;
-    padding: 6px 4px;
-    scroll-padding-inline: 4px;
+    padding: 6px;
+    scroll-padding-inline: 6px;
   }
   .cat-lista > li { flex: none; }
   .cat-gamer { margin-bottom: 0; }
@@ -67,88 +67,137 @@
 /* ---------- Com movimento: repouso e animação ---------- */
 @media (prefers-reduced-motion: no-preference) {
   .cat-item { transition: background .2s, transform .3s cubic-bezier(.3, 1.6, .5, 1); }
-  .cat-item:not(.cat-gamer):is(:hover, :focus-visible) { background: var(--fundo); }
-  .cat-item:is(:hover, :focus-visible) { transform: translateX(4px); }
-  .cat-gamer:is(:hover, :focus-visible) { background: #2a2b31; }
-  .cat-item:active .cat-ic { transform: scale(.92); }
+  .cat-item:not(.cat-gamer):focus-visible { background: var(--fundo); }
+  .cat-item:focus-visible { transform: translateX(4px); }
+  .cat-gamer:focus-visible { background: #2a2b31; }
   .cat-ic { transition: transform .35s cubic-bezier(.3, 1.6, .5, 1); }
-  .cat-item:is(:hover, :focus-visible) .cat-ic { transform: scale(1.12) rotate(-3deg); }
+  .cat-item:focus-visible .cat-ic { transform: scale(1.12) rotate(-3deg); }
   .cat-ic * { transition: transform .5s cubic-bezier(.3, 1.6, .5, 1), opacity .3s, fill .3s; }
 
   /* Games: controle */
   .cat-ic .ctl { transform: translateY(3px); }
-  .cat-item:is(:hover, :focus-visible) .ctl { transform: translateY(-3px) rotate(-8deg); animation: cat-flutua 1.6s ease-in-out .5s infinite; }
+  .cat-item:focus-visible .ctl { transform: translateY(-3px) rotate(-8deg); animation: cat-flutua 1.6s ease-in-out .5s infinite; }
   .cat-ic .bt { fill: #b8bcc4; }
-  .cat-item:is(:hover, :focus-visible) .b1 { fill: #3DD68C; }
-  .cat-item:is(:hover, :focus-visible) .b2 { fill: #FF6B78; }
-  .cat-item:is(:hover, :focus-visible) .b3 { fill: #4DA3FF; }
-  .cat-item:is(:hover, :focus-visible) .b4 { fill: #FFD400; }
-  .cat-item:is(:hover, :focus-visible) .bt { animation: cat-luz 1.2s ease-in-out infinite; }
-  .cat-item:is(:hover, :focus-visible) .b2 { animation-delay: .3s; }
-  .cat-item:is(:hover, :focus-visible) .b4 { animation-delay: .6s; }
-  .cat-item:is(:hover, :focus-visible) .b3 { animation-delay: .9s; }
+  .cat-item:focus-visible .b1 { fill: #3DD68C; }
+  .cat-item:focus-visible .b2 { fill: #FF6B78; }
+  .cat-item:focus-visible .b3 { fill: #4DA3FF; }
+  .cat-item:focus-visible .b4 { fill: #FFD400; }
+  .cat-item:focus-visible .bt { animation: cat-luz 1.2s ease-in-out infinite; }
+  .cat-item:focus-visible .b2 { animation-delay: .3s; }
+  .cat-item:focus-visible .b4 { animation-delay: .6s; }
+  .cat-item:focus-visible .b3 { animation-delay: .9s; }
   .cat-ic .glow { opacity: 0; }
-  .cat-item:is(:hover, :focus-visible) .glow { opacity: .9; animation: cat-pulso 1.6s ease-in-out infinite; }
+  .cat-item:focus-visible .glow { opacity: .9; animation: cat-pulso 1.6s ease-in-out infinite; }
 
   /* Casa: telhado, chaminé, fumaça, janelas */
   .cat-ic .teto { transform: translateY(-14px); opacity: 0; }
-  .cat-item:is(:hover, :focus-visible) .teto { transform: none; opacity: 1; }
+  .cat-item:focus-visible .teto { transform: none; opacity: 1; }
   .cat-ic .cham { transform: translateY(8px); opacity: 0; transition-delay: .15s !important; }
-  .cat-item:is(:hover, :focus-visible) .cham { transform: none; opacity: 1; }
-  .cat-item:is(:hover, :focus-visible) .fumo { animation: cat-fumo 1.6s ease-out .5s infinite; }
-  .cat-item:is(:hover, :focus-visible) .f2 { animation-delay: 1.3s; }
+  .cat-item:focus-visible .cham { transform: none; opacity: 1; }
+  .cat-item:focus-visible .fumo { animation: cat-fumo 1.6s ease-out .5s infinite; }
+  .cat-item:focus-visible .f2 { animation-delay: 1.3s; }
   .cat-ic .luz { fill: #cfd3da; }
-  .cat-item:is(:hover, :focus-visible) .luz { fill: #FFD400; transition-delay: .35s; }
+  .cat-item:focus-visible .luz { fill: #FFD400; transition-delay: .35s; }
 
   /* Celular */
-  .cat-item:is(:hover, :focus-visible) .fone { animation: cat-vib .07s linear 6; }
+  .cat-item:focus-visible .fone { animation: cat-vib .07s linear 6; }
   .cat-ic .tela { fill: #2a2b31; }
-  .cat-item:is(:hover, :focus-visible) .tela { fill: #4DA3FF; }
+  .cat-item:focus-visible .tela { fill: #4DA3FF; }
   .cat-ic .ap { opacity: 0; transform: scale(.3); }
-  .cat-item:is(:hover, :focus-visible) .ap { opacity: 1; transform: none; }
-  .cat-item:is(:hover, :focus-visible) .a2 { transition-delay: .08s; }
-  .cat-item:is(:hover, :focus-visible) .a3 { transition-delay: .16s; }
-  .cat-item:is(:hover, :focus-visible) .a4 { transition-delay: .24s; }
+  .cat-item:focus-visible .ap { opacity: 1; transform: none; }
+  .cat-item:focus-visible .a2 { transition-delay: .08s; }
+  .cat-item:focus-visible .a3 { transition-delay: .16s; }
+  .cat-item:focus-visible .a4 { transition-delay: .24s; }
   .cat-ic .not { opacity: 0; transform: scale(0); }
-  .cat-item:is(:hover, :focus-visible) .not { opacity: 1; transform: none; transition-delay: .45s; animation: cat-pulso 1s ease-in-out 1s infinite; }
+  .cat-item:focus-visible .not { opacity: 1; transform: none; transition-delay: .45s; animation: cat-pulso 1s ease-in-out 1s infinite; }
 
   /* Eletrônicos */
-  .cat-item:is(:hover, :focus-visible) .ant { animation: cat-ant 1.4s ease-in-out infinite; }
+  .cat-item:focus-visible .ant { animation: cat-ant 1.4s ease-in-out infinite; }
   .cat-ic .tv { fill: #2a2b31; }
-  .cat-item:is(:hover, :focus-visible) .tv { fill: #FF8A3D; }
+  .cat-item:focus-visible .tv { fill: #FF8A3D; }
   .cat-ic .onda { opacity: 0; }
-  .cat-item:is(:hover, :focus-visible) .onda { opacity: 1; animation: cat-anda .6s linear infinite; }
+  .cat-item:focus-visible .onda { opacity: 1; animation: cat-anda .6s linear infinite; }
 
   /* Informática */
   .cat-ic .tampa { transform: scaleY(.12); }
-  .cat-item:is(:hover, :focus-visible) .tampa { transform: none; }
+  .cat-item:focus-visible .tampa { transform: none; }
   .cat-ic .cod { opacity: 0; transform: scaleX(0); }
-  .cat-item:is(:hover, :focus-visible) .cod { opacity: 1; transform: none; }
-  .cat-item:is(:hover, :focus-visible) .c1 { transition-delay: .3s; }
-  .cat-item:is(:hover, :focus-visible) .c2 { transition-delay: .45s; }
-  .cat-item:is(:hover, :focus-visible) .c3 { transition-delay: .6s; }
+  .cat-item:focus-visible .cod { opacity: 1; transform: none; }
+  .cat-item:focus-visible .c1 { transition-delay: .3s; }
+  .cat-item:focus-visible .c2 { transition-delay: .45s; }
+  .cat-item:focus-visible .c3 { transition-delay: .6s; }
   .cat-ic .cur { opacity: 0; }
-  .cat-item:is(:hover, :focus-visible) .cur { animation: cat-cur .8s steps(1) .7s infinite; }
+  .cat-item:focus-visible .cur { animation: cat-cur .8s steps(1) .7s infinite; }
 
   /* Esporte */
-  .cat-item:is(:hover, :focus-visible) .bola { animation: cat-quica .7s cubic-bezier(.3, 0, .6, 1) infinite; }
-  .cat-item:is(:hover, :focus-visible) .somb { animation: cat-somb .7s ease infinite; }
+  .cat-item:focus-visible .bola { animation: cat-quica .7s cubic-bezier(.3, 0, .6, 1) infinite; }
+  .cat-item:focus-visible .somb { animation: cat-somb .7s ease infinite; }
 
   /* Moda */
-  .cat-item:is(:hover, :focus-visible) .cab { animation: cat-bal 2s ease-in-out infinite; }
+  .cat-item:focus-visible .cab { animation: cat-bal 2s ease-in-out infinite; }
   .cat-ic .est { opacity: 0; transform: scale(0); }
-  .cat-item:is(:hover, :focus-visible) .est { opacity: 1; transform: none; transition-delay: .3s; }
+  .cat-item:focus-visible .est { opacity: 1; transform: none; transition-delay: .3s; }
 
   /* Beleza */
   .cat-ic .tampaB { transform: none; }
-  .cat-item:is(:hover, :focus-visible) .tampaB { transform: translate(2px, -5px) rotate(-16deg); }
+  .cat-item:focus-visible .tampaB { transform: translate(2px, -5px) rotate(-16deg); }
   .cat-ic .br { opacity: 0; transform: scale(0) rotate(-45deg); }
-  .cat-item:is(:hover, :focus-visible) .br { opacity: 1; transform: none; animation: cat-twinkle 1.2s ease-in-out .5s infinite; }
-  .cat-item:is(:hover, :focus-visible) .br2 { transition-delay: .1s; animation-delay: .9s; }
-  .cat-item:is(:hover, :focus-visible) .br3 { transition-delay: .2s; animation-delay: 1.3s; }
+  .cat-item:focus-visible .br { opacity: 1; transform: none; animation: cat-twinkle 1.2s ease-in-out .5s infinite; }
+  .cat-item:focus-visible .br2 { transition-delay: .1s; animation-delay: .9s; }
+  .cat-item:focus-visible .br3 { transition-delay: .2s; animation-delay: 1.3s; }
 
   /* Genérico: etiqueta balança */
-  .cat-item:is(:hover, :focus-visible) .etq { transform: rotate(-14deg); animation: cat-balanca 1.4s ease-in-out infinite; }
+  .cat-item:focus-visible .etq { transform: rotate(-14deg); animation: cat-balanca 1.4s ease-in-out infinite; }
+
+
+  /* Só onde existe ponteiro que paira: no toque, o :hover ficaria preso depois do toque e o ícone ficaria animando. O foco do teclado vale em qualquer dispositivo. */
+  @media (hover: hover) {
+    .cat-item:not(.cat-gamer):hover { background: var(--fundo); }
+    .cat-item:hover { transform: translateX(4px); }
+    .cat-gamer:hover { background: #2a2b31; }
+    .cat-item:hover .cat-ic { transform: scale(1.12) rotate(-3deg); }
+    .cat-item:hover .ctl { transform: translateY(-3px) rotate(-8deg); animation: cat-flutua 1.6s ease-in-out .5s infinite; }
+    .cat-item:hover .b1 { fill: #3DD68C; }
+    .cat-item:hover .b2 { fill: #FF6B78; }
+    .cat-item:hover .b3 { fill: #4DA3FF; }
+    .cat-item:hover .b4 { fill: #FFD400; }
+    .cat-item:hover .bt { animation: cat-luz 1.2s ease-in-out infinite; }
+    .cat-item:hover .b2 { animation-delay: .3s; }
+    .cat-item:hover .b4 { animation-delay: .6s; }
+    .cat-item:hover .b3 { animation-delay: .9s; }
+    .cat-item:hover .glow { opacity: .9; animation: cat-pulso 1.6s ease-in-out infinite; }
+    .cat-item:hover .teto { transform: none; opacity: 1; }
+    .cat-item:hover .cham { transform: none; opacity: 1; }
+    .cat-item:hover .fumo { animation: cat-fumo 1.6s ease-out .5s infinite; }
+    .cat-item:hover .f2 { animation-delay: 1.3s; }
+    .cat-item:hover .luz { fill: #FFD400; transition-delay: .35s; }
+    .cat-item:hover .fone { animation: cat-vib .07s linear 6; }
+    .cat-item:hover .tela { fill: #4DA3FF; }
+    .cat-item:hover .ap { opacity: 1; transform: none; }
+    .cat-item:hover .a2 { transition-delay: .08s; }
+    .cat-item:hover .a3 { transition-delay: .16s; }
+    .cat-item:hover .a4 { transition-delay: .24s; }
+    .cat-item:hover .not { opacity: 1; transform: none; transition-delay: .45s; animation: cat-pulso 1s ease-in-out 1s infinite; }
+    .cat-item:hover .ant { animation: cat-ant 1.4s ease-in-out infinite; }
+    .cat-item:hover .tv { fill: #FF8A3D; }
+    .cat-item:hover .onda { opacity: 1; animation: cat-anda .6s linear infinite; }
+    .cat-item:hover .tampa { transform: none; }
+    .cat-item:hover .cod { opacity: 1; transform: none; }
+    .cat-item:hover .c1 { transition-delay: .3s; }
+    .cat-item:hover .c2 { transition-delay: .45s; }
+    .cat-item:hover .c3 { transition-delay: .6s; }
+    .cat-item:hover .cur { animation: cat-cur .8s steps(1) .7s infinite; }
+    .cat-item:hover .bola { animation: cat-quica .7s cubic-bezier(.3, 0, .6, 1) infinite; }
+    .cat-item:hover .somb { animation: cat-somb .7s ease infinite; }
+    .cat-item:hover .cab { animation: cat-bal 2s ease-in-out infinite; }
+    .cat-item:hover .est { opacity: 1; transform: none; transition-delay: .3s; }
+    .cat-item:hover .tampaB { transform: translate(2px, -5px) rotate(-16deg); }
+    .cat-item:hover .br { opacity: 1; transform: none; animation: cat-twinkle 1.2s ease-in-out .5s infinite; }
+    .cat-item:hover .br2 { transition-delay: .1s; animation-delay: .9s; }
+    .cat-item:hover .br3 { transition-delay: .2s; animation-delay: 1.3s; }
+    .cat-item:hover .etq { transform: rotate(-14deg); animation: cat-balanca 1.4s ease-in-out infinite; }
+  }
+  .cat-item:active .cat-ic { transform: scale(.92); }
 }
 
 @keyframes cat-flutua { 50% { translate: 0 -2px; } }

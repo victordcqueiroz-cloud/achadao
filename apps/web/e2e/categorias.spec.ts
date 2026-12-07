@@ -67,6 +67,15 @@ test.describe("barra lateral a 1280px", () => {
     await expect(teto(page)).toHaveCSS("opacity", "1");
   });
 
+  test("em repouso nenhum filho dos ícones está animando", async ({ page }) => {
+    await page.goto("/");
+    await page.mouse.move(700, 400);
+    const animando = await barra(page).evaluate((nav) =>
+      [...nav.querySelectorAll("svg *")].filter((el) => getComputedStyle(el).animationName !== "none").map((el) => el.getAttribute("class")),
+    );
+    expect(animando).toEqual([]);
+  });
+
   test("o cursor e a animação contínua só existem durante a interação", async ({ page }) => {
     await page.goto("/");
     const fone = item(page, "Celular").locator(".fone");
@@ -97,6 +106,14 @@ test.describe("faixa horizontal a 375px", () => {
     expect(todos.length).toBeGreaterThan(4);
     for (const link of todos) expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   });
+});
+
+test("axe da barra a 375px", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto("/");
+  await expect(barra(page)).toBeVisible();
+  const r = await new AxeBuilder({ page }).include(".cat-barra").withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  expect(r.violations).toEqual([]);
 });
 
 test.describe("movimento reduzido", () => {

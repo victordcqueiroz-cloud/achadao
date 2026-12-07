@@ -88,7 +88,7 @@ describe("IconeCategoria", () => {
 });
 
 const barra = (html: string) => {
-  const ini = html.indexOf('aria-labelledby="h-categorias"');
+  const ini = html.indexOf('aria-label="Categorias"');
   expect(ini, "barra de categorias").toBeGreaterThan(-1);
   return html.slice(ini, html.indexOf("</nav>", ini));
 };
@@ -113,6 +113,12 @@ describe("barra de categorias", () => {
     expect(t).toMatch(/Achados gamer[\s\S]*?>7</);
   });
 
+  it("a contagem fala no singular quando há uma só oferta", async () => {
+    const t = barra(await c.renderToString(Inicio));
+    expect(t).toMatch(/>1<span class="so-leitor[^>]*> oferta<\/span>/);
+    expect(t).toMatch(/>7<span class="so-leitor[^>]*> ofertas<\/span>/);
+  });
+
   it("na home nenhum item tem aria-current", async () => {
     expect(barra(await c.renderToString(Inicio))).not.toContain("aria-current");
   });
@@ -121,7 +127,9 @@ describe("barra de categorias", () => {
     const html = await c.renderToString(Inicio);
     expect(html).not.toContain('class="categorias');
     expect(html).not.toMatch(/\(\d+\)<\/span>/);
-    expect(html.match(/<h2[^>]*>Categorias<\/h2>/g)).toHaveLength(1);
+    // O título da barra não é um h2: vem antes do h1 e quebraria a ordem dos títulos.
+    expect(html).not.toMatch(/<h2[^>]*>Categorias<\/h2>/);
+    expect(html.match(/<p class="cat-titulo[^>]*>Categorias<\/p>/g)).toHaveLength(1);
   });
 
   it("aparece na página de categoria, com aria-current só no item certo", async () => {
