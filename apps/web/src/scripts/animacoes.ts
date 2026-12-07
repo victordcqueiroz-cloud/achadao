@@ -1,4 +1,4 @@
-import { proximoPlaceholder, valorNaContagem, type EstadoDigitacao } from "../lib/animacao";
+import { deveContar, proximoPlaceholder, valorNaContagem, type EstadoDigitacao } from "../lib/animacao";
 import { formatarPreco } from "../lib/formato";
 
 const PADRAO = "Buscar ofertas";
@@ -90,14 +90,18 @@ export function iniciarOnda(): void {
 
 const DURACAO_CONTAGEM_MS = 900;
 
-/** Conta cada preço de 0 até o valor, uma vez, quando 40% dele aparece. Só troca textContent (nada de style inline). */
+/** Conta cada preço de 0 até o valor, uma vez, quando 40% dele aparece (os já visíveis só se a página acabou de abrir). Só troca textContent (nada de style inline). */
 export function iniciarContagem(): void {
   if (!movimentoPermitido() || typeof IntersectionObserver === "undefined") return;
+  let primeiraLeitura = true;
   const observador = new IntersectionObserver(
     (entradas) => {
+      const inicial = primeiraLeitura;
+      primeiraLeitura = false;
       for (const entrada of entradas) {
         if (!entrada.isIntersecting) continue;
         observador.unobserve(entrada.target);
+        if (!deveContar(inicial, performance.now())) continue; // já estava na tela há tempo: não zera
         const alvo = entrada.target as HTMLElement;
         const final = Number(alvo.dataset["contar"]);
         if (!Number.isFinite(final)) continue;

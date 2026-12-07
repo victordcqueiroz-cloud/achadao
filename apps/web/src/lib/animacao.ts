@@ -12,6 +12,18 @@ export function valorNaContagem(final: number, progresso: number): number {
   return Math.round(final * easeOutCubic(progresso));
 }
 
+/** Até quando, desde a navegação, um preço já visível na primeira leitura ainda conta (depois disso a pessoa já o viu parado). */
+export const JANELA_CONTAGEM_INICIAL_MS = 600;
+
+/**
+ * Decide se um preço que entrou em vista deve contar de zero.
+ * Preços que aparecem depois (rolagem) sempre contam; os já visíveis na primeira leitura só
+ * contam se a página ainda estiver na janela inicial, para não zerar um preço lido em conexão lenta.
+ */
+export function deveContar(primeiraLeitura: boolean, agoraMs: number): boolean {
+  return !primeiraLeitura || agoraMs <= JANELA_CONTAGEM_INICIAL_MS;
+}
+
 export type EstadoDigitacao = { indice: number; letras: number; apagando: boolean };
 
 const MS_ESCREVER = 90;

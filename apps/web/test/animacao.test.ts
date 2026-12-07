@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { easeOutCubic, proximoPlaceholder, valorNaContagem } from "../src/lib/animacao";
+import { JANELA_CONTAGEM_INICIAL_MS, deveContar, easeOutCubic, proximoPlaceholder, valorNaContagem } from "../src/lib/animacao";
 
 describe("easeOutCubic", () => {
   it("clampa e calcula a curva", () => {
@@ -37,5 +37,20 @@ describe("proximoPlaceholder", () => {
     expect(r.estado).toEqual({ indice: 1, letras: 0, apagando: false });
     expect(r.texto).toBe("Buscar ");
     expect(r.esperaMs).toBe(40);
+  });
+});
+
+describe("deveContar", () => {
+  it("conta o preço já visível só dentro da janela inicial", () => {
+    expect(deveContar(true, 100)).toBe(true);
+    expect(deveContar(true, JANELA_CONTAGEM_INICIAL_MS)).toBe(true);
+  });
+  it("não zera de novo um preço já visível depois da janela (conexão lenta)", () => {
+    expect(deveContar(true, JANELA_CONTAGEM_INICIAL_MS + 1)).toBe(false);
+    expect(deveContar(true, 5000)).toBe(false);
+  });
+  it("preço que entra em vista depois, por rolagem, sempre conta", () => {
+    expect(deveContar(false, 100)).toBe(true);
+    expect(deveContar(false, 60_000)).toBe(true);
   });
 });

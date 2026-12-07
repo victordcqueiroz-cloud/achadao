@@ -133,6 +133,50 @@ test.describe("preço que conta", () => {
   });
 });
 
+test.describe("preço que conta em conexão lenta", () => {
+  // Registra todo nó [data-contar] cujo texto muda (a contagem só troca textContent).
+  const registrarMudancas = `
+    window.__mudou = [];
+    new MutationObserver((ms) => {
+      for (const m of ms) {
+        // O parser do HTML só adiciona nós; trocar textContent remove o antigo (ou muda o texto).
+        if (m.type === "childList" && m.removedNodes.length === 0) continue;
+        const alvo = m.target.nodeType === 1 ? m.target : m.target.parentElement;
+        const no = alvo && alvo.closest ? alvo.closest("[data-contar]") : null;
+        if (no) window.__mudou.push(no);
+      }
+    }).observe(document, { childList: true, characterData: true, subtree: true });
+  `;
+  test("preço já visível não volta a R$ 0,00 quando o script chega tarde", async ({ page }) => {
+    await page.addInitScript(registrarMudancas);
+    // Atrasa todos os scripts: a página já está pintada, com o preço final, quando o JS roda.
+    await page.route("**/_astro/*.js", async (rota) => {
+      await new Promise((r) => setTimeout(r, 1500));
+      await rota.continue();
+    });
+    await page.goto("/");
+    const destaque = page.locator(".destaque .numero");
+    const final = (await page.locator(".destaque .preco .so-leitor").textContent()) ?? "";
+    expect(final).toMatch(/^R\$\s?\d/);
+    await expect(page.locator("[data-busca]")).toBeVisible({ timeout: 10_000 }); // JS já rodou
+    await page.waitForTimeout(1500);
+    expect(await destaque.textContent()).toBe(final);
+    const mudou = await destaque.evaluate((el) => (window as unknown as { __mudou: Element[] }).__mudou.includes(el));
+    expect(mudou).toBe(false);
+  });
+  test("preço que entra em vista depois, por rolagem, ainda conta", async ({ page }) => {
+    await page.addInitScript(registrarMudancas);
+    await page.goto("/");
+    await expect(page.locator("[data-busca]")).toBeVisible();
+    await page.waitForTimeout(1200);
+    const ultimo = page.locator(".card .numero").last();
+    await ultimo.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() => ultimo.evaluate((el) => (window as unknown as { __mudou: Element[] }).__mudou.includes(el)))
+      .toBe(true);
+  });
+});
+
 test("clicar no coração solta confete que some depois", async ({ page }) => {
   await page.goto("/");
   const fav = page.locator(".card .fav").first();
