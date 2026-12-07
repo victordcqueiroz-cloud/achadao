@@ -13,7 +13,10 @@ const { oferta, grande = false } = Astro.props;
 <div class:list={["etiqueta", { grande }]}>
   {oferta.disponivel ? (
     <>
-      <p class="preco">{formatarPreco(oferta.preco)}</p>
+      <p class="preco">
+        <span class="so-leitor">{formatarPreco(oferta.preco)}</span>
+        <span class="numero" aria-hidden="true" data-contar={oferta.preco}>{formatarPreco(oferta.preco)}</span>
+      </p>
       <Selo oferta={oferta} />
     </>
   ) : (

@@ -1,3 +1,5 @@
+import { movimentoPermitido, soltarConfete } from "./animacoes";
+
 const CHAVE = "achadao:favoritos";
 export const EVENTO = "achadao:favoritos";
 
@@ -25,6 +27,9 @@ function iniciar(): void {
   for (const b of botoes) {
     b.hidden = false;
     b.setAttribute("aria-pressed", String(favoritos.has(b.dataset["favorito"] ?? "")));
+    b.addEventListener("animationend", (e) => {
+      if (e.animationName.includes("bater")) b.classList.remove("bateu");
+    });
     b.addEventListener("click", () => {
       const slug = b.dataset["favorito"] ?? "";
       favoritos = lerFavoritos();
@@ -34,6 +39,15 @@ function iniciar(): void {
       // A mesma oferta pode aparecer mais de uma vez (vitrine e lista): todos os botões dela mudam juntos.
       for (const igual of document.querySelectorAll<HTMLButtonElement>(`button[data-favorito="${CSS.escape(slug)}"]`))
         igual.setAttribute("aria-pressed", String(favoritos.has(slug)));
+      if (favoritos.has(slug)) {
+        soltarConfete(b);
+        // O coração bate (scale 1.6 → 1); a classe sai no fim da animação para poder repetir.
+        if (movimentoPermitido()) {
+          b.classList.remove("bateu");
+          void b.offsetWidth;
+          b.classList.add("bateu");
+        }
+      }
       document.dispatchEvent(new CustomEvent(EVENTO));
     });
   }

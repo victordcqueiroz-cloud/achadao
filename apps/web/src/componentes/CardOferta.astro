@@ -96,6 +96,19 @@ const mostrarCaiu = caiu && oferta.selo.selo !== "maquiado" && oferta.selo.selo 
   .fav svg { fill: none; }
   .fav[aria-pressed="true"] { color: var(--preco); }
   .fav[aria-pressed="true"] svg { fill: currentColor; }
+  .fav.bateu svg { animation: bater var(--dur-media) var(--mola); }
+  /* O confete é criado por JS (animacoes.ts) dentro do botão, então não tem o atributo de escopo do Astro. */
+  .fav :global(.confete) {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 7px;
+    height: 7px;
+    margin: -3.5px 0 0 -3.5px;
+    border-radius: 2px;
+    pointer-events: none;
+    animation: confete 650ms var(--suave) forwards;
+  }
   .meta { margin: 0; color: var(--texto-2); font-size: var(--t-14); }
 
   .card :global(.preco) { transform-origin: left center; transition: transform var(--dur-media) var(--mola); }
@@ -169,6 +182,14 @@ const mostrarCaiu = caiu && oferta.selo.selo !== "maquiado" && oferta.selo.selo 
   @keyframes caiu-pulso {
     0%, 100% { transform: scale(1); }
     50% { transform: scale(1.12); }
+  }
+  @keyframes bater {
+    from { transform: scale(1.6); }
+    to { transform: scale(1); }
+  }
+  @keyframes confete {
+    from { transform: translate(0, 0) scale(1); opacity: 1; }
+    to { transform: translate(var(--x), var(--y)) scale(0.4); opacity: 0; }
   }
   @keyframes onda {
     to { transform: scale(24); opacity: 0; }

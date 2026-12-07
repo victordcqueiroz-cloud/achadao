@@ -1,4 +1,5 @@
-import { proximoPlaceholder, type EstadoDigitacao } from "../lib/animacao";
+import { proximoPlaceholder, valorNaContagem, type EstadoDigitacao } from "../lib/animacao";
+import { formatarPreco } from "../lib/formato";
 
 const PADRAO = "Buscar ofertas";
 
@@ -87,9 +88,56 @@ export function iniciarOnda(): void {
   });
 }
 
+const DURACAO_CONTAGEM_MS = 900;
+
+/** Conta cada preço de 0 até o valor, uma vez, quando 40% dele aparece. Só troca textContent (nada de style inline). */
+export function iniciarContagem(): void {
+  if (!movimentoPermitido() || typeof IntersectionObserver === "undefined") return;
+  const observador = new IntersectionObserver(
+    (entradas) => {
+      for (const entrada of entradas) {
+        if (!entrada.isIntersecting) continue;
+        observador.unobserve(entrada.target);
+        const alvo = entrada.target as HTMLElement;
+        const final = Number(alvo.dataset["contar"]);
+        if (!Number.isFinite(final)) continue;
+        const inicio = performance.now();
+        const passo = (agora: number): void => {
+          const t = Math.min(agora - inicio, DURACAO_CONTAGEM_MS);
+          alvo.textContent = formatarPreco(valorNaContagem(final, t / DURACAO_CONTAGEM_MS));
+          if (t < DURACAO_CONTAGEM_MS) requestAnimationFrame(passo);
+        };
+        requestAnimationFrame(passo);
+      }
+    },
+    { threshold: 0.4 },
+  );
+  document.querySelectorAll<HTMLElement>("[data-contar]").forEach((n) => observador.observe(n));
+}
+
+const CORES_CONFETE = ["--preco", "--destaque", "--desconto-real", "--texto"] as const;
+const QUANTIDADE_CONFETE = 10;
+
+/** Solta confete de dentro do botão. Cada pedaço nasce no clique e sai do DOM em 650 ms. */
+export function soltarConfete(alvo: HTMLElement): void {
+  if (!movimentoPermitido()) return;
+  for (let i = 0; i < QUANTIDADE_CONFETE; i++) {
+    const angulo = (i / QUANTIDADE_CONFETE) * Math.PI * 2 + Math.random() * 0.4;
+    const raio = 22 + Math.random() * 10;
+    const pedaco = document.createElement("span");
+    pedaco.className = "confete";
+    pedaco.style.setProperty("--x", `${(Math.cos(angulo) * raio).toFixed(1)}px`);
+    pedaco.style.setProperty("--y", `${(Math.sin(angulo) * raio).toFixed(1)}px`);
+    pedaco.style.setProperty("background", `var(${CORES_CONFETE[i % CORES_CONFETE.length]})`);
+    alvo.appendChild(pedaco);
+    setTimeout(() => pedaco.remove(), 650);
+  }
+}
+
 function iniciar(): void {
   iniciarInclinacao();
   iniciarOnda();
+  iniciarContagem();
   const campo = document.querySelector<HTMLInputElement>("#busca-campo");
   if (!campo) return;
   try {

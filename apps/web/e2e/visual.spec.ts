@@ -100,3 +100,47 @@ test.describe("card com movimento reduzido", () => {
     await expect(card).toHaveCSS("transform", "none");
   });
 });
+
+async function numerosConferem(page: import("@playwright/test").Page): Promise<{ total: number; erros: string[] }> {
+  return page.evaluate(() => {
+    const erros: string[] = [];
+    const nos = [...document.querySelectorAll<HTMLElement>("[data-contar]")].filter((n) => n.getClientRects().length > 0);
+    for (const n of nos) {
+      const leitor = n.parentElement?.querySelector(".so-leitor")?.textContent ?? "";
+      if (n.textContent !== leitor) erros.push(`${n.textContent} != ${leitor}`);
+    }
+    return { total: nos.length, erros };
+  });
+}
+
+test.describe("preço que conta", () => {
+  test.describe("movimento reduzido", () => {
+    test.use({ reducedMotion: "reduce" });
+    test("o preço final aparece de imediato", async ({ page }) => {
+      await page.goto("/");
+      const r = await numerosConferem(page);
+      expect(r.total).toBeGreaterThan(0);
+      expect(r.erros).toEqual([]);
+    });
+  });
+  test("a contagem termina no valor exato", async ({ page }) => {
+    await page.goto("/");
+    await page.locator("[data-contar]").first().scrollIntoViewIfNeeded();
+    await page.waitForTimeout(2000);
+    const r = await numerosConferem(page);
+    expect(r.total).toBeGreaterThan(0);
+    expect(r.erros).toEqual([]);
+  });
+});
+
+test("clicar no coração solta confete que some depois", async ({ page }) => {
+  await page.goto("/");
+  const fav = page.locator(".card .fav").first();
+  await fav.scrollIntoViewIfNeeded();
+  await expect(fav).toBeVisible();
+  await fav.click();
+  await expect(fav).toHaveAttribute("aria-pressed", "true");
+  expect(await fav.locator(".confete").count()).toBeGreaterThan(0);
+  await page.waitForTimeout(800);
+  expect(await page.locator(".confete").count()).toBe(0);
+});

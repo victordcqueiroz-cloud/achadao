@@ -141,8 +141,19 @@ describe("Selo", () => {
 describe("Etiqueta", () => {
   it("mostra preço e selo", async () => {
     const html = await render(Etiqueta);
-    expect(html).toContain("R$ 119,90");
+    expect(html).toMatch(/<span class="so-leitor"[^>]*>R\$\u00a0119,90<\/span>/);
     expect(html).toContain("Menor preço em 60 dias");
+  });
+  it("o preço escondido da contagem repete o texto do leitor e guarda o valor", async () => {
+    const html = await render(Etiqueta);
+    const numero = html.match(/<span[^>]*class="numero"[^>]*>[^<]*<\/span>/)?.[0] ?? "";
+    expect(numero).toContain('data-contar="119.9"');
+    expect(numero).toContain('aria-hidden="true"');
+    expect(numero).toContain(`>${formatarPreco(119.9)}<`);
+  });
+  it("esgotada não tem data-contar", async () => {
+    const html = await render(Etiqueta, { disponivel: false });
+    expect(html).not.toContain("data-contar");
   });
   it("esgotada não mostra selo de oferta, só o último preço registrado", async () => {
     const html = await render(Etiqueta, { disponivel: false });
