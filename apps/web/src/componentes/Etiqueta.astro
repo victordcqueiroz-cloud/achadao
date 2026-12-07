@@ -42,7 +42,7 @@ const { oferta, grande = false } = Astro.props;
   /* A contagem troca o texto (animacoes.ts). Dígitos tabulares + largura reservada por uma cópia invisível
      (altura 0) do valor final com todos os dígitos em "0": no Anton o "1" segue mais estreito mesmo em
      tnum, então a reserva usa o dígito mais largo e a grade ao redor não mexe enquanto conta. */
-  .numero { display: inline-block; font-variant-numeric: tabular-nums; }
+  .numero { display: inline-block; vertical-align: top; font-variant-numeric: tabular-nums; }
   .numero::after { content: attr(data-reserva); display: block; height: 0; overflow: hidden; visibility: hidden; }
   .esgotado {
     margin: 0;

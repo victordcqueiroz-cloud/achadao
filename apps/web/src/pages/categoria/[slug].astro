@@ -16,13 +16,14 @@ interface Props {
   ofertas: OfertaPublica[];
 }
 const { nome, ofertas } = Astro.props;
+const slugsQuedas = new Set(snapshot.quedas.filter((q) => q.queda > 0).map((q) => q.slug));
 ---
 
 <Base titulo={nome} descricao={`Ofertas de ${nome} com histórico de preço e selo de desconto real.`}>
   <div class="contido pagina">
     <p class="voltar"><a href="/">Voltar para o início</a></p>
     <h1>{nome}</h1>
-    <ListaOfertas ofertas={ofertas} />
+    <ListaOfertas ofertas={ofertas} quedas={slugsQuedas} />
   </div>
 </Base>
 

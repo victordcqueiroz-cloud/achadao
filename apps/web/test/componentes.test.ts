@@ -139,6 +139,59 @@ describe("Selo", () => {
   });
 });
 
+describe("Selo curto", () => {
+  const visivel = (html: string) => /<span[^>]*aria-hidden="true"[^>]*class="selo-curto"[^>]*>([^<]*)<\/span>|<span[^>]*class="selo-curto"[^>]*aria-hidden="true"[^>]*>([^<]*)<\/span>/.exec(html);
+  const curto = (html: string) => (visivel(html)?.[1] ?? visivel(html)?.[2] ?? "").trim();
+  const leitor = (html: string) => /<span class="so-leitor"[^>]*>([^<]*)<\/span>/.exec(html)?.[1]?.trim() ?? "";
+  const titulo = (html: string) => /<p[^>]*class="selo[^"]*"[^>]*title="([^"]*)"|<p[^>]*title="([^"]*)"[^>]*class="selo/.exec(html);
+
+  it("menor preço: linha visível curta, frase completa para o leitor e no title", async () => {
+    const html = await render(Selo, { selo: { selo: "menor_preco", descontoReal: 28, precoTipico: 160 } });
+    expect(curto(html)).toBe("\u221228% \u00b7 menor em 60 dias");
+    expect(leitor(html)).toBe("Menor preço em 60 dias, 28% abaixo do típico");
+    const t = titulo(html);
+    expect(t?.[1] ?? t?.[2]).toBe("Menor preço em 60 dias, 28% abaixo do típico");
+  });
+  it("menor preço sem desconto real não inventa percentual", async () => {
+    const html = await render(Selo, { selo: { selo: "menor_preco", descontoReal: 0, precoTipico: 160 } });
+    expect(curto(html)).toBe("Menor em 60 dias");
+    expect(curto(html)).not.toMatch(/%/);
+  });
+  it("preço normal com desconto: \u221212% abaixo do típico", async () => {
+    const html = await render(Selo, { selo: { selo: "normal", descontoReal: 12, precoTipico: 160 } });
+    expect(curto(html)).toBe("\u221212% abaixo do típico");
+    expect(leitor(html)).toBe("12% abaixo do preço típico");
+  });
+  it("a linha visível é escondida dos leitores de tela e a frase completa não é", async () => {
+    const html = await render(Selo, { selo: { selo: "menor_preco", descontoReal: 28, precoTipico: 160 } });
+    expect(visivel(html)).not.toBeNull();
+    expect(html).toMatch(/<span class="so-leitor"[^>]*>[^<]+<\/span>/);
+    expect(html).not.toMatch(/<span class="so-leitor"[^>]*aria-hidden/);
+  });
+  it("formação nunca mostra desconto nem menor preço", async () => {
+    const html = await render(Selo, { selo: { selo: "formacao", descontoReal: null, precoTipico: null } });
+    expect(curto(html)).toBe("Histórico em formação");
+  });
+  it.each([
+    ["de_inflado", 4, /inflado/i, /real/],
+    ["alta_previa", 4, /subiu/i, /real/],
+  ] as const)("maquiado (%s) continua dizendo que é maquiado e mostra o real", async (motivo, pct, rx1, rx2) => {
+    const html = await render(Selo, { precoDe: 189, selo: { selo: "maquiado", descontoReal: pct, precoTipico: 125, motivo } });
+    expect(curto(html)).toMatch(rx1);
+    expect(curto(html)).toMatch(rx2);
+    expect(curto(html)).toContain("4%");
+    expect(curto(html)).not.toMatch(/menor/i);
+  });
+  it("maquiado sem desconto real diz que não há", async () => {
+    const html = await render(Selo, { precoDe: null, selo: { selo: "maquiado", descontoReal: 0, precoTipico: 125, motivo: "alta_previa" } });
+    expect(curto(html)).toMatch(/sem desconto real/);
+  });
+  it("o texto curto é menor que o completo", async () => {
+    const html = await render(Selo, { selo: { selo: "menor_preco", descontoReal: 28, precoTipico: 160 } });
+    expect(curto(html).length).toBeLessThan(leitor(html).length);
+  });
+});
+
 describe("Etiqueta", () => {
   it("mostra preço e selo", async () => {
     const html = await render(Etiqueta);
@@ -189,6 +242,13 @@ describe("Base", () => {
     expect(html).toContain("Como funciona");
     expect(html).toContain("O Achadão ganha uma pequena comissão quando você compra pelos links. O preço para você é o mesmo.");
     expect(html).not.toMatch(/\sstyle=/);
+  });
+  it("o menu é um details com summary Menu e a nav Principal dentro, sem JavaScript", async () => {
+    const html = await c.renderToString(Base, { props: { titulo: "Teste" } });
+    expect(html).toMatch(/<details class="menu[^"]*"[^>]*>\s*<summary[^>]*>[\s\S]*?Menu[\s\S]*?<\/summary>\s*<nav aria-label="Principal"/);
+    expect(html).not.toMatch(/<details[^>]*\sopen/);
+    const menu = html.slice(html.indexOf("<details"), html.indexOf("</details>"));
+    for (const rota of ["/", "/cupons", "/como-funciona"]) expect(menu).toContain(`href="${rota}"`);
   });
   it("rodapé linka Como funciona, Privacidade e Termos", async () => {
     const html = await c.renderToString(Base, { props: { titulo: "Teste" } });

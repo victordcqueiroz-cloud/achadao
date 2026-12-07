@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EXEMPLOS_BUSCA, JANELA_CONTAGEM_INICIAL_MS, MS_APAGAR, MS_ESCREVER, MS_PAUSA, type EstadoDigitacao, deveContar, easeOutCubic, proximoPlaceholder, valorNaContagem } from "../src/lib/animacao";
+import { MAX_INCLINACAO_X, MAX_INCLINACAO_Y, inclinacao, EXEMPLOS_BUSCA, JANELA_CONTAGEM_INICIAL_MS, MS_APAGAR, MS_ESCREVER, MS_PAUSA, type EstadoDigitacao, deveContar, easeOutCubic, proximoPlaceholder, valorNaContagem } from "../src/lib/animacao";
 
 describe("easeOutCubic", () => {
   it("clampa e calcula a curva", () => {
@@ -81,5 +81,22 @@ describe("uma volta do placeholder", () => {
     const r = proximoPlaceholder({ indice: 2, letras: 1, apagando: true }, ex);
     expect(r.estado).toEqual({ indice: 0, letras: 0, apagando: false });
     expect(r.texto).toBe("Buscar ");
+  });
+});
+
+describe("inclinacao", () => {
+  const r = { left: 100, top: 200, width: 200, height: 100 };
+  it("no centro não inclina", () => {
+    const i = inclinacao(200, 250, r);
+    expect(Math.abs(i.rx)).toBe(0);
+    expect(Math.abs(i.ry)).toBe(0);
+  });
+  it("nos cantos chega ao máximo e o sinal acompanha o lado", () => {
+    expect(inclinacao(300, 300, r)).toEqual({ rx: -MAX_INCLINACAO_X, ry: MAX_INCLINACAO_Y });
+    expect(inclinacao(100, 200, r)).toEqual({ rx: MAX_INCLINACAO_X, ry: -MAX_INCLINACAO_Y });
+  });
+  it("x e y ficam presos em \u00b10,5 mesmo com o ponteiro fora do retângulo (rect velho)", () => {
+    expect(inclinacao(9999, 9999, r)).toEqual({ rx: -MAX_INCLINACAO_X, ry: MAX_INCLINACAO_Y });
+    expect(inclinacao(-9999, -9999, r)).toEqual({ rx: MAX_INCLINACAO_X, ry: -MAX_INCLINACAO_Y });
   });
 });

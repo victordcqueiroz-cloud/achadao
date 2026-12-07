@@ -6,17 +6,17 @@ interface Props {
   id: string;
   titulo: string;
   ofertas: OfertaPublica[];
-  /** Marca cada card com "Caiu agora" (só a vitrine das quedas). */
-  caiu?: boolean;
+  /** Slugs das ofertas em queda: esses cards ganham "Caiu agora". Não passe na vitrine das próprias quedas, que já se chama assim. */
+  quedas?: ReadonlySet<string>;
 }
-const { id, titulo, ofertas, caiu = false } = Astro.props;
+const { id, titulo, ofertas, quedas } = Astro.props;
 ---
 
 {ofertas.length > 0 && (
   <section aria-labelledby={id} data-vitrine={id}>
     <h2 id={id}>{titulo}</h2>
     <ul class="grade">
-      {ofertas.map((o) => <li><CardOferta oferta={o} caiu={caiu} /></li>)}
+      {ofertas.map((o) => <li><CardOferta oferta={o} caiu={quedas?.has(o.slug) ?? false} /></li>)}
     </ul>
   </section>
 )}

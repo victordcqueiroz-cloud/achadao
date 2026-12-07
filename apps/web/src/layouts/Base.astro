@@ -65,13 +65,22 @@ const canonica = new URL(Astro.url.pathname, SITE.url).href;
           </svg>
           <span>{SITE.nome}</span>
         </a>
-        <nav aria-label="Principal">
-          <ul>
-            <li><a href="/">Início</a></li>
-            <li><a href="/cupons">Cupons</a></li>
-            <li><a href="/como-funciona">Como funciona</a></li>
-          </ul>
-        </nav>
+        {/* Abaixo de 40rem vira o botão "Menu" (details: abre sem JavaScript); de 40rem em diante a nav fica sempre à mostra. */}
+        <details class="menu">
+          <summary>
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+              <path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+            Menu
+          </summary>
+          <nav aria-label="Principal">
+            <ul>
+              <li><a href="/">Início</a></li>
+              <li><a href="/cupons">Cupons</a></li>
+              <li><a href="/como-funciona">Como funciona</a></li>
+            </ul>
+          </nav>
+        </details>
         <div class="busca" data-busca role="search" hidden>
           <label for="busca-campo" class="so-leitor">Buscar ofertas</label>
           <input id="busca-campo" type="search" placeholder="Buscar ofertas" data-exemplos={JSON.stringify(EXEMPLOS_BUSCA)} autocomplete="off" aria-controls="busca-resultados" />
@@ -124,9 +133,47 @@ const canonica = new URL(Astro.url.pathname, SITE.url).href;
     justify-content: space-between;
     gap: 0 var(--espaco-3);
   }
+  /* Celular: linha 1 = logo + botão Menu; linha 2 = busca. A lista de links abre sobre o conteúdo, sem empurrar a busca. */
   @media (max-width: 39.999rem) {
     .barra { flex-wrap: wrap; }
     .busca { flex: 1 1 100%; max-width: none; order: 3; }
+    .menu { position: relative; flex: none; }
+    .menu nav {
+      position: absolute;
+      right: 0;
+      top: 100%;
+      z-index: 6;
+      min-width: 12rem;
+      padding: 0.25rem 0.5rem;
+      background: var(--fundo);
+      border: 1px solid var(--texto-2);
+      border-radius: var(--raio-botao);
+    }
+    .menu nav ul { flex-direction: column; flex-wrap: nowrap; gap: 0; }
+    .menu nav a { display: flex; }
+  }
+  .menu { flex: none; }
+  .menu summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 var(--espaco-2);
+    border: 1px solid var(--linha);
+    border-radius: var(--raio-botao);
+    background: var(--superficie);
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+  }
+  .menu summary::-webkit-details-marker { display: none; }
+  /* Com ::details-content dá para mostrar o conteúdo mesmo fechado; sem ele (navegador antigo) o botão Menu fica em todas as larguras. */
+  @supports selector(::details-content) {
+    @media (min-width: 40rem) {
+      .menu summary { display: none; }
+      .menu::details-content { content-visibility: visible; }
+    }
   }
   .marca {
     font-family: var(--fonte-titulo);

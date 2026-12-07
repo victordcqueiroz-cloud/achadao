@@ -60,3 +60,23 @@ export function proximoPlaceholder(
   }
   return monta({ indice: estado.indice, letras, apagando: true }, MS_APAGAR);
 }
+
+/** Inclinação máxima do card, em graus (a +/-0,5 do retângulo, nas bordas). */
+export const MAX_INCLINACAO_X = 10;
+export const MAX_INCLINACAO_Y = 12;
+
+const prender = (v: number): number => Math.min(0.5, Math.max(-0.5, v));
+
+/**
+ * Graus de rotação do card para um ponteiro no retângulo `r`. A posição relativa fica presa em +/-0,5:
+ * um retângulo desatualizado (página rolada, card movido) nunca gira o card além do máximo.
+ */
+export function inclinacao(
+  clientX: number,
+  clientY: number,
+  r: { left: number; top: number; width: number; height: number },
+): { rx: number; ry: number } {
+  const x = prender((clientX - r.left) / r.width - 0.5);
+  const y = prender((clientY - r.top) / r.height - 0.5);
+  return { rx: -y * 2 * MAX_INCLINACAO_X, ry: x * 2 * MAX_INCLINACAO_Y };
+}

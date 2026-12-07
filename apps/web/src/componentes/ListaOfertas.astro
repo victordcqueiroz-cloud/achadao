@@ -8,8 +8,10 @@ interface Props {
   ofertas: OfertaPublica[];
   /** Mostra os controles de filtro e ordenação (que só aparecem com JavaScript). */
   filtros?: boolean;
+  /** Slugs das ofertas em queda: esses cards ganham "Caiu agora". */
+  quedas?: ReadonlySet<string>;
 }
-const { filtros = true } = Astro.props;
+const { filtros = true, quedas } = Astro.props;
 // Ordem padrão já no servidor: sem JavaScript, esgotadas também ficam no fim.
 const ofertas = filtrarOrdenar(Astro.props.ofertas, { freteGratis: false, oficial: false, esconderEsgotados: false, ordem: "real" });
 ---
@@ -26,7 +28,7 @@ const ofertas = filtrarOrdenar(Astro.props.ofertas, { freteGratis: false, oficia
       data-desconto-real={o.selo.descontoReal ?? ""}
       data-ultima-conferencia={o.ultimaConferencia}
     >
-      <CardOferta oferta={o} />
+      <CardOferta oferta={o} caiu={quedas?.has(o.slug) ?? false} />
     </li>
   ))}
 </ul>

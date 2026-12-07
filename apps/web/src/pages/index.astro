@@ -14,14 +14,19 @@ const destaque = ofertas
   .reduce<(typeof ofertas)[number] | undefined>((melhor, o) => (!melhor || (o.selo.descontoReal ?? 0) > (melhor.selo.descontoReal ?? 0) ? o : melhor), undefined);
 const VITRINE = 4;
 const porSlug = new Map(ofertas.map((o) => [o.slug, o]));
+// Ofertas em queda: é a lista que o selo "Caiu agora" usa (a faixa e as vitrines leem a mesma).
+const slugsQuedas = new Set(quedas.filter((q) => q.queda > 0).map((q) => q.slug));
+// Cada produto aparece uma vez entre destaque, "Despencou agora" e "Menor preço": quem já saiu antes não volta.
+const jaMostrados = new Set<string>(destaque ? [destaque.slug] : []);
 const despencou = quedas
   .filter((q) => q.queda > 0)
   .flatMap((q) => porSlug.get(q.slug) ?? [])
   // Defesa extra: nunca promover desconto maquiado nem histórico em formação.
-  .filter((o) => o.disponivel && (o.selo.selo === "menor_preco" || o.selo.selo === "normal"))
+  .filter((o) => o.disponivel && (o.selo.selo === "menor_preco" || o.selo.selo === "normal") && !jaMostrados.has(o.slug))
   .slice(0, VITRINE);
+despencou.forEach((o) => jaMostrados.add(o.slug));
 const menorPreco = ofertas
-  .filter((o) => o.disponivel && o.selo.selo === "menor_preco")
+  .filter((o) => o.disponivel && o.selo.selo === "menor_preco" && !jaMostrados.has(o.slug))
   .sort((a, b) => (b.selo.descontoReal ?? 0) - (a.selo.descontoReal ?? 0))
   .slice(0, VITRINE);
 ---
@@ -51,8 +56,8 @@ const menorPreco = ofertas
           </section>
         )}
 
-        <Vitrine id="h-despencou" titulo="Despencou agora" ofertas={despencou} caiu />
-        <Vitrine id="h-menor" titulo="Menor preço em 60 dias" ofertas={menorPreco} />
+        <Vitrine id="h-despencou" titulo="Despencou agora" ofertas={despencou} />
+        <Vitrine id="h-menor" titulo="Menor preço em 60 dias" ofertas={menorPreco} quedas={slugsQuedas} />
 
         {categorias.length > 0 && (
           <nav aria-labelledby="h-categorias">
@@ -67,7 +72,7 @@ const menorPreco = ofertas
 
         <section aria-labelledby="h-ofertas">
           <h2 id="h-ofertas">Todas as ofertas</h2>
-          <ListaOfertas ofertas={ofertas} />
+          <ListaOfertas ofertas={ofertas} quedas={slugsQuedas} />
         </section>
       </>
     )}

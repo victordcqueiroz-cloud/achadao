@@ -1,4 +1,4 @@
-import { deveContar, proximoPlaceholder, valorNaContagem, type EstadoDigitacao } from "../lib/animacao";
+import { deveContar, inclinacao, proximoPlaceholder, valorNaContagem, type EstadoDigitacao } from "../lib/animacao";
 import { formatarPreco } from "../lib/formato";
 
 const PADRAO = "Buscar ofertas";
@@ -45,29 +45,43 @@ export function iniciarPlaceholder(campo: HTMLInputElement, exemplos: readonly s
   passo();
 }
 
-const MAX_INCLINACAO_X = 10;
-const MAX_INCLINACAO_Y = 12;
-
-/** Inclina o card na direção do ponteiro (--rx/--ry via CSSOM); só com mouse e movimento permitido. */
+/**
+ * Inclina o card na direção do ponteiro (--rx/--ry via CSSOM); só com mouse e movimento permitido.
+ * O retângulo é lido uma vez na entrada (o card já inclinado devolveria um retângulo deformado) e acompanha a
+ * rolagem da página: a cada scroll ele é recalculado somando o quanto a página andou, sem medir o card inclinado.
+ */
 export function iniciarInclinacao(): void {
   if (!movimentoPermitido() || !matchMedia("(hover: hover) and (pointer: fine)").matches) return;
   document.querySelectorAll<HTMLElement>(".card").forEach((card) => {
-    // O rect é lido uma vez na entrada: o card já inclinado devolveria um retângulo deformado a cada movimento.
     let r: DOMRect | null = null;
+    let rolagemX = 0;
+    let rolagemY = 0;
+    const aoRolar = (): void => {
+      if (!r) return;
+      r = new DOMRect(r.left - (window.scrollX - rolagemX), r.top - (window.scrollY - rolagemY), r.width, r.height);
+      rolagemX = window.scrollX;
+      rolagemY = window.scrollY;
+    };
+    const medir = (): DOMRect => {
+      rolagemX = window.scrollX;
+      rolagemY = window.scrollY;
+      return card.getBoundingClientRect();
+    };
     card.addEventListener("pointerenter", () => {
-      r = card.getBoundingClientRect();
+      r = medir();
+      window.addEventListener("scroll", aoRolar, { passive: true });
     });
     card.addEventListener("pointermove", (e) => {
       if (e.pointerType !== "mouse") return;
-      r ??= card.getBoundingClientRect();
+      r ??= medir();
       if (r.width === 0 || r.height === 0) return;
-      const x = (e.clientX - r.left) / r.width - 0.5;
-      const y = (e.clientY - r.top) / r.height - 0.5;
-      card.style.setProperty("--ry", `${(x * 2 * MAX_INCLINACAO_Y).toFixed(2)}deg`);
-      card.style.setProperty("--rx", `${(-y * 2 * MAX_INCLINACAO_X).toFixed(2)}deg`);
+      const { rx, ry } = inclinacao(e.clientX, e.clientY, r);
+      card.style.setProperty("--ry", `${ry.toFixed(2)}deg`);
+      card.style.setProperty("--rx", `${rx.toFixed(2)}deg`);
     });
     card.addEventListener("pointerleave", () => {
       r = null;
+      window.removeEventListener("scroll", aoRolar);
       card.style.removeProperty("--rx");
       card.style.removeProperty("--ry");
     });
