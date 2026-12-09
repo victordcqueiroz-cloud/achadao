@@ -58,11 +58,11 @@ test.describe("destaque", () => {
 });
 
 /** Deixa o trilho com 10 cards (clona os que já existem), para os testes não dependerem do tamanho do snapshot do dia. */
-async function encher(page: Page, vitrine = "h-despencou"): Promise<void> {
-  await page.locator(`[data-vitrine="${vitrine}"] [data-trilho]`).evaluate((el) => {
+async function encher(page: Page, vitrine = "h-despencou", n = 10): Promise<void> {
+  await page.locator(`[data-vitrine="${vitrine}"] [data-trilho]`).evaluate((el, n) => {
     const itens = [...el.querySelectorAll<HTMLElement>(":scope > li")];
-    for (let i = 0; el.children.length < 10; i++) el.appendChild(itens[i % itens.length]!.cloneNode(true));
-  });
+    for (let i = 0; el.children.length < n; i++) el.appendChild(itens[i % itens.length]!.cloneNode(true));
+  }, n);
 }
 const rolagem = (trilho: Locator) => trilho.evaluate((el) => el.scrollLeft);
 
@@ -133,6 +133,25 @@ test.describe("trilhos", () => {
     expect(await trilho.evaluate((el) => el.scrollLeft + el.clientWidth >= el.scrollWidth - 1)).toBe(true);
   });
 
+  test("com movimento reduzido, de ponta a ponta num salto só, o foco continua numa seta", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/");
+    await encher(page, "h-despencou", 5); // só um pouco mais larga que a janela: um salto vai de uma ponta à outra
+    const secao = page.locator('[data-vitrine="h-despencou"]');
+    const trilho = secao.locator("[data-trilho]");
+    const proximo = secao.locator("[data-trilho-proximo]");
+    const anterior = secao.locator("[data-trilho-anterior]");
+    await proximo.focus();
+    await page.keyboard.press("Enter");
+    await expect(proximo).toBeDisabled();
+    await expect(anterior).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect.poll(() => rolagem(trilho)).toBe(0);
+    await expect(anterior).toBeDisabled();
+    await expect(proximo).toBeFocused();
+  });
+
   test("a 390px as setas não aparecem", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 });
     await page.goto("/");
@@ -183,14 +202,15 @@ test.describe("Achados gamer e não repetição", () => {
     await page.goto("/");
     const gamer = page.locator('[data-vitrine="h-gamer"]');
     const jogos = new Set(snapshot.ofertas.filter((o) => o.categoriaSlug === "games").map((o) => `/oferta/${o.slug}`));
-    const temGames = jogos.size > 0;
-    test.skip(!temGames, "o snapshot não tem ofertas de games");
-    await expect(gamer.getByRole("heading", { level: 2, name: "Achados gamer" })).toBeVisible();
+    // O bloco existe se e só se sobram 2 ou mais games para ele (a regra com 1 e 2+ está nos testes de vitrines).
     const links = await gamer.locator("li a[href^='/oferta/']").evaluateAll((as) => as.map((a) => a.getAttribute("href") ?? ""));
-    expect(links.length).toBeGreaterThan(0);
-    for (const l of links) expect(jogos.has(l), l).toBe(true);
-    await expect(gamer).toHaveCSS("background-color", "rgb(22, 18, 31)");
-    await expect(gamer.getByRole("link", { name: /Ver tudo/ })).toHaveAttribute("href", "/categoria/games");
+    expect(await gamer.count() === 1, "bloco presente").toBe(links.length >= 2);
+    if (links.length >= 2) {
+      await expect(gamer.getByRole("heading", { level: 2, name: "Achados gamer" })).toBeVisible();
+      for (const l of links) expect(jogos.has(l), l).toBe(true);
+      await expect(gamer).toHaveCSS("background-color", "rgb(22, 18, 31)");
+      await expect(gamer.getByRole("link", { name: /Ver tudo/ })).toHaveAttribute("href", "/categoria/games");
+    }
 
     const destaque = await page.locator(".destaque a.destaque-corpo").getAttribute("href");
     const todos = [destaque ?? ""];

@@ -19,11 +19,12 @@ function ligar(secao: HTMLElement): void {
     if (!transborda) return;
     const noInicio = trilho.scrollLeft <= 1;
     const noFim = trilho.scrollLeft + trilho.clientWidth >= trilho.scrollWidth - 1;
-    // Desabilitar o botão com foco o perderia: o foco passa para a outra seta antes.
-    if (noInicio && document.activeElement === anterior && !noFim) proximo.focus();
-    if (noFim && document.activeElement === proximo && !noInicio) anterior.focus();
+    const tinhaFoco = document.activeElement;
     anterior.disabled = noInicio;
     proximo.disabled = noFim;
+    // Desabilitar o botão com foco o perderia: com os dois estados já atualizados, o foco passa para a outra seta.
+    if (tinhaFoco === anterior && noInicio && !noFim) proximo.focus();
+    else if (tinhaFoco === proximo && noFim && !noInicio) anterior.focus();
   };
   const rolar = (sentido: 1 | -1): void => {
     // Movimento reduzido: pula direto, sem rolagem suave.
