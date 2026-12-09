@@ -1,7 +1,7 @@
 import { linkPermitido, type OfertaColetada } from "@achadao/core";
-import type { Coletor } from "../coletor";
+import type { Coletor, Reconferencia } from "../coletor";
 import type { Busca } from "./buscas";
-import { buscarOfertas, type NoOferta } from "./cliente";
+import { buscarOfertas, ErroShopee, type NoOferta } from "./cliente";
 
 export type OpcoesColetorShopee = {
   appId: string;
@@ -11,11 +11,18 @@ export type OpcoesColetorShopee = {
   fetch?: typeof fetch;
   agora?: () => number;
   esperar?: (ms: number) => Promise<void>;
+  /** Tempo total (ms) que as consultas podem gastar; o job inteiro tem 15 min, e ainda há instalação e gravação. */
+  orcamentoMs?: number;
   /** Onde registrar o andamento (padrão: console.log). Só recebe contagens e motivos, nunca links nem o segredo. */
   registrar?: (mensagem: string) => void;
 };
 
 type Conversao = { oferta: OfertaColetada } | { descarte: string };
+
+/** Orçamento padrão de tempo da coleta: bem abaixo dos 15 min do job `coletar`. */
+export const ORCAMENTO_PADRAO_MS = 8 * 60_000;
+/** Teto de conferências por itemId por execução (uma consulta por item). */
+export const MAXIMO_RECONFERENCIAS = 40;
 
 const centavos = (n: number) => Math.round(n * 100) / 100;
 
@@ -54,7 +61,7 @@ export function converterNo(no: NoOferta, categoria: string): Conversao {
       categoria,
       preco: centavos(preco),
       precoDe,
-      frete: 0, // a API não informa frete
+      frete: null, // a API não informa frete: desconhecido, nunca "grátis"
       imagem: texto(no.imageUrl) ?? null, // a validação da coleta zera hosts fora de DOMINIOS_IMAGEM
       link: no.offerLink as string,
       disponivel: true,
@@ -65,35 +72,63 @@ export function converterNo(no: NoOferta, categoria: string): Conversao {
 
 export class ColetorShopee implements Coletor {
   readonly loja = "shopee" as const;
+  /** Coleta por busca: o que não apareceu hoje pode só ter saído do top da busca. */
+  readonly ausenciaEsgota = false;
+  /** true quando alguma busca não rodou ou falhou: o que faltou na coleta não prova nada. */
+  incompleta = false;
   private readonly registrar: (mensagem: string) => void;
+  private readonly agora: () => number;
+  private readonly estado = { semOpcionais: false };
+  private inicio: number;
 
   constructor(private readonly opcoes: OpcoesColetorShopee) {
     this.registrar = opcoes.registrar ?? ((m) => console.log(m));
+    this.agora = opcoes.agora ?? Date.now;
+    this.inicio = this.agora();
+  }
+
+  private estourouOrcamento(): boolean {
+    return this.agora() - this.inicio >= (this.opcoes.orcamentoMs ?? ORCAMENTO_PADRAO_MS);
+  }
+
+  private repassados() {
+    const { fetch, agora, esperar } = this.opcoes;
+    return { estado: this.estado, ...(fetch ? { fetch } : {}), ...(agora ? { agora } : {}), ...(esperar ? { esperar } : {}) };
   }
 
   /**
-   * Uma consulta por busca, uma de cada vez. Se qualquer consulta falhar, a coleta inteira falha:
-   * devolver só parte faria o processamento marcar como indisponível o que ficou de fora.
+   * Uma consulta por busca, uma de cada vez. Uma busca que falha não derruba as outras: a coleta fica
+   * `incompleta` (o processamento então não tira nada do ar). Só lança se nenhuma busca deu certo.
+   * Credencial recusada (401/403/assinatura) e estouro do orçamento de tempo interrompem as buscas.
    */
   async coletar(): Promise<OfertaColetada[]> {
     const { appId, segredo, buscas } = this.opcoes;
     const ofertas: OfertaColetada[] = [];
     const vistos = new Set<string>();
+    this.inicio = this.agora();
+    this.incompleta = false;
+    let certas = 0;
+    let ultimoErro: Error | null = null;
     for (const [i, busca] of buscas.entries()) {
+      if (this.estourouOrcamento()) {
+        this.incompleta = true;
+        this.registrar(`shopee: orçamento de tempo esgotado, ${buscas.length - i} buscas não rodaram`);
+        break;
+      }
       let nos: NoOferta[];
       try {
-        nos = await buscarOfertas({
-          appId,
-          segredo,
-          palavra: busca.palavra,
-          limite: busca.limite,
-          ...(this.opcoes.fetch ? { fetch: this.opcoes.fetch } : {}),
-          ...(this.opcoes.agora ? { agora: this.opcoes.agora } : {}),
-          ...(this.opcoes.esperar ? { esperar: this.opcoes.esperar } : {}),
-        });
+        nos = await buscarOfertas({ appId, segredo, palavra: busca.palavra, limite: busca.limite, ...this.repassados() });
       } catch (e) {
-        throw new Error(`shopee: busca ${i + 1} de ${buscas.length} falhou: ${e instanceof Error ? e.message : String(e)}`);
+        this.incompleta = true;
+        ultimoErro = e instanceof Error ? e : new Error(String(e));
+        this.registrar(`shopee: busca ${i + 1} de ${buscas.length} falhou: ${ultimoErro.message}`);
+        if (e instanceof ErroShopee && e.fatal) {
+          this.registrar("shopee: credencial ou assinatura recusada, demais buscas interrompidas");
+          break;
+        }
+        continue;
       }
+      certas++;
       let repetidas = 0;
       let descartadas = 0;
       for (const no of nos) {
@@ -114,6 +149,40 @@ export class ColetorShopee implements Coletor {
         `shopee: busca ${i + 1} de ${buscas.length} (${busca.categoria}): ${nos.length} itens, ${descartadas} descartados, ${repetidas} repetidos`,
       );
     }
+    if (this.incompleta) this.registrar("shopee: coleta incompleta, nada será marcado como indisponível por ausência");
+    if (certas === 0) throw new Error(`shopee: nenhuma busca deu certo${ultimoErro ? `: ${ultimoErro.message}` : ""}`);
     return ofertas;
+  }
+
+  /**
+   * Confere por itemId (uma consulta por item, no máximo MAXIMO_RECONFERENCIAS, sem passar do orçamento)
+   * as ofertas que não vieram nas buscas. Lista vazia = a Shopee não oferece mais o item (ausente).
+   * Erro, id fora do formato ou coleta incompleta: nem encontrada nem ausente, nada é marcado.
+   */
+  async reconferir(idsNaLoja: string[]): Promise<Reconferencia> {
+    const resultado: Reconferencia = { encontradas: [], ausentes: [] };
+    if (this.incompleta) return resultado;
+    const { appId, segredo } = this.opcoes;
+    let consultas = 0;
+    for (const id of idsNaLoja) {
+      const [prefixo, shopId, itemId] = id.split(":");
+      if (prefixo !== "shopee" || !shopId || !itemId || !/^\d+$/.test(itemId)) continue;
+      if (consultas >= MAXIMO_RECONFERENCIAS || this.estourouOrcamento()) break;
+      consultas++;
+      try {
+        const nos = await buscarOfertas({ appId, segredo, itemId, limite: 1, ...this.repassados() });
+        // categoria vazia: o processamento mantém a já gravada
+        const achada = nos.map((no) => converterNo(no, "")).find((r) => "oferta" in r && r.oferta.idNaLoja === id);
+        if (achada && "oferta" in achada) resultado.encontradas.push(achada.oferta);
+        else if (nos.length === 0) resultado.ausentes.push(id);
+      } catch (e) {
+        this.registrar("shopee: não consegui reconferir um item (nada marcado)");
+        if (e instanceof ErroShopee && e.fatal) break;
+      }
+    }
+    this.registrar(
+      `shopee: reconferência: ${consultas} consultas, ${resultado.encontradas.length} ainda existem, ${resultado.ausentes.length} ausentes`,
+    );
+    return resultado;
   }
 }

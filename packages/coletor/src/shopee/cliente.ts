@@ -27,11 +27,16 @@ export type NoOferta = {
 export type ParamsBusca = {
   appId: string;
   segredo: string;
-  palavra: string;
+  /** Busca por palavra-chave (use `palavra` ou `itemId`). */
+  palavra?: string;
+  /** Conferência de um item específico. */
+  itemId?: string;
   limite: number;
   pagina?: number;
   /** Pede também priceDiscountRate/sales/ratingStar (opcionais; se a API recusar, tenta de novo sem eles). */
   incluirOpcionais?: boolean;
+  /** Compartilhado entre chamadas: depois da primeira rejeição dos campos opcionais, as próximas já vão sem eles. */
+  estado?: { semOpcionais: boolean };
   // Injetáveis, para testar sem rede e sem esperar de verdade.
   fetch?: typeof fetch;
   agora?: () => number;
@@ -42,11 +47,14 @@ export type ParamsBusca = {
 const CAMPOS_BASE = "itemId productName priceMin priceMax imageUrl productLink offerLink shopId shopName commissionRate";
 const CAMPOS_OPCIONAIS = "priceDiscountRate sales ratingStar";
 
-function consulta(incluirOpcionais: boolean): string {
+function consulta(incluirOpcionais: boolean, porItem: boolean): string {
   const campos = incluirOpcionais ? `${CAMPOS_BASE} ${CAMPOS_OPCIONAIS}` : CAMPOS_BASE;
+  const [declaracao, argumentos] = porItem
+    ? ["$itemId: Int64, $page: Int, $limit: Int", "itemId: $itemId, page: $page, limit: $limit"]
+    : ["$keyword: String, $page: Int, $limit: Int", "keyword: $keyword, page: $page, limit: $limit"];
   return (
-    "query Ofertas($keyword: String, $page: Int, $limit: Int) { " +
-    "productOfferV2(keyword: $keyword, page: $page, limit: $limit) { " +
+    `query Ofertas(${declaracao}) { ` +
+    `productOfferV2(${argumentos}) { ` +
     `nodes { ${campos} } pageInfo { page limit hasNextPage } } }`
   );
 }
@@ -54,16 +62,28 @@ function consulta(incluirOpcionais: boolean): string {
 const esperarDeVerdade = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 /** Erro sem causa encadeada e sem o segredo nem a assinatura em lugar nenhum (mensagem ou stack). */
-function erroSeguro(mensagem: string, segredos: string[]): Error {
+function erroSeguro(mensagem: string, segredos: string[], fatal: boolean): ErroShopee {
   let texto = mensagem;
   for (const s of segredos) if (s !== "") texto = texto.split(s).join("[oculto]");
-  const e = new Error(texto.slice(0, MENSAGEM_MAX * 3));
+  const e = new ErroShopee(texto.slice(0, MENSAGEM_MAX * 3), fatal);
   e.stack = `Error: ${e.message}`;
   return e;
 }
 
-class ErroDefinitivo extends Error {}
-class ErroGraphql extends Error {}
+/** `fatal`: credencial ou assinatura recusada; insistir nas outras buscas só gasta tentativas. */
+export class ErroShopee extends Error {
+  constructor(
+    mensagem: string,
+    readonly fatal = false,
+  ) {
+    super(mensagem);
+  }
+}
+class ErroDefinitivo extends ErroShopee {}
+class ErroGraphql extends ErroShopee {}
+
+const MENSAGEM_DE_AUTENTICACAO = /signature|assinatura|credential|unauthori[sz]ed|forbidden|invalid (app|key|token)|permission|access denied/i;
+const MENSAGEM_DE_CAMPO_INEXISTENTE = /cannot query field|unknown field|field .{0,60}(is not defined|does not exist|doesn't exist)|unknown argument/i;
 
 /** Uma tentativa HTTP. Lança `ErroDefinitivo` (não repetir) ou outro erro (repetível: 5xx e rede). */
 async function postar(p: ParamsBusca, corpo: string): Promise<unknown> {
@@ -79,7 +99,7 @@ async function postar(p: ParamsBusca, corpo: string): Promise<unknown> {
     signal: AbortSignal.timeout(p.timeoutMs ?? TIMEOUT_MS),
   });
   if (resposta.status >= 500) throw new Error(`Shopee respondeu HTTP ${resposta.status}`);
-  if (!resposta.ok) throw new ErroDefinitivo(`Shopee respondeu HTTP ${resposta.status}`); // corpo nunca é lido nem repetido
+  if (!resposta.ok) throw new ErroDefinitivo(`Shopee respondeu HTTP ${resposta.status}`, resposta.status === 401 || resposta.status === 403); // corpo nunca é lido nem repetido
   try {
     return (await resposta.json()) as unknown;
   } catch {
@@ -105,34 +125,39 @@ function extrairNos(json: unknown): NoOferta[] {
     const mensagens = raiz.errors
       .slice(0, 3)
       .map((e) => String((e as { message?: unknown } | null)?.message ?? "erro sem mensagem").slice(0, MENSAGEM_MAX));
-    throw new ErroGraphql(`erro GraphQL da Shopee: ${mensagens.join("; ")}`);
+    const junto = mensagens.join("; ");
+    throw new ErroGraphql(`erro GraphQL da Shopee: ${junto}`, MENSAGEM_DE_AUTENTICACAO.test(junto));
   }
   const nos = raiz.data?.productOfferV2?.nodes;
   if (!Array.isArray(nos)) throw new ErroDefinitivo("resposta da Shopee fora do formato esperado (sem productOfferV2.nodes)");
   return nos as NoOferta[];
 }
 
-/** Uma consulta `productOfferV2` por palavra-chave. Devolve os nós como vieram; a conversão fica no coletor. */
+/** Uma consulta `productOfferV2` (por palavra-chave ou por itemId). Devolve os nós como vieram; a conversão fica no coletor. */
 export async function buscarOfertas(p: ParamsBusca): Promise<NoOferta[]> {
+  const porItem = p.itemId !== undefined;
   const montar = (opcionais: boolean) =>
     JSON.stringify({
-      query: consulta(opcionais),
-      variables: { keyword: p.palavra, page: p.pagina ?? 1, limit: p.limite },
+      query: consulta(opcionais, porItem),
+      variables: porItem
+        ? { itemId: Number(p.itemId), page: p.pagina ?? 1, limit: p.limite }
+        : { keyword: p.palavra ?? "", page: p.pagina ?? 1, limit: p.limite },
     });
-  const segredos = [p.segredo];
+  const estado = p.estado ?? { semOpcionais: false };
   try {
-    const opcionais = p.incluirOpcionais ?? true;
+    const opcionais = (p.incluirOpcionais ?? true) && !estado.semOpcionais;
     try {
       return extrairNos(await comNovasTentativas(p, montar(opcionais)));
     } catch (e) {
-      // Os campos opcionais são palpite sobre o schema: se a API recusar a consulta, tenta só com os documentados.
-      if (!(e instanceof ErroGraphql) || !opcionais) throw e;
+      // Os campos opcionais são palpite sobre o schema: só uma recusa de campo inexistente justifica tentar sem eles.
+      if (!(e instanceof ErroGraphql) || !opcionais || !MENSAGEM_DE_CAMPO_INEXISTENTE.test(e.message)) throw e;
+      estado.semOpcionais = true;
       return extrairNos(await comNovasTentativas(p, montar(false)));
     }
   } catch (e) {
     const texto = e instanceof Error ? e.message : String(e);
     // a assinatura também é sensível: se a API a ecoar, some junto com o segredo
     const assinaturas = [...texto.matchAll(/\b[0-9a-f]{64}\b/g)].map((m) => m[0]);
-    throw erroSeguro(texto, [...segredos, ...assinaturas]);
+    throw erroSeguro(texto, [p.segredo, ...assinaturas], e instanceof ErroShopee && e.fatal);
   }
 }

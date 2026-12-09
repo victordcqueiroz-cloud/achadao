@@ -45,7 +45,7 @@ describe("ColetorShopee", () => {
       preco: 199.9,
       // 199,90 / (1 - 0,20) = 249,875 -> 249,88
       precoDe: 249.88,
-      frete: 0,
+      frete: null, // a API não informa: desconhecido, nunca "grátis"
       imagem: "https://down-br.img.susercontent.com/file/img-42",
       link: "https://s.shopee.com.br/aff42",
       disponivel: true,
@@ -146,7 +146,7 @@ describe("ColetorShopee", () => {
     ]);
   });
 
-  it("falha de uma busca derruba a coleta (não marca ofertas como indisponíveis por engano)", async () => {
+  it("todas as buscas falhando derruba a coleta com a mensagem da API", async () => {
     const fetchFalso = vi.fn<typeof fetch>(async () => respostaJson({ errors: [{ message: "limite excedido" }] }));
     const { coletor } = criar(fetchFalso);
     await expect(coletor.coletar()).rejects.toThrow(/limite excedido/);

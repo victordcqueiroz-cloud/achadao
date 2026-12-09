@@ -13,6 +13,7 @@ describe("executarColeta", () => {
     const antes = await repo.listarPorLoja("exemplo");
     const falho: Coletor = {
       loja: "exemplo",
+      ausenciaEsgota: true,
       coletar: async () => {
         throw new Error("falhou");
       },
@@ -31,7 +32,7 @@ describe("executarColeta", () => {
     await executarColeta([new ColetorExemplo(1, { agora: () => t0 })], repo, t0);
     const disponiveisAntes = (await repo.listarPorLoja("exemplo")).filter((o) => o.disponivel).length;
     expect(disponiveisAntes).toBeGreaterThanOrEqual(38);
-    const falho: Coletor = { loja: "exemplo", coletar: async () => { throw new Error("x"); } };
+    const falho: Coletor = { loja: "exemplo", ausenciaEsgota: true, coletar: async () => { throw new Error("x"); } };
     await executarColeta([falho], repo, t0);
     const lista = await repo.listarPorLoja("exemplo");
     expect(lista.filter((o) => o.disponivel).length).toBe(disponiveisAntes);

@@ -20,6 +20,7 @@ const oferta = (id: string, preco: number, extra: Partial<OfertaColetada> = {}):
 });
 const coletorCom = (ofertas: OfertaColetada[]): Coletor => ({
   loja: "exemplo",
+  ausenciaEsgota: true,
   coletar: async () => ofertas,
 });
 const dia = (n: number) => new Date(Date.UTC(2026, 0, n, 12));
@@ -92,6 +93,7 @@ describe("processarColeta", () => {
     await processarColeta(coletorCom([oferta("a", 100)]), repo, dia(1));
     const falho: Coletor = {
       loja: "exemplo",
+      ausenciaEsgota: true,
       coletar: async () => {
         throw new Error("fora do ar");
       },
@@ -117,5 +119,59 @@ describe("processarColeta", () => {
     const lista = await repo.listarPorLoja("exemplo");
     expect(lista.find((o) => o.idNaLoja === "extra-1")).toBeUndefined();
     expect(lista.find((o) => o.idNaLoja === "extra-0")!.disponivel).toBe(true);
+  });
+});
+
+describe("processarColeta: coletor em que a ausência não esgota (busca por palavra-chave)", () => {
+  const shopee = (id: string, preco = 100, extra: Partial<OfertaColetada> = {}) =>
+    oferta(id, preco, { loja: "shopee", link: `https://s.shopee.com.br/${id}`, ...extra });
+  const coletor = (
+    ofertas: OfertaColetada[],
+    reconferir?: Coletor["reconferir"],
+  ): Coletor => ({ loja: "shopee", ausenciaEsgota: false, coletar: async () => ofertas, ...(reconferir ? { reconferir } : {}) });
+
+  it("oferta que não apareceu na busca NÃO é marcada indisponível", async () => {
+    const repo = new RepositorioMemoria();
+    await processarColeta(coletor([shopee("a"), shopee("b")]), repo, dia(1));
+    const rel = await processarColeta(coletor([shopee("a")]), repo, dia(2));
+    expect(rel.indisponiveis).toBe(0);
+    const b = (await repo.listarPorLoja("shopee")).find((o) => o.idNaLoja === "b")!;
+    expect(b.disponivel).toBe(true);
+    expect(b.ultimaConferencia).toEqual(dia(1)); // não finge conferência
+  });
+
+  it("reconferir: ausente confirmada vira indisponível; encontrada é atualizada; as demais ficam como estão", async () => {
+    const repo = new RepositorioMemoria();
+    await processarColeta(coletor([shopee("a"), shopee("b"), shopee("c")]), repo, dia(1));
+    let recebidos: string[] = [];
+    const rel = await processarColeta(
+      coletor([], async (ids) => {
+        recebidos = ids;
+        return { encontradas: [shopee("b", 80)], ausentes: ["a"] };
+      }),
+      repo,
+      dia(2),
+    );
+    expect(recebidos.sort()).toEqual(["a", "b", "c"]);
+    const por = new Map((await repo.listarPorLoja("shopee")).map((o) => [o.idNaLoja, o]));
+    expect(por.get("a")!.disponivel).toBe(false);
+    expect(por.get("b")).toMatchObject({ disponivel: true, preco: 80 });
+    expect(por.get("c")!.disponivel).toBe(true);
+    expect(rel).toMatchObject({ indisponiveis: 1, salvas: 1, erro: null });
+  });
+
+  it("reconferir que falha não derruba a coleta nem marca nada", async () => {
+    const repo = new RepositorioMemoria();
+    await processarColeta(coletor([shopee("a")]), repo, dia(1));
+    const rel = await processarColeta(coletor([], async () => { throw new Error("rede"); }), repo, dia(2));
+    expect(rel.indisponiveis).toBe(0);
+    expect((await repo.listarPorLoja("shopee"))[0]!.disponivel).toBe(true);
+  });
+
+  it("mantém a categoria já gravada (a oferta não troca de categoria entre coletas)", async () => {
+    const repo = new RepositorioMemoria();
+    await processarColeta(coletor([shopee("a", 100, { categoria: "Games" })]), repo, dia(1));
+    await processarColeta(coletor([shopee("a", 100, { categoria: "Informática" })]), repo, dia(2));
+    expect((await repo.listarPorLoja("shopee"))[0]!.categoria).toBe("Games");
   });
 });

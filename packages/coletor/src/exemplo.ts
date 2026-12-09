@@ -107,6 +107,7 @@ function fatorDoPreco(i: number, diasAteFim: number, ruido: number): number {
 
 export class ColetorExemplo implements Coletor {
   readonly loja = "exemplo" as const;
+  readonly ausenciaEsgota = true; // catálogo fixo e completo a cada coleta
   private readonly agora: () => Date;
   private readonly fim: Date | undefined;
 
