@@ -64,6 +64,47 @@ No celular, o site parece "seco". Início, filtros, cupons e "como funciona" sã
     - Como funciona ganha os exemplos de selo e um passo a passo visual em três etapas: guardamos o preço, comparamos com o típico e mostramos o selo.
     - A página da oferta ganha preço grande, botão da loja em destaque e, no celular, uma barra fixa com o preço e o botão da loja.
 
+12. **Pedidos do Victor de 09/12, às 11:11** (já estão no protótipo):
+    - **Tela larga sem vão.** O site inteiro vai até 120rem de largura, em vez dos 72rem de hoje. A grade e os trilhos ganham colunas conforme a largura (trilho no PC: `max(14rem, (100% - 5 gaps) / 6)`). Acima de 120rem, o site fica centralizado com bordas laterais finas.
+    - **Topo da página inicial.** Hoje o `h1` "Ofertas com histórico de preço de verdade" fica solto acima do destaque. Ele vira um bloco de abertura:
+      - `h1` "Achados de hoje";
+      - a frase "Cada preço comparado com o histórico de 60 dias da própria loja.";
+      - pílulas de prova: "N ofertas conferidas", "Atualizado às HH:MM" (vem do horário do snapshot, nunca inventado) e o link "Como sabemos?" para `/como-funciona`.
+      - No celular, as pílulas ficam numa linha que desliza para o lado. No PC, ficam à direita do título.
+    - **Segurar o card para salvar.**
+      - Pressionar e segurar um card por 140 ms começa a encher o card com uma "água" amarela, com onda no topo, de baixo para cima, em 750 ms.
+      - Quando enche: vibração curta (`navigator.vibrate?.(18)`, onde existir), o card fica amarelo cheio com um ✓ e "Salvo na sua lista", confete, e o aviso "Salvo em Salvos" com "Desfazer".
+      - Soltar antes de encher faz a água escoar em cerca de 220 ms, sem salvar. Mexer o dedo mais de 10 px ou rolar (`pointercancel`) cancela. O clique que vem ao soltar não abre a ficha.
+      - Se a oferta já estiver salva, o card enche e mostra "Já está nos Salvos", sem desfazer nada.
+      - O card bloqueia o menu de toque longo do sistema (`-webkit-touch-callout: none` e `contextmenu` cancelado só dentro do card).
+      - Na primeira visita aparece uma dica, uma vez só: "Dica: segure um card para salvar na sua lista".
+      - O coração continua sendo o jeito acessível (teclado e leitor de tela). Segurar é um atalho e não substitui o botão.
+      - Com movimento reduzido, a água sobe sem onda.
+      - **Por que "salvar" e não "carrinho":** o Achadão não vende nada. A compra acontece na loja, pelo link de afiliado, e não existe carrinho nosso nem jeito de pôr no carrinho da Shopee ou do Mercado Livre. Chamar de carrinho seria prometer o que o site não faz.
+    - **Inclinação do card (o coração "sumia").** Hoje o canto debaixo do ponteiro afunda (`inclinacao` gira para longe), então o coração, que fica num canto, encolhe e parece sumir. Duas mudanças:
+      - o canto debaixo do ponteiro passa a **subir** na direção da pessoa (inverter o sinal de `rx` e `ry`);
+      - com o ponteiro sobre um botão do card (o coração ou "Ver oferta"), o card **endireita** (`--rx` e `--ry` voltam a 0 com transição).
+    - **Extras de experiência** (escolhidos por mim):
+      - "Você economiza R$ X em relação ao preço típico" na ficha e no destaque. Só aparece quando o selo é desconto real (`desconto_real` ou `menor_preco`).
+      - Botão "Compartilhar" na ficha: `navigator.share` com título e link, ou um link do WhatsApp (`https://wa.me/?text=`) quando o aparelho não tiver compartilhamento.
+
+13. **Pedidos do Victor de 09/12, às 11:15** (já estão no protótipo):
+    - **Gráfico de preço com referência.** Hoje são "linhas aleatórias que sobem e descem", sem eixos. O `GraficoHistorico` passa a ter:
+      - título "Preço por dia (R$) nos últimos 60 dias";
+      - **eixo y em reais**, com 3 linhas de grade rotuladas (menor, meio e maior valor do período, arredondados para reais inteiros);
+      - **eixo x com datas**: 4 rótulos ("11 out", "31 out", "20 nov", "hoje"), formados a partir das datas reais do histórico;
+      - **um ponto por dia**, o último preço conferido em cada dia. Hoje o eixo é por horário, e várias conferências no mesmo dia viram um serrote;
+      - a linha tracejada do preço típico, com a legenda **embaixo do gráfico** ("- - - típico R$ X"), para não cruzar a linha de preço;
+      - o **menor preço do período** marcado com um círculo verde vazado, mais a legenda "○ menor: R$ X em DD mês";
+      - com JavaScript, **tocar ou passar o mouse** mostra uma linha vertical e um balão "9 nov · R$ 84,03" no dia mais próximo. O balão é mexido só com `setAttribute` do SVG, sem `style`, e "Toque ou passe o mouse no gráfico para ver cada dia" fica escrito embaixo;
+      - o `aria-label` do SVG resume tudo: típico, menor (valor e data) e hoje.
+    - **Rodapé padrão, sem esquisitice.** Hoje é um parágrafo solto com três links sublinhados. Passa a ter:
+      - (1) a marca (logo e nome) com uma frase sobre o site;
+      - (2) duas colunas de links, "Navegue" (Início, Categorias, Cupons e Salvos) e "Sobre" (Como funciona, Privacidade e Termos), sem sublinhado e sublinhando no hover;
+      - (3) um quadro "Transparência", com ícone de escudo: "o Achadão ganha uma pequena comissão quando você compra pelos links das lojas. O preço para você é o mesmo, e a comissão nunca muda qual oferta aparece primeiro.";
+      - (4) uma linha de base com "© 2026 Achadão" e "Preço e estoque podem mudar a qualquer momento. Confira sempre na loja.".
+      - No PC, (1), (2) e (3) ficam lado a lado em 3 colunas. No celular, tudo empilhado, com espaço embaixo para a barra de navegação.
+
 ## Não-metas
 
 - Alertas de preço, canal do Telegram e cupons de exemplo **não entram**. O site não mostra recurso que não existe, e isso é regra de honestidade.
