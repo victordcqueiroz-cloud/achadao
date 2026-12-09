@@ -24,6 +24,7 @@ const { lojas, total } = Astro.props;
       <span><span class="so-leitor">Ordenar por: </span><span data-ordem-nome>Desconto real</span></span>
     </button>
     <span class="aplicados" data-aplicados></span>
+    <button type="button" class="bf limpar-barra" data-limpar hidden>Limpar</button>
   </div>
   <p class="contagem" data-contagem>{total} {total === 1 ? "oferta" : "ofertas"}</p>
 </div>
@@ -120,7 +121,10 @@ const { lojas, total } = Astro.props;
     cursor: pointer;
     transition: transform var(--dur-rapida) var(--mola);
   }
+  .bf[hidden] { display: none; }
   .bf:active { transform: scale(0.95); }
+  /* "Limpar" na barra só no PC (no celular a gaveta tem o seu). */
+  @media (max-width: 63.999rem) { .limpar-barra { display: none; } }
   .bf-filtros { background: var(--texto); color: var(--fundo); }
   .n { background: var(--destaque); color: var(--texto-sobre-destaque); border-radius: var(--raio-pilula); font-size: 0.75rem; font-weight: 700; padding: 0 0.4rem; line-height: 1.25rem; }
   .n[hidden] { display: none; }

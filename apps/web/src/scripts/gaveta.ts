@@ -24,6 +24,8 @@ export function ligarGaveta(dialogo: HTMLDialogElement, opcoes: OpcoesGaveta = {
   let origem: HTMLElement | null = null;
   let fechando = false;
   let travada = false;
+  let temporizador: number | undefined; // espera da animação de saída
+  let escuta: AbortController | null = null; // transitionend da saída
 
   const reduzido = (): boolean => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const travar = (): void => {
@@ -40,6 +42,9 @@ export function ligarGaveta(dialogo: HTMLDialogElement, opcoes: OpcoesGaveta = {
   };
 
   const terminar = (): void => {
+    window.clearTimeout(temporizador);
+    escuta?.abort();
+    escuta = null;
     fechando = false;
     dialogo.removeAttribute("data-fechando");
     if (dialogo.open) dialogo.close(); // o resto da limpeza roda no evento "close"
@@ -57,8 +62,9 @@ export function ligarGaveta(dialogo: HTMLDialogElement, opcoes: OpcoesGaveta = {
       feito = true;
       terminar();
     };
-    dialogo.addEventListener("transitionend", (e) => { if (e.target === dialogo) fim(); }, { once: true });
-    window.setTimeout(fim, FALHA_MS);
+    escuta = new AbortController();
+    dialogo.addEventListener("transitionend", (e) => { if (e.target === dialogo) fim(); }, { signal: escuta.signal });
+    temporizador = window.setTimeout(fim, FALHA_MS);
   };
 
   const dispensar = (): void => {
@@ -76,6 +82,7 @@ export function ligarGaveta(dialogo: HTMLDialogElement, opcoes: OpcoesGaveta = {
     if (alvo === dialogo || alvo?.closest("[data-fechar]")) dispensar(); // o próprio dialog = o fundo
   });
   dialogo.addEventListener("close", () => {
+    if (dialogo.open) return; // o "close" de uma saída antiga chega depois de um novo abrir()
     destravar();
     fechando = false;
     dialogo.removeAttribute("data-fechando");

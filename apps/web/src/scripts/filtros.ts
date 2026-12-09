@@ -141,7 +141,7 @@ function iniciar(): void {
       nFiltros.hidden = ativos === 0;
       nFiltrosValor.textContent = String(ativos);
     }
-    for (const b of document.querySelectorAll<HTMLElement>("[data-gaveta-filtros] [data-limpar], form[data-filtros] [data-limpar]")) b.hidden = ativos === 0;
+    for (const b of document.querySelectorAll<HTMLElement>("[data-barra] [data-limpar], [data-gaveta-filtros] [data-limpar], form[data-filtros] [data-limpar]")) b.hidden = ativos === 0;
     const atual = radios.find((r) => r.checked)?.value;
     if (nomeOrdem) nomeOrdem.textContent = NOMES_ORDEM[atual === "menor" || atual === "recente" ? atual : "real"];
   };
@@ -203,10 +203,17 @@ function iniciar(): void {
   // O mesmo formulário vive na gaveta (celular) ou na lateral (de 64rem em diante).
   const pc = window.matchMedia("(min-width: 64rem)");
   const posicionar = (): void => {
+    const foco = form.contains(document.activeElement) ? (document.activeElement as HTMLElement) : null;
+    const abertaAntes = gavetaEl.open;
     if (pc.matches && lateral) {
       gaveta.fechar(true); // sem desfazer: o que estava marcado continua marcado
       lateral.append(form);
       form.dataset["lugar"] = "lateral";
+      if (abertaAntes) {
+        // Mover o form tira o foco do controle e o botão Filtros sumiu: o foco vai para o mesmo controle (ou o primeiro) na lateral.
+        const igual = foco?.matches("input") ? form.querySelector<HTMLElement>(`input[name="${foco.getAttribute("name")}"][value="${foco.getAttribute("value") ?? ""}"]`) ?? form.querySelector<HTMLElement>(`input[name="${foco.getAttribute("name")}"]`) : null;
+        (igual ?? form.querySelector<HTMLElement>("input"))?.focus({ preventScroll: true });
+      }
     } else {
       corpo.append(form);
       form.dataset["lugar"] = "gaveta";

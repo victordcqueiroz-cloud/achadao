@@ -176,6 +176,23 @@ test.describe("celular (390px)", () => {
     await expect(page.locator("body")).not.toHaveClass(/gaveta-aberta/);
   });
 
+  test("reabrir logo depois de fechar não derruba a gaveta nem solta a trava; dispensar devolve o foco", async ({ page }) => {
+    await page.goto("/categoria/eletronicos");
+    const gaveta = page.locator("dialog[data-gaveta-filtros]");
+    const botao = page.getByRole("button", { name: "Filtros", exact: true });
+    await botao.click();
+    await page.waitForTimeout(500);
+    await gaveta.getByRole("button", { name: "Ver 5 ofertas" }).click(); // começa a animação de saída
+    await botao.dispatchEvent("click"); // reabre na hora (a gaveta de saída ainda está aberta, em fechando)
+    await page.waitForTimeout(700);
+    await expect(gaveta).toBeVisible();
+    await expect(page.locator("body")).toHaveClass(/gaveta-aberta/);
+    await page.keyboard.press("Escape");
+    await expect(gaveta).not.toBeVisible();
+    await expect(botao).toBeFocused();
+    await expect(page.locator("body")).not.toHaveClass(/gaveta-aberta/);
+  });
+
   test("o rodapé da gaveta respeita a área segura e cabe na tela", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("button", { name: "Filtros", exact: true }).click();
@@ -203,6 +220,15 @@ test.describe("celular (390px)", () => {
     await page.setViewportSize({ width: 390, height: 800 });
     await expect(gaveta.locator("form[data-filtros]")).toHaveCount(1);
   });
+
+  test("ao cruzar para o PC com a gaveta aberta, o foco vai para o mesmo controle na lateral", async ({ page }) => {
+    await page.goto("/categoria/eletronicos");
+    await page.getByRole("button", { name: "Filtros", exact: true }).click();
+    await page.getByRole("checkbox", { name: "Menor em 60 dias" }).check();
+    await page.getByRole("checkbox", { name: "Menor em 60 dias" }).focus();
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(page.locator("[data-lateral]").getByRole("checkbox", { name: "Menor em 60 dias" })).toBeFocused();
+  });
 });
 
 test.describe("PC (1280px)", () => {
@@ -222,6 +248,20 @@ test.describe("PC (1280px)", () => {
     await expect(page.locator("[data-aplicados] .aplic")).toHaveCount(1);
     await form.getByRole("button", { name: "Limpar filtros" }).click();
     await expect(visiveis(page)).toHaveCount(total);
+  });
+
+  test('com um filtro ativo, "Limpar" aparece na barra e desmarca tudo, menos a ordem', async ({ page }) => {
+    await page.goto("/categoria/eletronicos");
+    const limpar = page.locator("[data-barra]").getByRole("button", { name: "Limpar", exact: true });
+    await expect(limpar).toBeHidden();
+    const total = await visiveis(page).count();
+    await page.locator("[data-lateral]").getByRole("radio", { name: "Menor preço final" }).check();
+    await page.locator("[data-lateral]").getByRole("checkbox", { name: "Menor em 60 dias" }).check();
+    await expect(limpar).toBeVisible();
+    await limpar.click();
+    await expect(visiveis(page)).toHaveCount(total);
+    await expect(limpar).toBeHidden();
+    await expect(page.locator("[data-lateral]").getByRole("radio", { name: "Menor preço final" })).toBeChecked();
   });
 
   test("o botão Filtros não aparece", async ({ page }) => {

@@ -54,7 +54,7 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 
-html { -webkit-text-size-adjust: 100%; scroll-padding-top: 5rem; }
+html { scrollbar-gutter: stable; /* a rolagem do body travada (gavetas) não faz o layout pular */ -webkit-text-size-adjust: 100%; scroll-padding-top: 5rem; }
 
 body {
   margin: 0;
