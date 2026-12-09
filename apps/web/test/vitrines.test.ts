@@ -54,6 +54,21 @@ const completo: Snapshot = {
   quedas: [queda("d", 30), queda("q1", 20), queda("q2", 15), queda("q3", 10), queda("q4", 8), queda("q5", 7), queda("mq", 6)],
 } as Snapshot;
 
+const jogo = (slug: string, selo: OfertaPublica["selo"]): OfertaPublica => ({ ...oferta(slug, selo), categoria: "Games", categoriaSlug: "games" });
+const comGames: Snapshot = {
+  ...completo,
+  categorias: [...completo.categorias, { slug: "games", nome: "Games", total: 4 }],
+  ofertas: [...completo.ofertas, jogo("g1", menor(12)), jogo("g2", normal), jogo("gm", { selo: "maquiado", descontoReal: 0, precoTipico: 100, motivo: "alta_previa" } as OfertaPublica["selo"]), { ...jogo("gx", menor(4)), disponivel: false }],
+  quedas: [...completo.quedas, queda("g1", 12)],
+} as Snapshot;
+
+/** Mais quedas do que cabem num trilho. */
+const muitas: Snapshot = {
+  ...completo,
+  ofertas: Array.from({ length: 13 }, (_, i) => oferta(`z${i}`, menor(40 - i))),
+  quedas: Array.from({ length: 13 }, (_, i) => queda(`z${i}`, 40 - i)),
+} as Snapshot;
+
 /** Só destaque e quedas: depois da deduplicação "Menor preço em 60 dias" fica sem ninguém. */
 const semMenor: Snapshot = {
   ...completo,
@@ -89,8 +104,8 @@ describe("home com snapshot fixo", () => {
     const a = slugs(secao(html, "h-despencou"));
     const b = slugs(secao(html, "h-menor"));
     expect(destaque).toEqual(["d"]);
-    expect(a).toEqual(["q1", "q2", "q3", "q4"]);
-    expect(b).toEqual(["q5", "m1"]);
+    expect(a).toEqual(["q1", "q2", "q3", "q4", "q5"]);
+    expect(b).toEqual(["m1"]);
     expect([...destaque, ...a, ...b]).toHaveLength(new Set([...destaque, ...a, ...b]).size);
   });
 
@@ -114,7 +129,7 @@ describe("home com snapshot fixo", () => {
   it("Caiu agora: nunca em Despencou; em Menor preço só nas quedas; em Todas as ofertas só nas quedas honestas", async () => {
     const html = await c.renderToString(Inicio);
     expect(secao(html, "h-despencou")).not.toContain("Caiu agora");
-    expect(cardsComCaiu(secao(html, "h-menor"))).toEqual(["q5"]);
+    expect(cardsComCaiu(secao(html, "h-menor"))).toEqual([]);
     expect(cardsComCaiu(secao(html, "h-ofertas")).sort()).toEqual(["d", "q1", "q2", "q3", "q4", "q5"]);
   });
 
@@ -139,5 +154,45 @@ describe("home quando Menor preço fica vazio depois da deduplicação", () => {
     expect(html).not.toContain('aria-labelledby="h-menor"');
     expect(slugs(secao(html, "h-despencou"))).toEqual(["q1", "q2", "q3", "q4"]);
     expect(slugs(secao(html, "h-destaque"))).toEqual(["d"]);
+  });
+});
+
+describe("home com bloco Achados gamer", () => {
+  beforeAll(() => {
+    guarda.atual = comGames;
+  });
+
+  it("mostra só games disponíveis e não maquiados, sem repetir quem já saiu em Despencou", async () => {
+    const html = await c.renderToString(Inicio);
+    const gamer = slugs(secao(html, "h-gamer"));
+    // g1 está em queda (Despencou o leva antes), então o bloco gamer fica com g2.
+    expect(slugs(secao(html, "h-despencou"))).toContain("g1");
+    expect(gamer).toEqual(["g2"]);
+    const todos = [...slugs(secao(html, "h-destaque")), ...slugs(secao(html, "h-despencou")), ...gamer, ...slugs(secao(html, "h-menor"))];
+    expect(todos).toHaveLength(new Set(todos).size);
+  });
+});
+
+describe("home com muitas quedas", () => {
+  beforeAll(() => {
+    guarda.atual = muitas;
+  });
+
+  it("o trilho Despencou agora leva no máximo 10 ofertas, com os botões das setas escondidos no HTML", async () => {
+    const html = await c.renderToString(Inicio);
+    const a = secao(html, "h-despencou");
+    expect(slugs(a)).toHaveLength(10);
+    expect(a).toMatch(/data-trilho-anterior[^>]*hidden/);
+    expect(a).toMatch(/data-trilho-proximo[^>]*hidden/);
+  });
+
+  it("a abertura traz o total de ofertas e a hora do snapshot em São Paulo", async () => {
+    const html = await c.renderToString(Inicio);
+    expect(html).toContain("<h1");
+    expect(html).toContain("Achados de hoje");
+    expect(html).toContain("13 ofertas conferidas");
+    expect(html).toContain("Atualizado às");
+    expect(html).toContain(">09:00<"); // 12:00 UTC
+    expect(html).not.toContain("Ofertas com histórico de preço de verdade");
   });
 });

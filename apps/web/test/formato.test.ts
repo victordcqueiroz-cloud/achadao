@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { descreverHistorico, formatarConferencia, formatarPreco } from "../src/lib/formato";
+import { descreverHistorico, formatarConferencia, formatarHoraSaoPaulo, formatarPreco } from "../src/lib/formato";
 
 const NB = " ";
 
@@ -36,5 +36,15 @@ describe("formatarConferencia", () => {
   it("usa o fuso America/Manaus", () => {
     expect(formatarConferencia("2026-12-05T18:00:00.000Z")).toBe("5 de dez., 14:00");
     expect(formatarConferencia("2026-01-01T02:05:00.000Z")).toBe("31 de dez., 22:05");
+  });
+});
+
+describe("formatarHoraSaoPaulo", () => {
+  it("converte o instante UTC para o horário de São Paulo (UTC-3)", () => {
+    expect(formatarHoraSaoPaulo("2026-12-09T03:36:35.846Z")).toBe("00:36");
+    expect(formatarHoraSaoPaulo("2026-12-09T15:05:00.000Z")).toBe("12:05");
+  });
+  it("data inválida: null (nunca inventa hora)", () => {
+    expect(formatarHoraSaoPaulo("ontem")).toBeNull();
   });
 });

@@ -101,6 +101,9 @@ test("a página inicial: vitrines presentes têm ofertas, sem produto repetido e
   const vitrines = page.locator("section[data-vitrine]");
   const total = await vitrines.count();
   const vistos = new Set<string>();
+  // O destaque também conta: nenhum produto dele reaparece nas vitrines.
+  const destaque = await page.locator("a.destaque-corpo").getAttribute("href");
+  if (destaque) vistos.add(destaque);
   for (let i = 0; i < total; i++) {
     const links = await vitrines.nth(i).locator("li a[href^='/oferta/']").evaluateAll((els) => els.map((e) => e.getAttribute("href") ?? ""));
     expect(links.length, `vitrine ${i} sem ofertas`).toBeGreaterThan(0);
@@ -112,8 +115,8 @@ test("a página inicial: vitrines presentes têm ofertas, sem produto repetido e
   // Com quedas na faixa, algo foi promovido: o destaque ou ao menos uma vitrine (se a única queda virou o
   // destaque, as duas vitrines ficam legitimamente vazias).
   if ((await page.locator("[data-faixa] li").count()) > 0) {
-    const destaque = await page.locator("section.destaque").count();
-    expect(destaque + total).toBeGreaterThan(0);
+    const temDestaque = await page.locator("section.destaque").count();
+    expect(temDestaque + total).toBeGreaterThan(0);
   }
 });
 

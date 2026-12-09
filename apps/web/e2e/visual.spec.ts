@@ -371,11 +371,12 @@ test("sem vazio gigante a 1920px", async ({ page }) => {
 test("destaque fica em uma faixa", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
-  const titulo = await page.locator(".destaque .titulo").boundingBox();
-  const etiqueta = await page.locator(".destaque .destaque-corpo > :not(.titulo):not(.meta)").first().boundingBox();
-  expect(Math.abs((titulo?.y ?? 0) - (etiqueta?.y ?? 999))).toBeLessThan(40);
-  expect(etiqueta?.x ?? 0).toBeGreaterThan((titulo?.x ?? 0) + (titulo?.width ?? 0));
-  await expect(page.locator(".destaque")).toHaveCSS("border-top-left-radius", "18px");
+  // Texto à esquerda e o ícone da categoria à direita, na mesma faixa.
+  const texto = await page.locator(".destaque .texto").boundingBox();
+  const ilu = await page.locator(".destaque .ilu").boundingBox();
+  expect(Math.abs((texto?.y ?? 0) + (texto?.height ?? 0) / 2 - ((ilu?.y ?? 999) + (ilu?.height ?? 0) / 2))).toBeLessThan(40);
+  expect(ilu?.x ?? 0).toBeGreaterThan((texto?.x ?? 0) + (texto?.width ?? 0));
+  await expect(page.locator(".destaque")).toHaveCSS("border-top-left-radius", "22px");
 });
 
 test("gráfico do histórico não cresce sem limite a 1920px", async ({ page }) => {
@@ -449,7 +450,10 @@ test.describe("ajustes depois do visual animado", () => {
     const href = (sel: string) => page.locator(sel).evaluateAll((as) => as.map((a) => a.getAttribute("href")));
     const a = await href('[data-vitrine="h-despencou"] .titulo a');
     const b = await href('[data-vitrine="h-menor"] .titulo a');
-    const d = await href(".destaque .titulo a");
+    const g = await href('[data-vitrine="h-gamer"] .titulo a');
+    expect(g.filter((x) => a.includes(x) || b.includes(x))).toEqual([]);
+    expect(g).not.toContain((await href("a.destaque-corpo"))[0]);
+    const d = await href("a.destaque-corpo");
     expect(a.filter((x) => b.includes(x))).toEqual([]);
     expect(a).not.toContain(d[0]);
     expect(b).not.toContain(d[0]);
