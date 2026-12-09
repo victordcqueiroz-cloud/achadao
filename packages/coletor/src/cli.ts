@@ -1,6 +1,6 @@
 import { RepositorioSupabase } from "@achadao/dados";
 import { executarColeta } from "./executar";
-import { ColetorExemplo } from "./exemplo";
+import { escolherColetores } from "./selecao";
 
 function exigir(nome: string): string {
   const v = process.env[nome];
@@ -12,7 +12,7 @@ function exigir(nome: string): string {
 }
 
 const repo = new RepositorioSupabase(exigir("SUPABASE_URL"), exigir("SUPABASE_SERVICE_ROLE_KEY"));
-const relatorios = await executarColeta([new ColetorExemplo(1)], repo, new Date());
+const relatorios = await executarColeta(escolherColetores(process.env), repo, new Date());
 
 for (const r of relatorios) {
   console.log(
