@@ -195,6 +195,9 @@ test("Cupons mostra a ilustração (svg aria-hidden), a frase honesta de que ain
   await expect(ilustracao).toHaveCount(1);
   await expect(ilustracao).toHaveAttribute("aria-hidden", "true");
   await expect(page.getByText("Ainda não há cupons")).toBeVisible();
+  await expect(page.getByText("O Achadão ainda não tem cupons. Quando tiver, cada cupom vai mostrar quando foi testado pela última vez.")).toBeVisible();
+  await expect(page.locator("main")).not.toContainText(/comunidade/i);
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", "Cupons do Achadão: ainda não há cupons. Veja as ofertas com histórico de preço.");
   await expect(page.getByRole("link", { name: "Ver ofertas" })).toHaveAttribute("href", "/");
   // honestidade: nenhum cupom de exemplo
   await expect(page.locator("main")).not.toContainText(/c[oó]digo|R\$/i);

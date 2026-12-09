@@ -11,6 +11,8 @@ import { ligarFavoritos } from "./favoritos";
 import { marcarVisto } from "./vistos";
 import "./compartilhar";
 
+const ESPERA_MS = 2500;
+
 type EstadoFicha = { ficha: string };
 const ehFicha = (estado: unknown): estado is EstadoFicha =>
   typeof estado === "object" && estado !== null && typeof (estado as { ficha?: unknown }).ficha === "string";
@@ -31,6 +33,18 @@ function iniciar(dialogo: HTMLDialogElement, corpo: HTMLElement): void {
   let pedido = 0; // só o último carregamento vale
   let voltando = false; // history.back() pedido e o popstate ainda não chegou
   let tituloDaPagina = document.title;
+  let ocupado: HTMLElement | null = null; // link com aria-busy enquanto a ficha baixa
+  let limite: number | undefined; // tempo máximo de espera
+  let corte: AbortController | null = null;
+
+  /** Tira o "carregando" do link (CSS em gaveta.css) e cancela o relógio e o download pendentes. */
+  const aquietar = (): void => {
+    ocupado?.removeAttribute("aria-busy");
+    ocupado = null;
+    window.clearTimeout(limite);
+    corte?.abort();
+    corte = null;
+  };
 
   const gaveta = ligarGaveta(dialogo, {
     aoDispensar: () => {
@@ -52,11 +66,20 @@ function iniciar(dialogo: HTMLDialogElement, corpo: HTMLElement): void {
   });
 
   async function carregar(caminho: string, slug: string, empurrar: boolean, origem?: HTMLElement): Promise<void> {
+    aquietar(); // um clique novo substitui o anterior
     const meu = ++pedido;
     let bloco: Element | null = null;
     let titulo = "";
+    const meuCorte = new AbortController();
+    corte = meuCorte;
+    if (origem) {
+      ocupado = origem;
+      origem.setAttribute("aria-busy", "true");
+    }
+    // Rede lenta: depois de ESPERA_MS desiste da ficha e abre a página da oferta do jeito normal.
+    limite = window.setTimeout(() => meuCorte.abort(), ESPERA_MS);
     try {
-      const resposta = await fetch(caminho, { headers: { Accept: "text/html" } });
+      const resposta = await fetch(caminho, { headers: { Accept: "text/html" }, signal: meuCorte.signal });
       if (resposta.ok) {
         const doc = new DOMParser().parseFromString(await resposta.text(), "text/html");
         bloco = doc.querySelector("[data-ficha]");
@@ -65,7 +88,8 @@ function iniciar(dialogo: HTMLDialogElement, corpo: HTMLElement): void {
     } catch {
       bloco = null;
     }
-    if (meu !== pedido) return; // outro card foi aberto (ou a ficha foi fechada) enquanto baixava
+    if (meu !== pedido) return; // outro card foi aberto (ou a ficha foi fechada) enquanto baixava (quem veio depois já limpou)
+    aquietar();
     if (!bloco) {
       // Falhou: a página da oferta abre do jeito normal. Reabrindo pelo Avançar, o endereço já é o da oferta:
       // substitui a entrada em vez de empilhar outra igual.
@@ -104,6 +128,7 @@ function iniciar(dialogo: HTMLDialogElement, corpo: HTMLElement): void {
       return;
     }
     pedido += 1; // cancela um carregamento em andamento
+    aquietar();
     gaveta.fechar(); // Voltar fecha a ficha (sem chamar back de novo)
   });
 

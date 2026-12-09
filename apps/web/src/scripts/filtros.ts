@@ -157,7 +157,7 @@ function iniciar(): void {
     }
     if (mudou) avisar();
   };
-  for (const b of document.querySelectorAll<HTMLElement>("[data-limpar]")) b.addEventListener("click", limpar);
+  for (const b of document.querySelectorAll<HTMLElement>("[data-barra] [data-limpar], [data-gaveta-filtros] [data-limpar], form[data-filtros] [data-limpar]")) b.addEventListener("click", limpar);
 
   // A ordem rápida passa para a próxima (real, menor, recente, real...).
   botaoOrdem?.addEventListener("click", () => {

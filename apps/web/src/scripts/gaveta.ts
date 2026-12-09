@@ -91,6 +91,14 @@ export function ligarGaveta(dialogo: HTMLDialogElement, opcoes: OpcoesGaveta = {
     const volta = origem;
     origem = null;
     if (volta?.isConnected) volta.focus({ preventScroll: true });
+    else {
+      // Quem abriu saiu da página (ex.: o card foi redesenhado em /salvos): o foco vai para o título, não se perde no <body>.
+      const alvo = document.querySelector<HTMLElement>("[data-salvos-titulo]") ?? document.querySelector<HTMLElement>("main h1, h1");
+      if (alvo) {
+        if (!alvo.hasAttribute("tabindex")) alvo.setAttribute("tabindex", "-1");
+        alvo.focus({ preventScroll: true });
+      }
+    }
   });
 
   // Arrastar a alça para baixo.

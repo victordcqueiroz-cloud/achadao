@@ -44,6 +44,8 @@
   --altura-barra: 4.375rem;
   /* Altura do que fica preso no topo ao rolar: celular, só a busca (a linha do logo sai de cena); PC, o cabeçalho de uma linha. */
   --topo-fixo: 3.3125rem;
+  /* Altura da barra de filtros presa abaixo do cabeçalho (Filtros.astro), com a folga de baixo. */
+  --altura-barra-filtros: 3.5rem;
 }
 @media (min-width: 64rem) {
   :root { --topo-fixo: 4.3125rem; }
@@ -51,6 +53,9 @@
 
 :root[data-tema="claro"] { color-scheme: light; }
 :root[data-tema="escuro"] { color-scheme: dark; }
+
+/* Com a barra de filtros visível, o foco/âncora também não pode ficar atrás dela. */
+html:has([data-barra]:not([hidden])) { scroll-padding-top: calc(var(--topo-fixo) + var(--altura-barra-filtros) + 0.5rem); }
 
 *, *::before, *::after { box-sizing: border-box; }
 

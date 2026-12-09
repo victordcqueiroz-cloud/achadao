@@ -86,6 +86,7 @@ function iniciar(): void {
   /** Mostra o painel só quando há o que mostrar (nada de caixa vazia com borda). */
   const exibir = (): void => {
     painel.hidden = painel.childElementCount === 0;
+    campo.setAttribute("aria-expanded", String(!painel.hidden));
     medir();
   };
 
@@ -168,6 +169,7 @@ function iniciar(): void {
   const fechar = (): void => {
     versao++;
     painel.hidden = true;
+    campo.setAttribute("aria-expanded", "false");
   };
 
   campo.addEventListener("focus", () => {

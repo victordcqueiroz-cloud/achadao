@@ -33,8 +33,8 @@
   inset: 0;
   background: linear-gradient(to bottom, #ffe14d, #ffd400 30%, #f5b800);
 }
-.agua .onda { position: absolute; left: 0; width: 200%; height: 18px; fill: #ffd400; }
-.agua .o1 { top: -16px; animation: corre 1.15s linear infinite; }
+.agua .onda { position: absolute; left: 0; width: 200%; max-width: none; height: 18px; fill: #ffd400; }
+.agua .o1 { top: -16px; fill: #ffe14d; animation: corre 1.15s linear infinite; }
 .agua .o2 { top: -20px; fill: #ffe680; opacity: 0.75; animation: corre 1.9s linear infinite reverse; }
 
 .agua .bolha {

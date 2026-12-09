@@ -32,6 +32,10 @@ test("segurar um card por 1 s salva, mostra \"Salvo na sua lista\" e não abre a
   await pressionar(page);
   await page.waitForTimeout(1000);
   await expect(primeiroCard(page).locator(".agua .ok")).toContainText("Salvo na sua lista");
+  // A onda é duas vezes mais larga que a água (a animação a desliza): img/svg { max-width: 100% } não pode encolhê-la.
+  const larguras = await primeiroCard(page).locator(".agua .onda").first().evaluate((el) => ({ onda: el.getBoundingClientRect().width, pai: (el.parentElement as HTMLElement).getBoundingClientRect().width }));
+  expect(larguras.onda).toBeGreaterThan(larguras.pai * 1.9);
+  expect(larguras.onda).toBeLessThan(larguras.pai * 2.1);
   await page.mouse.up();
   await expect(aviso(page)).toContainText("Salvo em Salvos");
   expect(await salvos(page)).toContain(slug);

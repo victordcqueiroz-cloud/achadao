@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 const form = (page: Page) => page.locator("form[data-busca]");
-const campo = (page: Page) => page.getByRole("searchbox", { name: "Buscar ofertas" });
+const campo = (page: Page) => page.getByRole("combobox", { name: "Buscar ofertas" });
 const painel = (page: Page) => page.locator("[data-sugestoes]");
 
 async function abrir(page: Page, url = "/"): Promise<void> {

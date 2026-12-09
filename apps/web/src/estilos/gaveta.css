@@ -90,6 +90,26 @@ dialog.gaveta[data-fechando]::backdrop { opacity: 0; }
   }
 }
 
+/* Ficha rápida baixando (ficha.ts põe aria-busy no link clicado): o card esmaece e ganha um giro pequeno. */
+.card:has(a[aria-busy="true"]), .destaque-corpo[aria-busy="true"] { opacity: 0.6; cursor: progress; }
+.destaque-corpo[aria-busy="true"] { position: relative; }
+.card a[aria-busy="true"]::before, .destaque-corpo[aria-busy="true"]::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: 50%;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: -0.75rem 0 0 -0.75rem;
+  border: 3px solid var(--texto);
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: ficha-gira 0.8s linear infinite;
+}
+@keyframes ficha-gira { to { transform: rotate(360deg); } }
+
 @media (prefers-reduced-motion: reduce) {
+  .card a[aria-busy="true"]::before, .destaque-corpo[aria-busy="true"]::before { animation: none; border-right-color: var(--texto); }
   dialog.gaveta, dialog.gaveta::backdrop { transition: none; }
 }

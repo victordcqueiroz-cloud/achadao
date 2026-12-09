@@ -173,7 +173,7 @@ test.describe("filtros, busca e favoritos", () => {
     page.on("request", (r) => pedidos.push(r.url()));
     await page.goto("/");
     expect(pedidos.some((u) => u.endsWith("/busca.json"))).toBe(false);
-    const campo = page.getByRole("searchbox", { name: "Buscar ofertas" });
+    const campo = page.getByRole("combobox", { name: "Buscar ofertas" });
     await campo.focus();
     await expect.poll(() => pedidos.some((u) => u.endsWith("/busca.json"))).toBe(true);
     await campo.fill("a");

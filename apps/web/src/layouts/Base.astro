@@ -91,7 +91,7 @@ const canonica = new URL(Astro.url.pathname, SITE.url).href;
         {/* Funciona sem JavaScript: enviar abre /busca?q=. Com JavaScript, o campo ganha sugestões. */}
         <form class="busca" action="/busca" method="get" role="search" data-busca>
           <label for="q" class="so-leitor">Buscar ofertas</label>
-          <input id="q" name="q" type="search" placeholder="Buscar ofertas" data-exemplos={JSON.stringify(EXEMPLOS_BUSCA)} autocomplete="off" enterkeyhint="search" aria-controls="busca-sugestoes" />
+          <input id="q" name="q" type="search" placeholder="Buscar ofertas" data-exemplos={JSON.stringify(EXEMPLOS_BUSCA)} autocomplete="off" enterkeyhint="search" role="combobox" aria-autocomplete="list" aria-controls="busca-sugestoes" aria-expanded="false" />
           <button type="submit" aria-label="Buscar"><Icone nome="buscar" tamanho={20} /></button>
           <p class="so-leitor" data-busca-status role="status"></p>
           <div id="busca-sugestoes" class="sugestoes" data-sugestoes role="region" aria-label="Sugestões de busca" hidden></div>
@@ -182,7 +182,7 @@ const canonica = new URL(Astro.url.pathname, SITE.url).href;
     background: var(--destaque);
     color: var(--texto-sobre-destaque);
     font-weight: 600;
-    z-index: 10;
+    z-index: 50;
   }
   .pular:focus { top: 0.5rem; }
   /*
