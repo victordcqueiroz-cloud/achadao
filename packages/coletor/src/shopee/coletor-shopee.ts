@@ -23,6 +23,8 @@ type Conversao = { oferta: OfertaColetada } | { descarte: string };
 export const ORCAMENTO_PADRAO_MS = 8 * 60_000;
 /** Teto de conferências por itemId por execução (uma consulta por item). */
 export const MAXIMO_RECONFERENCIAS = 40;
+/** Conferências todas vazias a partir deste número indicam consulta quebrada, não 5 ofertas que sumiram. */
+export const LIMITE_DISJUNTOR = 5;
 
 const centavos = (n: number) => Math.round(n * 100) / 100;
 
@@ -80,6 +82,8 @@ export class ColetorShopee implements Coletor {
   private readonly agora: () => number;
   private readonly estado = { semOpcionais: false };
   private inicio: number;
+  /** itemIds devolvidos nesta rodada: servem de controle positivo da reconferência. */
+  private vistosNaRodada: string[] = [];
 
   constructor(private readonly opcoes: OpcoesColetorShopee) {
     this.registrar = opcoes.registrar ?? ((m) => console.log(m));
@@ -107,6 +111,7 @@ export class ColetorShopee implements Coletor {
     const vistos = new Set<string>();
     this.inicio = this.agora();
     this.incompleta = false;
+    this.vistosNaRodada = [];
     let certas = 0;
     let ultimoErro: Error | null = null;
     for (const [i, busca] of buscas.entries()) {
@@ -143,6 +148,7 @@ export class ColetorShopee implements Coletor {
           continue;
         }
         vistos.add(r.oferta.idNaLoja);
+        this.vistosNaRodada.push(r.oferta.idNaLoja);
         ofertas.push(r.oferta);
       }
       this.registrar(
@@ -154,31 +160,67 @@ export class ColetorShopee implements Coletor {
     return ofertas;
   }
 
+  /** Uma consulta por itemId: lista de nós, ou null se a consulta falhou (e `parar` diz se vale insistir). */
+  private async consultarItem(itemId: string): Promise<{ nos: NoOferta[] } | { falhou: true; parar: boolean }> {
+    const { appId, segredo } = this.opcoes;
+    try {
+      return { nos: await buscarOfertas({ appId, segredo, itemId, limite: 1, ...this.repassados() }) };
+    } catch (e) {
+      this.registrar("shopee: não consegui reconferir um item (nada marcado)");
+      // credencial recusada ou erro GraphQL (schema/argumento): insistir só repete o erro
+      return { falhou: true, parar: e instanceof ErroShopee && (e.fatal || e.graphql) };
+    }
+  }
+
   /**
    * Confere por itemId (uma consulta por item, no máximo MAXIMO_RECONFERENCIAS, sem passar do orçamento)
-   * as ofertas que não vieram nas buscas. Lista vazia = a Shopee não oferece mais o item (ausente).
-   * Erro, id fora do formato ou coleta incompleta: nem encontrada nem ausente, nada é marcado.
+   * as ofertas que não vieram nas buscas. Lista vazia = a Shopee não oferece mais o item (ausente), mas só
+   * se a consulta por itemId se provar confiável:
+   * - controle positivo: antes de tudo, consulta um item que VEIO nesta rodada; se voltar vazio (ou falhar),
+   *   a consulta por itemId não funciona e nada é marcado;
+   * - disjuntor: 5 ou mais conferências, todas vazias, indicam consulta quebrada: nada é marcado;
+   * - erro GraphQL ou credencial recusada interrompe a reconferência.
+   * Erro, id fora do formato ou coleta incompleta: nem encontrada nem ausente.
    */
   async reconferir(idsNaLoja: string[]): Promise<Reconferencia> {
     const resultado: Reconferencia = { encontradas: [], ausentes: [] };
     if (this.incompleta) return resultado;
-    const { appId, segredo } = this.opcoes;
-    let consultas = 0;
+    const controle = this.vistosNaRodada[0]?.split(":")[2];
+    if (controle === undefined) {
+      this.registrar("shopee: reconferência pulada (nenhum item desta rodada para servir de controle)");
+      return resultado;
+    }
+    const resp = await this.consultarItem(controle);
+    if ("falhou" in resp || resp.nos.length === 0) {
+      this.registrar("shopee: reconferência abortada (a consulta por itemId falhou no controle), nada marcado");
+      return resultado;
+    }
+    let consultas = 1;
+    let vazios = 0;
+    const ausentes: string[] = [];
     for (const id of idsNaLoja) {
       const [prefixo, shopId, itemId] = id.split(":");
       if (prefixo !== "shopee" || !shopId || !itemId || !/^\d+$/.test(itemId)) continue;
-      if (consultas >= MAXIMO_RECONFERENCIAS || this.estourouOrcamento()) break;
+      if (consultas > MAXIMO_RECONFERENCIAS || this.estourouOrcamento()) break;
       consultas++;
-      try {
-        const nos = await buscarOfertas({ appId, segredo, itemId, limite: 1, ...this.repassados() });
-        // categoria vazia: o processamento mantém a já gravada
-        const achada = nos.map((no) => converterNo(no, "")).find((r) => "oferta" in r && r.oferta.idNaLoja === id);
-        if (achada && "oferta" in achada) resultado.encontradas.push(achada.oferta);
-        else if (nos.length === 0) resultado.ausentes.push(id);
-      } catch (e) {
-        this.registrar("shopee: não consegui reconferir um item (nada marcado)");
-        if (e instanceof ErroShopee && e.fatal) break;
+      const r = await this.consultarItem(itemId);
+      if ("falhou" in r) {
+        if (r.parar) break;
+        continue;
       }
+      // categoria vazia: o processamento mantém a já gravada
+      const achada = r.nos.map((no) => converterNo(no, "")).find((c) => "oferta" in c && c.oferta.idNaLoja === id);
+      if (achada && "oferta" in achada) resultado.encontradas.push(achada.oferta);
+      else if (r.nos.length === 0) {
+        vazios++;
+        ausentes.push(id);
+        if (resultado.encontradas.length === 0 && vazios >= LIMITE_DISJUNTOR) break;
+      }
+    }
+    if (resultado.encontradas.length === 0 && vazios >= LIMITE_DISJUNTOR) {
+      this.registrar(`shopee: reconferência suspeita (${vazios} itens seguidos vazios), nada marcado`);
+    } else {
+      resultado.ausentes.push(...ausentes);
     }
     this.registrar(
       `shopee: reconferência: ${consultas} consultas, ${resultado.encontradas.length} ainda existem, ${resultado.ausentes.length} ausentes`,

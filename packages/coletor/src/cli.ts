@@ -1,5 +1,6 @@
 import { RepositorioSupabase } from "@achadao/dados";
 import { executarColeta } from "./executar";
+import { avaliarSaida } from "./saida";
 import { escolherColetores } from "./selecao";
 
 function exigir(nome: string): string {
@@ -19,4 +20,6 @@ for (const r of relatorios) {
     `${r.loja}: salvas=${r.salvas} rejeitadas=${r.rejeitadas.length} indisponiveis=${r.indisponiveis} erro=${r.erro ?? "nenhum"}`,
   );
 }
-if (relatorios.length > 0 && relatorios.every((r) => r.erro !== null)) process.exit(1);
+const saida = avaliarSaida(relatorios);
+for (const linha of saida.linhas) console.error(linha);
+if (saida.codigo !== 0) process.exit(saida.codigo);

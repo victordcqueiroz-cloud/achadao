@@ -62,10 +62,10 @@ function consulta(incluirOpcionais: boolean, porItem: boolean): string {
 const esperarDeVerdade = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 /** Erro sem causa encadeada e sem o segredo nem a assinatura em lugar nenhum (mensagem ou stack). */
-function erroSeguro(mensagem: string, segredos: string[], fatal: boolean): ErroShopee {
+function erroSeguro(mensagem: string, segredos: string[], fatal: boolean, graphql: boolean): ErroShopee {
   let texto = mensagem;
   for (const s of segredos) if (s !== "") texto = texto.split(s).join("[oculto]");
-  const e = new ErroShopee(texto.slice(0, MENSAGEM_MAX * 3), fatal);
+  const e = new ErroShopee(texto.slice(0, MENSAGEM_MAX * 3), fatal, graphql);
   e.stack = `Error: ${e.message}`;
   return e;
 }
@@ -75,6 +75,8 @@ export class ErroShopee extends Error {
   constructor(
     mensagem: string,
     readonly fatal = false,
+    /** Erro GraphQL (errors[]) devolvido pela API: em geral, schema ou argumento que ela não aceita. */
+    readonly graphql = false,
   ) {
     super(mensagem);
   }
@@ -126,7 +128,7 @@ function extrairNos(json: unknown): NoOferta[] {
       .slice(0, 3)
       .map((e) => String((e as { message?: unknown } | null)?.message ?? "erro sem mensagem").slice(0, MENSAGEM_MAX));
     const junto = mensagens.join("; ");
-    throw new ErroGraphql(`erro GraphQL da Shopee: ${junto}`, MENSAGEM_DE_AUTENTICACAO.test(junto));
+    throw new ErroGraphql(`erro GraphQL da Shopee: ${junto}`, MENSAGEM_DE_AUTENTICACAO.test(junto), true);
   }
   const nos = raiz.data?.productOfferV2?.nodes;
   if (!Array.isArray(nos)) throw new ErroDefinitivo("resposta da Shopee fora do formato esperado (sem productOfferV2.nodes)");
@@ -158,6 +160,6 @@ export async function buscarOfertas(p: ParamsBusca): Promise<NoOferta[]> {
     const texto = e instanceof Error ? e.message : String(e);
     // a assinatura também é sensível: se a API a ecoar, some junto com o segredo
     const assinaturas = [...texto.matchAll(/\b[0-9a-f]{64}\b/g)].map((m) => m[0]);
-    throw erroSeguro(texto, [p.segredo, ...assinaturas], e instanceof ErroShopee && e.fatal);
+    throw erroSeguro(texto, [p.segredo, ...assinaturas], e instanceof ErroShopee && e.fatal, e instanceof ErroShopee && e.graphql);
   }
 }

@@ -77,37 +77,94 @@ describe("ColetorShopee: ausência não esgota (C2)", () => {
     expect(criar(async () => respostaJson(respostaOk([]))).coletor.ausenciaEsgota).toBe(false);
   });
 
-  it("reconferir consulta por itemId: lista vazia = ausente; nó = encontrada (categoria vem do banco)", async () => {
+  /** Coleta uma rodada em que o item 1 veio (controle positivo) e depois reconfere. */
+  const comControle = async (responder: (itemId: string) => Response | Promise<Response>, buscas = BUSCAS.slice(0, 1)) => {
     const fetchFalso = vi.fn<typeof fetch>(async (_u, init) => {
-      const { itemId } = palavraDe(init);
-      return respostaJson(respostaOk(String(itemId) === "11" ? [noCompleto("11", { priceMin: "50.00", priceDiscountRate: 0 })] : []));
+      const v = palavraDe(init);
+      if (v.keyword !== undefined) return respostaJson(respostaOk([noCompleto("1")]));
+      return responder(String(v.itemId));
     });
-    const { coletor } = criar(fetchFalso);
+    const { coletor, log } = criar(fetchFalso, { buscas });
+    await coletor.coletar();
+    fetchFalso.mockClear();
+    return { coletor, fetchFalso, log };
+  };
+  const vazio = () => respostaJson(respostaOk([]));
+
+  it("reconferir consulta por itemId: lista vazia = ausente; nó = encontrada", async () => {
+    const { coletor } = await comControle((id) =>
+      respostaJson(respostaOk(id === "1" || id === "11" ? [noCompleto(id, { priceMin: "50.00", priceDiscountRate: 0 })] : [])),
+    );
     const r = await coletor.reconferir(["shopee:555:11", "shopee:555:12"]);
     expect(r.encontradas.map((o) => [o.idNaLoja, o.preco])).toEqual([["shopee:555:11", 50]]);
     expect(r.ausentes).toEqual(["shopee:555:12"]);
   });
 
-  it("erro numa consulta de reconferência não conta como ausência", async () => {
-    const { coletor } = criar(async () => respostaJson({}, 500), { esperar: async () => {} });
-    const r = await coletor.reconferir(["shopee:555:11"]);
+  it("controle positivo: item desta rodada vem vazio, aborta e não marca nada", async () => {
+    const { coletor, fetchFalso } = await comControle(vazio);
+    const r = await coletor.reconferir(["shopee:555:11", "shopee:555:12"]);
     expect(r).toEqual({ encontradas: [], ausentes: [] });
+    expect(fetchFalso).toHaveBeenCalledTimes(1); // só o controle
+  });
+
+  it("sem item desta rodada para servir de controle, não reconfere", async () => {
+    const fetchFalso = vi.fn<typeof fetch>(async () => respostaJson(respostaOk([])));
+    const { coletor } = criar(fetchFalso);
+    await coletor.coletar();
+    fetchFalso.mockClear();
+    expect(await coletor.reconferir(["shopee:555:11"])).toEqual({ encontradas: [], ausentes: [] });
+    expect(fetchFalso).not.toHaveBeenCalled();
+  });
+
+  it("disjuntor: 5 conferências seguidas vazias não marcam nada", async () => {
+    const { coletor, fetchFalso } = await comControle((id) => (id === "1" ? respostaJson(respostaOk([noCompleto("1")])) : vazio()));
+    const ids = Array.from({ length: 30 }, (_, i) => `shopee:555:${100 + i}`);
+    const r = await coletor.reconferir(ids);
+    expect(r).toEqual({ encontradas: [], ausentes: [] });
+    expect(fetchFalso.mock.calls.length).toBe(1 + 5); // controle + 5, e para
+  });
+
+  it("4 ausentes e nenhuma encontrada ainda são aceitos (abaixo do disjuntor)", async () => {
+    const { coletor } = await comControle((id) => (id === "1" ? respostaJson(respostaOk([noCompleto("1")])) : vazio()));
+    const r = await coletor.reconferir(["shopee:555:21", "shopee:555:22", "shopee:555:23", "shopee:555:24"]);
+    expect(r.ausentes).toHaveLength(4);
+  });
+
+  it("com ao menos uma encontrada, o disjuntor não dispara", async () => {
+    const { coletor } = await comControle((id) => respostaJson(respostaOk(id === "1" || id === "100" ? [noCompleto(id)] : [])));
+    const ids = Array.from({ length: 8 }, (_, i) => `shopee:555:${100 + i}`);
+    const r = await coletor.reconferir(ids);
+    expect(r.encontradas).toHaveLength(1);
+    expect(r.ausentes).toHaveLength(7);
+  });
+
+  it("erro GraphQL de schema interrompe a reconferência na primeira vez", async () => {
+    const { coletor, fetchFalso } = await comControle((id) =>
+      id === "1" ? respostaJson(respostaOk([noCompleto("1")])) : respostaJson({ errors: [{ message: 'Unknown type "Int64"' }] }),
+    );
+    const r = await coletor.reconferir(["shopee:555:11", "shopee:555:12", "shopee:555:13"]);
+    expect(r).toEqual({ encontradas: [], ausentes: [] });
+    expect(fetchFalso).toHaveBeenCalledTimes(2); // controle + a que falhou
+  });
+
+  it("erro de rede em uma consulta não conta como ausência e a reconferência segue", async () => {
+    const { coletor } = await comControle((id) => (id === "1" ? respostaJson(respostaOk([noCompleto("1")])) : id === "11" ? respostaJson({}, 500) : vazio()));
+    const r = await coletor.reconferir(["shopee:555:11", "shopee:555:12"]);
+    expect(r.ausentes).toEqual(["shopee:555:12"]);
   });
 
   it("reconferência tem teto por execução", async () => {
-    const fetchFalso = vi.fn<typeof fetch>(async () => respostaJson(respostaOk([])));
-    const { coletor } = criar(fetchFalso);
-    const ids = Array.from({ length: 200 }, (_, i) => `shopee:555:${i}`);
-    const r = await coletor.reconferir(ids);
+    const { coletor, fetchFalso } = await comControle((id) => respostaJson(respostaOk(id === "1" || Number(id) % 2 === 0 ? [noCompleto(id)] : [])));
+    const ids = Array.from({ length: 200 }, (_, i) => `shopee:555:${i + 2}`);
+    await coletor.reconferir(ids);
     expect(fetchFalso.mock.calls.length).toBeLessThanOrEqual(50);
-    expect(r.ausentes.length).toBe(fetchFalso.mock.calls.length);
   });
 
   it("id fora do formato é ignorado", async () => {
-    const fetchFalso = vi.fn<typeof fetch>(async () => respostaJson(respostaOk([])));
-    const r = await criar(fetchFalso).coletor.reconferir(["lixo"]);
+    const { coletor, fetchFalso } = await comControle((id) => respostaJson(respostaOk([noCompleto(id)])));
+    const r = await coletor.reconferir(["lixo"]);
     expect(r).toEqual({ encontradas: [], ausentes: [] });
-    expect(fetchFalso).not.toHaveBeenCalled();
+    expect(fetchFalso).toHaveBeenCalledTimes(1); // só o controle
   });
 });
 
