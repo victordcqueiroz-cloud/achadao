@@ -30,7 +30,7 @@ const { oferta, demonstracao = snapshotDeExemplo } = Astro.props;
   demonstracao={demonstracao}
 >
   {!demonstracao && <DadosEstruturados slot="head" oferta={oferta} />}
-  <div class="contido pagina">
+  <div class="contido pagina" data-visto={oferta.slug}>
     <p class="voltar"><a href={`/`}>Voltar para as ofertas</a></p>
     <div class="topo">
       <div class:list={["foto", { vazia: !oferta.imagem }]}>
@@ -63,6 +63,12 @@ const { oferta, demonstracao = snapshotDeExemplo } = Astro.props;
     </section>
   </div>
 </Base>
+
+<script>
+  import { marcarVisto } from "../../scripts/vistos";
+  const slug = document.querySelector<HTMLElement>("[data-visto]")?.dataset["visto"];
+  if (slug) marcarVisto(slug);
+</script>
 
 <style>
   .pagina { display: grid; gap: var(--espaco-4); }

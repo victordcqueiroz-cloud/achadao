@@ -13,6 +13,8 @@ const item = (slug: string, titulo: string, categoria: string, categoriaSlug: st
   frete: 0,
   disponivel: true,
   seloCurto: "Preço normal",
+  seloTexto: "Preço normal, sem desconto real",
+  precoDe: null,
   seloVariante: "neutro",
 });
 

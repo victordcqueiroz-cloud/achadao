@@ -1,9 +1,71 @@
 ---
-import Pagina from "../componentes/Pagina.astro";
+import Base from "../layouts/Base.astro";
+import IconeCategoria from "../componentes/IconeCategoria.astro";
+import { snapshot } from "../dados";
+
+const GAMER = "games";
+// Mesma regra da barra lateral: "Achados gamer" é o destaque e vem primeiro.
+const gamer = snapshot.categorias.find((c) => c.slug === GAMER);
+const demais = snapshot.categorias.filter((c) => c.slug !== GAMER);
+const ordenadas = gamer ? [gamer, ...demais] : demais;
+const nomeDe = (slug: string, nome: string) => (slug === GAMER ? "Achados gamer" : nome);
 ---
 
-{/* Página provisória: a versão completa chega nas próximas tarefas da interface celular e PC. */}
-<Pagina secao="categorias" titulo="Categorias" descricao="Todas as categorias de ofertas com histórico de preço.">
-  <h1>Categorias</h1>
-  <p>Em construção. Enquanto isso, veja as <a href="/">ofertas</a> e escolha uma categoria na barra lateral.</p>
-</Pagina>
+<Base titulo="Categorias" descricao="Todas as categorias de ofertas com histórico de preço." secao="categorias">
+  <div class="contido pagina">
+    <h1>Categorias</h1>
+    <ul class="catg" data-categorias>
+      {ordenadas.map((c) => (
+        <li>
+          <a class={`catg-cartao catg-${c.slug}`} href={`/categoria/${c.slug}`}>
+            <IconeCategoria slug={c.slug} />
+            <span class="catg-nome">{nomeDe(c.slug, c.nome)}</span>
+            <span class="catg-n">{c.total} {c.total === 1 ? "oferta" : "ofertas"}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+</Base>
+
+<style>
+  .pagina { display: grid; gap: var(--espaco-2); padding-block: var(--espaco-2); }
+  h1 { margin: 0; font-size: var(--t-28); line-height: 1.2; }
+  .catg { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (min-width: 37.5rem) { .catg { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (min-width: 64rem) { .catg { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--espaco-2); } }
+
+  .catg-cartao {
+    --fundo-cartao: var(--superficie);
+    display: grid;
+    justify-items: start;
+    align-content: space-between;
+    gap: 0.5rem;
+    min-height: 8.5rem;
+    height: 100%;
+    padding: 0.875rem;
+    border-radius: var(--raio-card);
+    background: var(--fundo-cartao);
+    color: var(--texto);
+    text-decoration: none;
+    transition: transform var(--dur-rapida) var(--mola);
+  }
+  .catg-cartao:hover { transform: translateY(-2px); }
+  .catg-cartao:focus-visible { outline: 3px solid var(--texto); outline-offset: 2px; }
+  .catg-cartao :global(.cat-ic) { width: 3rem; height: 3rem; }
+  .catg-nome { font-weight: 700; line-height: 1.25; }
+  .catg-n { color: var(--texto-2); font-size: var(--t-14); }
+  .catg-games { grid-column: 1 / -1; background: #1a1b1e; color: #fff; box-shadow: inset 0 0 0 1px light-dark(transparent, #3a3d44); min-height: 7rem; }
+  .catg-games .catg-n { color: #c4c8ce; }
+
+  /* Cor de fundo de cada categoria (a mesma família do ícone), clara no tema claro e misturada à superfície no escuro. */
+  .catg-casa { --fundo-cartao: light-dark(#ffe7d6, color-mix(in srgb, #e2552e 24%, var(--superficie))); }
+  .catg-celular { --fundo-cartao: light-dark(#ddebff, color-mix(in srgb, #3b82f6 24%, var(--superficie))); }
+  .catg-eletronicos { --fundo-cartao: light-dark(#ffe9d2, color-mix(in srgb, #f59e0b 22%, var(--superficie))); }
+  .catg-informatica { --fundo-cartao: light-dark(#dff5ea, color-mix(in srgb, #2dbe7a 22%, var(--superficie))); }
+  .catg-esporte { --fundo-cartao: light-dark(#e3f6d8, color-mix(in srgb, #6cc24a 22%, var(--superficie))); }
+  .catg-moda { --fundo-cartao: light-dark(#ffe1e6, color-mix(in srgb, #f0506e 24%, var(--superficie))); }
+  .catg-beleza { --fundo-cartao: light-dark(#f6e6ff, color-mix(in srgb, #b65fe0 24%, var(--superficie))); }
+  @media (min-width: 37.5rem) { .catg-games { grid-column: span 1; min-height: 8.5rem; } }
+  @media (prefers-reduced-motion: reduce) { .catg-cartao:hover { transform: none; } }
+</style>
