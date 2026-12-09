@@ -158,18 +158,29 @@ describe("home quando Menor preço fica vazio depois da deduplicação", () => {
 });
 
 describe("home com bloco Achados gamer", () => {
-  beforeAll(() => {
-    guarda.atual = comGames;
-  });
-
-  it("mostra só games disponíveis e não maquiados, sem repetir quem já saiu em Despencou", async () => {
+  it("com 2 ou mais games livres mostra o bloco, sem repetir quem já saiu", async () => {
+    guarda.atual = {
+      ...comGames,
+      ofertas: [...comGames.ofertas, jogo("g3", menor(9))],
+    } as Snapshot;
     const html = await c.renderToString(Inicio);
     const gamer = slugs(secao(html, "h-gamer"));
-    // g1 está em queda (Despencou o leva antes), então o bloco gamer fica com g2.
+    // g1 está em queda (Despencou o leva antes); maquiado e esgotado nunca entram.
     expect(slugs(secao(html, "h-despencou"))).toContain("g1");
-    expect(gamer).toEqual(["g2"]);
+    expect(gamer).toEqual(["g3", "g2"]);
     const todos = [...slugs(secao(html, "h-destaque")), ...slugs(secao(html, "h-despencou")), ...gamer, ...slugs(secao(html, "h-menor"))];
     expect(todos).toHaveLength(new Set(todos).size);
+  });
+
+  it("com só 1 game livre o bloco não aparece e o game segue disponível para Menor preço", async () => {
+    guarda.atual = {
+      ...completo,
+      categorias: [...completo.categorias, { slug: "games", nome: "Games", total: 1 }],
+      ofertas: [...completo.ofertas, jogo("g9", menor(3))],
+    } as Snapshot;
+    const html = await c.renderToString(Inicio);
+    expect(html).not.toContain('aria-labelledby="h-gamer"');
+    expect(slugs(secao(html, "h-menor"))).toContain("g9");
   });
 });
 

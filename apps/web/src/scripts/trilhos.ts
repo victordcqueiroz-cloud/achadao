@@ -12,8 +12,18 @@ function ligar(secao: HTMLElement): void {
   if (!trilho || !anterior || !proximo) return;
 
   const atualizar = (): void => {
-    anterior.disabled = trilho.scrollLeft <= 1;
-    proximo.disabled = trilho.scrollLeft + trilho.clientWidth >= trilho.scrollWidth - 1;
+    const transborda = trilho.scrollWidth > trilho.clientWidth + 1;
+    // Sem o que rolar, nenhuma seta: dois botões mortos só atrapalham.
+    anterior.hidden = !transborda;
+    proximo.hidden = !transborda;
+    if (!transborda) return;
+    const noInicio = trilho.scrollLeft <= 1;
+    const noFim = trilho.scrollLeft + trilho.clientWidth >= trilho.scrollWidth - 1;
+    // Desabilitar o botão com foco o perderia: o foco passa para a outra seta antes.
+    if (noInicio && document.activeElement === anterior && !noFim) proximo.focus();
+    if (noFim && document.activeElement === proximo && !noInicio) anterior.focus();
+    anterior.disabled = noInicio;
+    proximo.disabled = noFim;
   };
   const rolar = (sentido: 1 | -1): void => {
     // Movimento reduzido: pula direto, sem rolagem suave.
@@ -26,8 +36,8 @@ function ligar(secao: HTMLElement): void {
   trilho.addEventListener("scroll", atualizar, { passive: true });
   if (typeof ResizeObserver !== "undefined") new ResizeObserver(atualizar).observe(trilho);
   else addEventListener("resize", atualizar);
-  anterior.hidden = false;
-  proximo.hidden = false;
+  // O ResizeObserver não vê cards que entram ou saem do trilho.
+  if (typeof MutationObserver !== "undefined") new MutationObserver(atualizar).observe(trilho, { childList: true });
   atualizar();
 }
 

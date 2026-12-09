@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const snapshot = JSON.parse(readFileSync(new URL("../src/dados/snapshot.json", import.meta.url), "utf8")) as {
   geradoEm: string;
@@ -57,10 +57,20 @@ test.describe("destaque", () => {
   });
 });
 
+/** Deixa o trilho com 10 cards (clona os que já existem), para os testes não dependerem do tamanho do snapshot do dia. */
+async function encher(page: Page, vitrine = "h-despencou"): Promise<void> {
+  await page.locator(`[data-vitrine="${vitrine}"] [data-trilho]`).evaluate((el) => {
+    const itens = [...el.querySelectorAll<HTMLElement>(":scope > li")];
+    for (let i = 0; el.children.length < 10; i++) el.appendChild(itens[i % itens.length]!.cloneNode(true));
+  });
+}
+const rolagem = (trilho: Locator) => trilho.evaluate((el) => el.scrollLeft);
+
 test.describe("trilhos", () => {
-  test("Despencou agora é um trilho: a 1280px as setas aparecem; a 1024px, onde ele transborda, Avançar rola e Voltar volta", async ({ page }) => {
+  test("a 1280px as setas aparecem; Avançar rola e Voltar volta, e as pontas desabilitam", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/");
+    await encher(page);
     const secao = page.locator('[data-vitrine="h-despencou"]');
     const trilho = secao.locator("[data-trilho]");
     await expect(trilho).toHaveCSS("overflow-x", "auto");
@@ -69,73 +79,102 @@ test.describe("trilhos", () => {
     await expect(proximo).toBeVisible();
     await expect(anterior).toBeVisible();
     expect((await proximo.boundingBox())!.width).toBeGreaterThanOrEqual(44);
-
-    await page.setViewportSize({ width: 1024, height: 900 });
-    const cabe = await trilho.evaluate((el) => el.scrollWidth > el.clientWidth + 1);
-    test.skip(!cabe, "o snapshot de hoje tem poucas quedas: o trilho não transborda");
     await expect(anterior).toBeDisabled();
     await proximo.click();
-    await expect.poll(() => trilho.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+    await expect.poll(() => rolagem(trilho)).toBeGreaterThan(0);
     await expect(anterior).toBeEnabled();
     await anterior.click();
-    await expect.poll(() => trilho.evaluate((el) => el.scrollLeft)).toBe(0);
+    await expect.poll(() => rolagem(trilho)).toBe(0);
   });
 
-  test("Avançar rola 80% da largura visível", async ({ page }) => {
+  test("Avançar rola 80% da largura visível (movimento reduzido: direto, sem rolagem suave)", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.setViewportSize({ width: 1024, height: 900 });
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/");
+    await encher(page);
+    const secao = page.locator('[data-vitrine="h-despencou"]');
+    const trilho = secao.locator("[data-trilho]");
+    const largura = await trilho.evaluate((el) => el.clientWidth);
+    await secao.locator("[data-trilho-proximo]").click();
+    // O snap alinha ao início do card mais perto de 80%: a faixa é de um card (cerca de 240px) para cada lado.
+    await expect.poll(() => rolagem(trilho)).toBeGreaterThan(largura * 0.8 - 260);
+    expect(await rolagem(trilho)).toBeLessThan(largura * 0.8 + 260);
+  });
+
+  test("sem o que rolar as setas somem (nada de botões mortos), e voltam quando o trilho enche", async ({ page }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 });
     await page.goto("/");
     const secao = page.locator('[data-vitrine="h-despencou"]');
     const trilho = secao.locator("[data-trilho]");
-    const cabe = await trilho.evaluate((el) => el.scrollWidth > el.clientWidth + 1);
-    test.skip(!cabe, "o snapshot de hoje tem poucas quedas: o trilho não transborda");
-    const largura = await trilho.evaluate((el) => el.clientWidth);
-    await secao.locator("[data-trilho-proximo]").click();
-    const rolou = await trilho.evaluate((el) => el.scrollLeft);
-    const maximo = await trilho.evaluate((el) => el.scrollWidth - el.clientWidth);
-    // O snap alinha ao card mais perto, então a conferência é por faixa e pelo limite do fim.
-    expect(rolou).toBeGreaterThanOrEqual(Math.min(maximo, largura * 0.4) - 1);
-    expect(rolou).toBeLessThanOrEqual(Math.min(maximo, largura * 0.8 + largura * 0.3) + 1);
+    await trilho.evaluate((el) => {
+      while (el.children.length > 2) el.lastElementChild!.remove();
+    });
+    await expect(secao.locator("[data-trilho-proximo]")).toBeHidden();
+    await expect(secao.locator("[data-trilho-anterior]")).toBeHidden();
+    await encher(page);
+    await expect(secao.locator("[data-trilho-proximo]")).toBeVisible(); // só 6 de 10 cabem em 1920px
+    await expect(secao.locator("[data-trilho-anterior]")).toBeVisible();
+  });
+
+  test("no fim do trilho o foco passa para a outra seta, sem se perder", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/");
+    await encher(page);
+    const secao = page.locator('[data-vitrine="h-despencou"]');
+    const trilho = secao.locator("[data-trilho]");
+    const proximo = secao.locator("[data-trilho-proximo]");
+    await proximo.focus();
+    for (let i = 0; i < 12 && (await proximo.isEnabled()); i++) {
+      await page.keyboard.press("Enter");
+      await page.waitForTimeout(450);
+    }
+    await expect(proximo).toBeDisabled();
+    await expect(secao.locator("[data-trilho-anterior]")).toBeFocused();
+    expect(await trilho.evaluate((el) => el.scrollLeft + el.clientWidth >= el.scrollWidth - 1)).toBe(true);
   });
 
   test("a 390px as setas não aparecem", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 });
     await page.goto("/");
+    await encher(page);
     await expect(page.locator("[data-trilho-proximo]").first()).toBeHidden();
   });
 
   test.describe("sem JavaScript", () => {
     test.use({ javaScriptEnabled: false });
     test("as setas não aparecem e o trilho rola pelo scroll", async ({ page }) => {
-      await page.setViewportSize({ width: 1024, height: 900 });
+      // Sem JS não dá para clonar no navegador: o HTML da home vem com o trilho repetido até 10 cards.
+      await page.route("**/", async (rota) => {
+        const resposta = await rota.fetch();
+        const html = (await resposta.text()).replace(/(<ul[^>]*data-trilho[^>]*>)([\s\S]*?)(<\/ul>)/, (_t, ini: string, meio: string, fim: string) => ini + meio.repeat(10) + fim);
+        await rota.fulfill({ response: resposta, body: html });
+      });
+      await page.setViewportSize({ width: 1280, height: 900 });
       await page.goto("/");
       await expect(page.locator("[data-trilho-proximo]").first()).toBeHidden();
-      const trilho = page.locator('[data-vitrine="h-despencou"] [data-trilho]');
+      const trilho = page.locator("[data-trilho]").first();
       await expect(trilho).toHaveCSS("overflow-x", "auto");
       // O snap é obrigatório: rolar para o início do segundo card é o que "fica".
-      const rolou = await trilho.evaluate((el) => {
-        const segundo = el.querySelectorAll<HTMLElement>(":scope > li")[1];
-        el.scrollLeft = segundo ? segundo.offsetLeft - 4 : 0;
-        return { rolavel: el.scrollWidth > el.clientWidth, x: el.scrollLeft };
+      const r = await trilho.evaluate((el) => {
+        const transborda = el.scrollWidth > el.clientWidth;
+        el.scrollLeft = (el.querySelectorAll<HTMLElement>(":scope > li")[1] as HTMLElement).offsetLeft - 4;
+        return { transborda, x: el.scrollLeft };
       });
-      if (rolou.rolavel) expect(rolou.x).toBeGreaterThan(0);
+      expect(r.transborda).toBe(true);
+      expect(r.x).toBeGreaterThan(0);
     });
   });
 
-  test("a 1920px o trilho tem 6 colunas inteiras e a primeira linha de cards cabe sem corte", async ({ page }) => {
+  test("a 1920px, com 10 cards no trilho, exatamente 6 aparecem inteiros", async ({ page }) => {
     await page.setViewportSize({ width: 1920, height: 1080 });
     await page.goto("/");
-    const trilho = page.locator("[data-trilho]").first();
-    const m = await trilho.evaluate((el) => {
+    await encher(page);
+    const inteiros = await page.locator('[data-vitrine="h-despencou"] [data-trilho]').evaluate((el) => {
       const r = el.getBoundingClientRect();
       const cards = [...el.querySelectorAll<HTMLElement>(":scope > li")].map((li) => li.getBoundingClientRect());
-      const gap = parseFloat(getComputedStyle(el).columnGap);
-      const pad = parseFloat(getComputedStyle(el).paddingLeft) + parseFloat(getComputedStyle(el).paddingRight);
-      return { largura: r.width - pad, cartas: cards.length, w: cards[0]!.width, gap, inteiros: cards.filter((c) => c.left >= r.left - 1 && c.right <= r.right + 1).length };
+      return { total: cards.length, inteiros: cards.filter((c) => c.left >= r.left - 1 && c.right <= r.right + 1).length };
     });
-    // Seis colunas cabem (o snapshot de exemplo pode ter menos de 6 ofertas num trilho).
-    expect(m.w * 6 + m.gap * 5).toBeLessThanOrEqual(m.largura + 1);
-    expect(m.inteiros).toBe(Math.min(m.cartas, 6));
+    expect(inteiros).toEqual({ total: 10, inteiros: 6 });
   });
 });
 

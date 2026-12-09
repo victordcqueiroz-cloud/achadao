@@ -35,10 +35,12 @@ const despencou = quedas
   .filter((o) => o.disponivel && (o.selo.selo === "menor_preco" || o.selo.selo === "normal") && !jaMostrados.has(o.slug))
   .slice(0, TRILHO);
 despencou.forEach((o) => jaMostrados.add(o.slug));
-const gamer = ofertas
+const gamerCandidatas = ofertas
   .filter((o) => o.disponivel && o.categoriaSlug === GAMES && o.selo.selo !== "maquiado" && !jaMostrados.has(o.slug))
   .sort((a, b) => (b.selo.descontoReal ?? 0) - (a.selo.descontoReal ?? 0))
   .slice(0, TRILHO);
+// Com menos de duas ofertas o bloco não aparece, e as que sobraram seguem livres para as vitrines seguintes.
+const gamer = gamerCandidatas.length >= 2 ? gamerCandidatas : [];
 gamer.forEach((o) => jaMostrados.add(o.slug));
 const menorPreco = ofertas
   .filter((o) => o.disponivel && o.selo.selo === "menor_preco" && !jaMostrados.has(o.slug))
