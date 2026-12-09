@@ -144,11 +144,17 @@ const canonica = new URL(Astro.url.pathname, SITE.url).href;
         </div>
       </div>
     </footer>
+    {/* Aviso curto (ex.: "Salvo em Salvos" + Desfazer). O texto e o botão são preenchidos por scripts/aviso.ts. */}
+    <div class="aviso-flutuante" role="status" aria-live="polite">
+      <span data-aviso-texto></span>
+      <button type="button" data-aviso-desfazer hidden>Desfazer</button>
+    </div>
     <script>
       import "../scripts/busca";
       import "../scripts/animacoes";
       import "../scripts/cabecalho";
       import "../scripts/contador-salvos";
+      import "../scripts/aviso";
     </script>
   </body>
 </html>
@@ -295,6 +301,61 @@ const canonica = new URL(Astro.url.pathname, SITE.url).href;
   @media (min-width: 64rem) {
     .grade-rodape { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.4fr); align-items: start; gap: var(--espaco-4) var(--espaco-3); }
     .base-rodape { grid-column: 1 / -1; }
+  }
+  /* Celular: acima da barra de baixo e da área segura. PC: canto inferior direito. */
+  .aviso-flutuante {
+    position: fixed;
+    z-index: 40;
+    left: 50%;
+    bottom: calc(var(--altura-barra) + env(safe-area-inset-bottom, 0px) + 0.75rem);
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: max-content;
+    max-width: calc(100vw - 2rem);
+    padding: 0.25rem 0.5rem 0.25rem 1rem;
+    border-radius: var(--raio-pilula);
+    background: var(--texto);
+    color: var(--fundo);
+    font-size: var(--t-14);
+    font-weight: 600;
+    box-shadow: 0 10px 28px -10px rgb(0 0 0 / 0.5);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translate(-50%, 0.75rem);
+    transition: opacity var(--dur-media) var(--suave), transform var(--dur-media) var(--mola), visibility 0s linear var(--dur-media);
+  }
+  .aviso-flutuante.aberto {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translate(-50%, 0);
+    transition-delay: 0s;
+  }
+  .aviso-flutuante button {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 0.75rem;
+    border: 0;
+    border-radius: var(--raio-pilula);
+    background: transparent;
+    color: var(--destaque);
+    font: inherit;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .aviso-flutuante button[hidden] { display: none; }
+  .aviso-flutuante:not(:has(button:not([hidden]))) { padding-block: 0.75rem; padding-right: 1rem; }
+  @media (min-width: 64rem) {
+    .aviso-flutuante { left: auto; right: 1.5rem; bottom: 1.5rem; transform: translate(0, 0.75rem); }
+    .aviso-flutuante.aberto { transform: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .aviso-flutuante { transition: none; }
   }
   .demonstracao {
     display: flex;

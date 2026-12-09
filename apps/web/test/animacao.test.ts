@@ -91,12 +91,17 @@ describe("inclinacao", () => {
     expect(Math.abs(i.rx)).toBe(0);
     expect(Math.abs(i.ry)).toBe(0);
   });
-  it("nos cantos chega ao máximo e o sinal acompanha o lado", () => {
-    expect(inclinacao(300, 300, r)).toEqual({ rx: -MAX_INCLINACAO_X, ry: MAX_INCLINACAO_Y });
-    expect(inclinacao(100, 200, r)).toEqual({ rx: MAX_INCLINACAO_X, ry: -MAX_INCLINACAO_Y });
+  it("ponteiro no canto superior direito levanta esse canto: rotateX negativo (topo vem) e rotateY negativo (direita vem)", () => {
+    const i = inclinacao(300, 200, r);
+    expect(i.rx).toBeLessThan(0);
+    expect(i.ry).toBeLessThan(0);
+  });
+  it("nos cantos chega ao máximo e o sinal acompanha o lado (canto sob o ponteiro sobe)", () => {
+    expect(inclinacao(300, 300, r)).toEqual({ rx: MAX_INCLINACAO_X, ry: -MAX_INCLINACAO_Y });
+    expect(inclinacao(100, 200, r)).toEqual({ rx: -MAX_INCLINACAO_X, ry: MAX_INCLINACAO_Y });
   });
   it("x e y ficam presos em \u00b10,5 mesmo com o ponteiro fora do retângulo (rect velho)", () => {
-    expect(inclinacao(9999, 9999, r)).toEqual({ rx: -MAX_INCLINACAO_X, ry: MAX_INCLINACAO_Y });
-    expect(inclinacao(-9999, -9999, r)).toEqual({ rx: MAX_INCLINACAO_X, ry: -MAX_INCLINACAO_Y });
+    expect(inclinacao(9999, 9999, r)).toEqual({ rx: MAX_INCLINACAO_X, ry: -MAX_INCLINACAO_Y });
+    expect(inclinacao(-9999, -9999, r)).toEqual({ rx: -MAX_INCLINACAO_X, ry: MAX_INCLINACAO_Y });
   });
 });

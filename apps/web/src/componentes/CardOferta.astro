@@ -4,6 +4,7 @@ import { descreverFrete } from "../lib/formato";
 import { nomeLoja } from "@achadao/core";
 import Etiqueta from "./Etiqueta.astro";
 import SemFoto from "./SemFoto.astro";
+import "../estilos/agua.css";
 
 interface Props {
   oferta: OfertaPublica;
@@ -41,6 +42,7 @@ const mostrarCaiu = caiu && oferta.selo.selo !== "maquiado" && oferta.selo.selo 
 
 <script>
   import "../scripts/favoritos";
+  import "../scripts/segurar";
 </script>
 
 <style>
@@ -53,6 +55,10 @@ const mostrarCaiu = caiu && oferta.selo.selo !== "maquiado" && oferta.selo.selo 
     border-radius: var(--raio-card);
     overflow: hidden;
     transform-origin: center;
+    /* Segurar o card salva: sem menu de toque longo nem seleção de texto no meio do gesto. */
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
     animation: card-pop var(--dur-lenta) var(--mola) backwards;
     animation-delay: calc(var(--i, 0) * 60ms);
     transition: transform var(--dur-media) var(--suave), box-shadow var(--dur-media) var(--suave);
@@ -176,6 +182,13 @@ const mostrarCaiu = caiu && oferta.selo.selo !== "maquiado" && oferta.selo.selo 
   @media (hover: hover) and (prefers-reduced-motion: reduce) {
     .card:hover .ver { background: var(--preco); color: var(--texto-sobre-preco); }
   }
+  /* Com o ponteiro sobre um botão o card fica reto (animacoes.ts põe a classe e tira --rx/--ry). */
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .card.reto:hover { transform: perspective(800px) translateY(-6px); }
+  }
+  /* Segurando: o card afunda um pouco, e o coração fica acima da água para o confete aparecer. */
+  .card.segurando { transform: scale(0.97); }
+  .card.segurando .fav { z-index: 5; }
 
   @keyframes card-pop {
     from { transform: translateY(24px) scale(0.9); }

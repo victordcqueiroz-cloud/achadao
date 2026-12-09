@@ -93,15 +93,30 @@ test.describe("card de oferta", () => {
         return Math.abs(rotY) > 0.01 && Math.abs(rotX) > 0.01;
       })
       .toBe(true);
-    // Do lado oposto a inclinação inverte.
+    // Do lado oposto a inclinação inverte (o canto sob o ponteiro sobe, então os dois sinais são os contrários do top-left).
     await page.mouse.move(caixa.x + caixa.width * 0.85, caixa.y + caixa.height * 0.85 - 6);
     await expect
       .poll(async () => {
         const t = await card.evaluate((el) => getComputedStyle(el).transform);
         const m = t.startsWith("matrix3d(") ? t.slice(9, -1).split(",").map(Number) : [];
-        return (m[2] ?? 0) < -0.01 && (m[6] ?? 0) < -0.01;
+        return (m[2] ?? 0) > 0.01 && (m[6] ?? 0) > 0.01;
       })
       .toBe(true);
+  });
+  test("com o mouse sobre o coração o card fica reto", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto("/");
+    const card = page.locator("[data-lista] .card").first();
+    await card.scrollIntoViewIfNeeded();
+    await expect(card).toHaveCSS("transform", "none", { timeout: 5000 });
+    const caixa = (await card.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+    await page.mouse.move(caixa.x + caixa.width * 0.3, caixa.y + caixa.height * 0.5, { steps: 3 });
+    await expect.poll(() => card.evaluate((el) => el.style.getPropertyValue("--rx"))).not.toBe("");
+    const coracao = (await card.locator("button[data-favorito]").boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+    await page.mouse.move(coracao.x + coracao.width / 2, coracao.y + coracao.height / 2, { steps: 4 });
+    await expect
+      .poll(() => card.evaluate((el) => getComputedStyle(el).getPropertyValue("--rx").trim()))
+      .toMatch(/^(0deg)?$/);
   });
   test("o clique em Ver oferta ainda navega", async ({ page }) => {
     await page.goto("/");

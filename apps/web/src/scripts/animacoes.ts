@@ -46,6 +46,18 @@ export function iniciarPlaceholder(campo: HTMLInputElement, exemplos: readonly s
 }
 
 /**
+ * O ponteiro está sobre um botão do card (o coração) ou sobre a pílula "Ver oferta"?
+ * O link do título cobre o card inteiro, inclusive a pílula (decorativa), então ela é conferida pelo ponto.
+ */
+export function sobreControle(card: HTMLElement, e: PointerEvent | MouseEvent): boolean {
+  if (e.target instanceof Element && e.target.closest("button")) return true;
+  const ver = card.querySelector<HTMLElement>(".ver");
+  if (!ver) return false;
+  const v = ver.getBoundingClientRect();
+  return e.clientX >= v.left && e.clientX <= v.right && e.clientY >= v.top && e.clientY <= v.bottom;
+}
+
+/**
  * Inclina o card na direção do ponteiro (--rx/--ry via CSSOM); só com mouse e movimento permitido.
  * O retângulo é lido uma vez na entrada (o card já inclinado devolveria um retângulo deformado) e acompanha a
  * rolagem da página: a cada scroll ele é recalculado somando o quanto a página andou, sem medir o card inclinado.
@@ -75,12 +87,28 @@ export function iniciarInclinacao(): void {
       if (e.pointerType !== "mouse") return;
       r ??= medir();
       if (r.width === 0 || r.height === 0) return;
+      // Sobre o coração ou "Ver oferta" o card endireita: o botão que a pessoa vai tocar não pode se mexer debaixo do mouse.
+      if (sobreControle(card, e)) return endireitar();
+      card.classList.remove("reto");
       const { rx, ry } = inclinacao(e.clientX, e.clientY, r);
       card.style.setProperty("--ry", `${ry.toFixed(2)}deg`);
       card.style.setProperty("--rx", `${rx.toFixed(2)}deg`);
     });
+    const endireitar = (): void => {
+      card.classList.add("reto");
+      card.style.removeProperty("--rx");
+      card.style.removeProperty("--ry");
+    };
+    card.addEventListener("pointerover", (e) => {
+      if (e.pointerType === "mouse" && sobreControle(card, e)) endireitar();
+    });
+    // Ao sair do botão, o próximo pointermove volta a calcular a inclinação.
+    card.addEventListener("pointerout", (e) => {
+      if (e.pointerType === "mouse" && e.target instanceof Element && e.target.closest("button")) card.classList.remove("reto");
+    });
     card.addEventListener("pointerleave", () => {
       r = null;
+      card.classList.remove("reto");
       window.removeEventListener("scroll", aoRolar);
       card.style.removeProperty("--rx");
       card.style.removeProperty("--ry");

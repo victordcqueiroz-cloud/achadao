@@ -68,7 +68,7 @@ export const MAX_INCLINACAO_Y = 12;
 const prender = (v: number): number => Math.min(0.5, Math.max(-0.5, v));
 
 /**
- * Graus de rotação do card para um ponteiro no retângulo `r`. A posição relativa fica presa em +/-0,5:
+ * Graus de rotação do card (o canto sob o ponteiro sobe) para um ponteiro no retângulo `r`. A posição relativa fica presa em +/-0,5:
  * um retângulo desatualizado (página rolada, card movido) nunca gira o card além do máximo.
  */
 export function inclinacao(
@@ -78,5 +78,7 @@ export function inclinacao(
 ): { rx: number; ry: number } {
   const x = prender((clientX - r.left) / r.width - 0.5);
   const y = prender((clientY - r.top) / r.height - 0.5);
-  return { rx: -y * 2 * MAX_INCLINACAO_X, ry: x * 2 * MAX_INCLINACAO_Y };
+  // Sinais pensados para `rotateX(rx) rotateY(ry)` do CSS: rx > 0 afasta o topo e ry > 0 afasta a direita.
+  // O canto sob o ponteiro tem que subir na direção da pessoa, então o topo pede rx < 0 e a direita pede ry < 0.
+  return { rx: y * 2 * MAX_INCLINACAO_X, ry: -x * 2 * MAX_INCLINACAO_Y };
 }
