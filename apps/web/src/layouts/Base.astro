@@ -4,6 +4,11 @@ import "@fontsource/archivo/latin-400.css";
 import "@fontsource/archivo/latin-600.css";
 import "../estilos/tokens.css";
 import "../estilos/busca.css";
+// A ficha rápida pode abrir em qualquer página com cards e copia o bloco da página da oferta: o CSS dele vem junto.
+import "../estilos/gaveta.css";
+import "../estilos/card.css";
+import "../estilos/grafico.css";
+import "../estilos/oferta.css";
 import { SITE } from "@achadao/core";
 import { demonstracao as snapshotDeExemplo } from "../dados";
 import { AVISO_DEMONSTRACAO } from "../lib/demonstracao";
@@ -145,8 +150,15 @@ const canonica = new URL(Astro.url.pathname, SITE.url).href;
         </div>
       </div>
     </footer>
+    {/* Ficha rápida da oferta (scripts/ficha.ts): vazia até um card abrir; o conteúdo vem do [data-ficha] de /oferta/slug. */}
+    <dialog class="gaveta gaveta-centro ficha" data-ficha-dialogo aria-labelledby="ficha-titulo">
+      <div data-alca aria-hidden="true"></div>
+      <button type="button" class="fechar-ficha" data-fechar aria-label="Fechar"><Icone nome="fechar" tamanho={22} /></button>
+      <div class="gaveta-corpo" data-ficha-corpo></div>
+    </dialog>
     {/* Aviso curto (ex.: "Salvo em Salvos" + Desfazer). O texto e o botão são preenchidos por scripts/aviso.ts. */}
-    <div class="aviso-flutuante" role="status" aria-live="polite">
+    {/* popover manual: o JS o põe na camada de cima (acima até da ficha aberta); sem JS ele não aparece, e nem é preciso. */}
+    <div class="aviso-flutuante" role="status" aria-live="polite" popover="manual">
       <span data-aviso-texto></span>
       <button type="button" data-aviso-desfazer hidden>Desfazer</button>
     </div>
@@ -156,6 +168,7 @@ const canonica = new URL(Astro.url.pathname, SITE.url).href;
       import "../scripts/cabecalho";
       import "../scripts/contador-salvos";
       import "../scripts/aviso";
+      import "../scripts/ficha";
     </script>
   </body>
 </html>
@@ -291,6 +304,11 @@ const canonica = new URL(Astro.url.pathname, SITE.url).href;
   .aviso-flutuante {
     position: fixed;
     z-index: 40;
+    /* Desfaz o estilo padrão de [popover] (borda, margem automática, inset 0, overflow). */
+    inset: auto;
+    margin: 0;
+    border: 0;
+    overflow: visible;
     left: 50%;
     bottom: calc(var(--altura-barra) + env(safe-area-inset-bottom, 0px) + 0.75rem);
     display: flex;

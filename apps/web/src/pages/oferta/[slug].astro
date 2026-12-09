@@ -5,11 +5,14 @@ import Base from "../../layouts/Base.astro";
 import Etiqueta from "../../componentes/Etiqueta.astro";
 import DadosEstruturados from "../../componentes/DadosEstruturados.astro";
 import GraficoHistorico from "../../componentes/GraficoHistorico.astro";
+import Icone from "../../componentes/Icone.astro";
 import SemFoto from "../../componentes/SemFoto.astro";
-import { naLoja, nomeLoja } from "@achadao/core";
+import { SITE, naLoja, nomeLoja } from "@achadao/core";
 import { demonstracao as snapshotDeExemplo, snapshot } from "../../dados";
 import { descreverOferta } from "../../lib/descricao";
-import { descreverFrete, formatarConferencia } from "../../lib/formato";
+import { economia } from "../../lib/economia";
+import { linkWhatsApp } from "../../lib/compartilhar";
+import { descreverFrete, formatarConferencia, formatarPreco } from "../../lib/formato";
 
 export const getStaticPaths = (() =>
   snapshot.ofertas.map((oferta) => ({ params: { slug: oferta.slug }, props: { oferta } }))) satisfies GetStaticPaths;
@@ -20,6 +23,11 @@ interface Props {
   demonstracao?: boolean;
 }
 const { oferta, demonstracao = snapshotDeExemplo } = Astro.props;
+const caminho = `/oferta/${oferta.slug}`;
+const endereco = new URL(caminho, SITE.url).href;
+// "Você economiza" só com desconto real e típico acima do preço de hoje (lib/economia); esgotada não é oferta.
+const economizado = oferta.disponivel ? economia(oferta) : null;
+const botaoLoja = `Ver oferta ${naLoja(oferta.loja)}`;
 ---
 
 <Base
@@ -32,7 +40,8 @@ const { oferta, demonstracao = snapshotDeExemplo } = Astro.props;
   {!demonstracao && <DadosEstruturados slot="head" oferta={oferta} />}
   <div class="contido pagina" data-visto={oferta.slug}>
     <p class="voltar"><a href={`/`}>Voltar para as ofertas</a></p>
-    <div class="topo">
+    {/* Bloco que a ficha rápida (scripts/ficha.ts) copia para a janela: uma fonte de verdade só. Estilos em estilos/oferta.css. */}
+    <div class="oferta" data-ficha>
       <div class:list={["foto", { vazia: !oferta.imagem }]}>
         {oferta.imagem ? (
           <img src={oferta.imagem} alt="" width="480" height="360" />
@@ -41,71 +50,52 @@ const { oferta, demonstracao = snapshotDeExemplo } = Astro.props;
         )}
       </div>
       <div class="info">
-        <h1>{oferta.titulo}</h1>
+        <h1 id="ficha-titulo">{oferta.titulo}</h1>
         <Etiqueta oferta={oferta} grande />
+        {economizado !== null && (
+          <p class="economia">Você economiza {formatarPreco(economizado)} em relação ao preço típico</p>
+        )}
         <p class="meta">{descreverFrete(oferta.frete)}</p>
         <p class="meta">
           Vendido por {nomeLoja(oferta.loja)}{oferta.vendedorOficial ? ", loja oficial" : ""}
         </p>
         <p class="meta">Preço conferido em {formatarConferencia(oferta.ultimaConferencia)}</p>
-        {oferta.disponivel ? (
-          <a class="comprar" href={oferta.link} rel="sponsored nofollow noopener" target="_blank">
-            Ver oferta {naLoja(oferta.loja)}
+        <div class="acoes">
+          {oferta.disponivel ? (
+            <a class="comprar" href={oferta.link} rel="sponsored nofollow noopener" target="_blank">{botaoLoja}</a>
+          ) : (
+            <p class="indisponivel">Esgotado. Este produto não está disponível agora.</p>
+          )}
+          <button type="button" class="salvar" data-favorito={oferta.slug} aria-pressed="false" hidden>
+            <span class="so-leitor">Salvar {oferta.titulo}</span>
+            <Icone nome="salvos" />
+          </button>
+          {/* Sem JavaScript (ou sem compartilhamento no aparelho) é um link do WhatsApp; com navigator.share, scripts/compartilhar.ts usa ele. */}
+          <a class="compartilhar" href={linkWhatsApp(oferta.titulo, endereco)} target="_blank" rel="noopener" data-compartilhar data-titulo={oferta.titulo} data-url={endereco} aria-label="Compartilhar oferta">
+            <Icone nome="compartilhar" />
           </a>
-        ) : (
-          <p class="indisponivel">Esgotado. Este produto não está disponível agora.</p>
-        )}
+        </div>
+        <a class="abrir-pagina" href={caminho}>Abrir página da oferta</a>
       </div>
+      <section class="historico" aria-labelledby="h-historico">
+        <h2 id="h-historico">Preço nos últimos 60 dias</h2>
+        <GraficoHistorico oferta={oferta} />
+      </section>
     </div>
-    <section aria-labelledby="h-historico">
-      <h2 id="h-historico">Preço nos últimos 60 dias</h2>
-      <GraficoHistorico oferta={oferta} />
-    </section>
+    {oferta.disponivel && (
+      <div class="barra-compra" data-barra-compra>
+        <p class="preco-barra">
+          <span class="so-leitor">Preço: </span>{formatarPreco(oferta.preco)}
+        </p>
+        <a class="comprar" href={oferta.link} rel="sponsored nofollow noopener" target="_blank">{botaoLoja}</a>
+      </div>
+    )}
   </div>
 </Base>
 
 <script>
   import { marcarVisto } from "../../scripts/vistos";
+  import "../../scripts/favoritos";
   const slug = document.querySelector<HTMLElement>("[data-visto]")?.dataset["visto"];
   if (slug) marcarVisto(slug);
 </script>
-
-<style>
-  .pagina { display: grid; gap: var(--espaco-4); }
-  .voltar { margin: 0; }
-  .voltar a { display: inline-flex; align-items: center; min-height: 44px; }
-  .topo { display: grid; gap: var(--espaco-3); }
-  @media (min-width: 48rem) {
-    .topo { grid-template-columns: 1fr 1fr; align-items: start; }
-    /* Sem foto: o painel acompanha a altura da coluna de informações, sem bloco vazio embaixo. */
-    .topo .foto.vazia { align-self: stretch; max-height: none; }
-  }
-  .foto {
-    aspect-ratio: 4 / 3;
-    display: grid;
-    place-items: center;
-    background: var(--superficie);
-    border-radius: var(--raio);
-    overflow: hidden;
-  }
-  .foto.vazia { aspect-ratio: auto; max-height: 200px; }
-  .foto img { width: 100%; height: 100%; object-fit: contain; }
-  .info { display: grid; gap: var(--espaco-2); }
-  h1 { margin: 0; font-size: var(--t-28); line-height: 1.2; font-weight: 600; }
-  h2 { margin: 0 0 var(--espaco-2); font-size: var(--t-20); }
-  .meta { margin: 0; color: var(--texto-2); }
-  .comprar {
-    justify-self: start;
-    display: inline-flex;
-    align-items: center;
-    min-height: 48px;
-    padding: 0 var(--espaco-3);
-    background: var(--texto);
-    color: var(--fundo);
-    border-radius: var(--raio);
-    font-weight: 600;
-    text-decoration: none;
-  }
-  .comprar:hover { opacity: 0.88; }
-  .indisponivel { margin: 0; font-weight: 600; }
-</style>

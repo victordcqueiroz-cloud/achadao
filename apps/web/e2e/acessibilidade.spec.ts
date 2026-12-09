@@ -40,6 +40,15 @@ for (const esquema of ["light", "dark"] as const) {
       const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
       expect(r.violations, JSON.stringify(r.violations.map((v) => ({ id: v.id, nos: v.nodes.map((n) => n.target) })), null, 1)).toEqual([]);
     });
+    test("ficha rápida aberta", async ({ page }) => {
+      await page.goto("/");
+      await page.locator("html[data-ficha-pronta]").waitFor({ state: "attached" });
+      await page.locator("[data-lista] .card .titulo a").first().click();
+      await page.locator("dialog[data-ficha-dialogo] [data-ficha]").waitFor();
+      await page.waitForTimeout(450); // fim da animação de entrada (contraste medido no estado final)
+      const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+      expect(r.violations, JSON.stringify(r.violations.map((v) => ({ id: v.id, nos: v.nodes.map((n) => n.target) })), null, 1)).toEqual([]);
+    });
     test("mais", async ({ page }) => verificar(page, "/mais"));
     test("mais com a sanfona dos selos aberta", async ({ page }) => {
       await page.goto("/mais");

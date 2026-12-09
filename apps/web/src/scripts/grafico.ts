@@ -47,10 +47,16 @@ export function ligarGraficos(raiz: ParentNode = document): void {
     svg.addEventListener("pointerleave", (e) => {
       if (e.pointerType === "mouse") esconder();
     });
-    document.addEventListener("pointerdown", (e) => {
-      if (!svg.contains(e.target as Node)) esconder();
-    });
   }
 }
+
+// Um ouvinte só no document para todos os gráficos (inclusive os que a ficha insere e descarta a cada abertura):
+// tocar fora de um gráfico esconde o balão dele. Nada fica preso a gráficos que já saíram da página.
+document.addEventListener("pointerdown", (e) => {
+  for (const balao of document.querySelectorAll("[data-grafico][data-ligado] [data-balao]")) {
+    const svg = balao.closest("svg");
+    if (svg && !svg.contains(e.target as Node)) balao.setAttribute("visibility", "hidden");
+  }
+});
 
 ligarGraficos();

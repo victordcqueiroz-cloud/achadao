@@ -370,8 +370,8 @@ test("oferta a 1920px: sem bloco vazio embaixo da foto", async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
   await page.goto("/");
   await page.goto((await page.locator(".card .titulo a").first().getAttribute("href")) ?? "/");
-  const foto = await page.locator(".topo .foto").boundingBox();
-  const info = await page.locator(".topo .info").boundingBox();
+  const foto = await page.locator(".pagina [data-ficha] > .foto").boundingBox();
+  const info = await page.locator(".pagina [data-ficha] > .info").boundingBox();
   expect(Math.abs((foto?.height ?? 0) - (info?.height ?? 999))).toBeLessThan(8);
 });
 

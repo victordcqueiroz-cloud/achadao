@@ -1,0 +1,22 @@
+/*
+ * Gráfico de preço (GraficoHistorico.astro). CSS global, e não escopado no componente, porque a ficha rápida
+ * copia o gráfico da página da oferta para qualquer página (Base.astro importa este arquivo).
+ */
+.grafico { margin: 0; max-width: 50rem; }
+.grafico .titulo { margin: 0 0 var(--espaco-1); font-weight: 600; font-size: var(--t-14); }
+.grafico svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
+.grafico .grade { stroke: var(--linha); }
+.grafico .eixo { fill: var(--texto-2); font-family: var(--fonte-texto); font-size: 14px; }
+.grafico .linha-preco { stroke: var(--preco); }
+.grafico .ponto { fill: var(--preco); }
+.grafico .mediana { stroke: var(--texto-2); }
+.grafico .menor { fill: var(--fundo); stroke: var(--desconto-real); }
+.grafico .balao-linha { stroke: var(--texto-2); }
+.grafico .balao-ponto { fill: var(--preco); stroke: var(--fundo); }
+.grafico .balao-caixa { fill: var(--texto); }
+.grafico .balao-texto { fill: var(--fundo); font-family: var(--fonte-texto); font-size: 14px; }
+.grafico .legenda { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--espaco-1) var(--espaco-3); color: var(--texto-2); font-size: var(--t-14); margin-top: var(--espaco-1); }
+.grafico .aro { color: var(--desconto-real); }
+.grafico .dica { text-align: center; color: var(--texto-2); font-size: var(--t-14); margin: var(--espaco-1) 0 0; }
+.grafico figcaption { color: var(--texto-2); font-size: var(--t-14); margin-top: var(--espaco-1); }
+.grafico-vazio { margin: 0; color: var(--texto-2); font-size: var(--t-14); }
