@@ -109,8 +109,12 @@ test("a página inicial: vitrines presentes têm ofertas, sem produto repetido e
       vistos.add(l);
     }
   }
-  // Com quedas na faixa, ao menos uma das duas vitrines de destaque existe.
-  if ((await page.locator("[data-faixa] li").count()) > 0) expect(total).toBeGreaterThan(0);
+  // Com quedas na faixa, algo foi promovido: o destaque ou ao menos uma vitrine (se a única queda virou o
+  // destaque, as duas vitrines ficam legitimamente vazias).
+  if ((await page.locator("[data-faixa] li").count()) > 0) {
+    const destaque = await page.locator("section.destaque").count();
+    expect(destaque + total).toBeGreaterThan(0);
+  }
 });
 
 test.describe("filtros, busca e favoritos", () => {
