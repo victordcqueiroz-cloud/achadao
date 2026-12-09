@@ -1,0 +1,104 @@
+/*
+ * Água que enche o card enquanto a pessoa o segura (criada por scripts/segurar.ts, então fica fora do escopo do Astro).
+ * O nível vem de --n (0 a 1), definido em JS durante o gesto; as bolhas usam as classes b1 a b5.
+ */
+@property --bal {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.agua {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.agua.sai { opacity: 0; transition: opacity 0.35s; }
+
+.agua .nivel {
+  position: absolute;
+  left: -6%;
+  right: -6%;
+  bottom: -16px;
+  height: calc(100% + 16px);
+  transform: translateY(calc((1 - var(--n, 0)) * 100% + 14px)) rotate(var(--bal, 0deg));
+  transform-origin: 50% 0;
+  animation: balanca 1.6s ease-in-out infinite;
+}
+.agua .corpo {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, #ffe14d, #ffd400 30%, #f5b800);
+}
+.agua .onda { position: absolute; left: 0; width: 200%; max-width: none; height: 18px; fill: #ffd400; }
+.agua .o1 { top: -16px; fill: #ffe14d; animation: corre 1.15s linear infinite; }
+.agua .o2 { top: -20px; fill: #ffe680; opacity: 0.75; animation: corre 1.9s linear infinite reverse; }
+
+.agua .bolha {
+  position: absolute;
+  bottom: 4%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1.5px solid rgb(255 255 255 / 0.85);
+  background: rgb(255 255 255 / 0.25);
+  animation: bolha 1.3s ease-in infinite;
+}
+.agua .b1 { left: 12%; width: 5px; height: 5px; animation-duration: 1.1s; animation-delay: 0s; }
+.agua .b2 { left: 30%; width: 8px; height: 8px; animation-duration: 1.27s; animation-delay: 0.21s; }
+.agua .b3 { left: 52%; width: 11px; height: 11px; animation-duration: 1.44s; animation-delay: 0.42s; }
+.agua .b4 { left: 70%; width: 5px; height: 5px; animation-duration: 1.61s; animation-delay: 0.63s; }
+.agua .b5 { left: 86%; width: 8px; height: 8px; animation-duration: 1.78s; animation-delay: 0.84s; }
+
+.agua .ok {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 6px;
+  color: var(--texto-sobre-destaque);
+  font-weight: 800;
+  font-size: 0.875rem;
+  text-align: center;
+  opacity: 0;
+  transform: scale(0.8);
+  transition: opacity 0.2s, transform 0.35s var(--mola);
+}
+.agua .ok i {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #fff;
+  color: #0a7a3d;
+  font-size: 1.75rem;
+  font-style: normal;
+}
+
+/* Cheia: o balanço para e as ondas ficam lentas. */
+.agua.cheia .ok { opacity: 1; transform: none; }
+.agua.cheia .nivel { animation: none; transform: translateY(14px); }
+.agua.cheia .onda { animation-duration: 2.6s; }
+
+/* Movimento reduzido: a água sobe, mas sem onda, balanço nem bolhas. */
+@media (prefers-reduced-motion: reduce) {
+  .agua .nivel, .agua .onda, .agua .bolha { animation: none; }
+  .agua .bolha { display: none; }
+  .agua .ok, .agua.sai { transition: none; }
+}
+
+@keyframes corre { to { transform: translateX(-50%); } }
+@keyframes balanca {
+  0%, 100% { --bal: -2deg; }
+  50% { --bal: 2deg; }
+}
+@keyframes bolha {
+  0% { transform: translateY(0) scale(0.6); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: translateY(-260px) scale(1.1); opacity: 0; }
+}

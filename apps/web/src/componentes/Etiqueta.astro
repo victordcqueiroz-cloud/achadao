@@ -2,6 +2,7 @@
 import type { OfertaPublica } from "@achadao/dados";
 import { formatarPreco } from "../lib/formato";
 import Selo from "./Selo.astro";
+import "../estilos/card.css";
 
 interface Props {
   oferta: OfertaPublica;
@@ -27,31 +28,3 @@ const { oferta, grande = false } = Astro.props;
     </>
   )}
 </div>
-
-<style>
-  .etiqueta { display: grid; gap: 0.35rem; }
-  .preco {
-    margin: 0;
-    font-family: var(--fonte-titulo);
-    font-weight: 400;
-    font-size: var(--t-28);
-    line-height: 1.1;
-    color: var(--preco);
-  }
-  .grande .preco { font-size: var(--t-40); }
-  /* A contagem troca o texto (animacoes.ts). Dígitos tabulares + largura reservada por uma cópia invisível
-     (altura 0) do valor final com todos os dígitos em "0": no Anton o "1" segue mais estreito mesmo em
-     tnum, então a reserva usa o dígito mais largo e a grade ao redor não mexe enquanto conta. */
-  .numero { display: inline-block; vertical-align: top; font-variant-numeric: tabular-nums; }
-  .numero::after { content: attr(data-reserva); display: block; height: 0; overflow: hidden; visibility: hidden; }
-  .esgotado {
-    margin: 0;
-    font-family: var(--fonte-titulo);
-    font-weight: 400;
-    font-size: var(--t-28);
-    line-height: 1.1;
-    color: var(--texto-2);
-  }
-  .grande .esgotado { font-size: var(--t-40); }
-  .ultimo { margin: 0; color: var(--texto-2); font-size: var(--t-14); }
-</style>

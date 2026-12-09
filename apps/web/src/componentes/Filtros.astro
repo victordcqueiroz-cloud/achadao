@@ -1,102 +1,213 @@
 ---
+import Icone from "./Icone.astro";
+import "../estilos/gaveta.css";
+
+interface Props {
+  /** Lojas que aparecem na lista (o grupo "Loja" só existe com duas ou mais). */
+  lojas: { slug: string; nome: string }[];
+  /** Quantas ofertas a lista tem sem filtro (o texto inicial do botão da gaveta). */
+  total: number;
+}
+const { lojas, total } = Astro.props;
 ---
 
-<form class="filtros" data-filtros aria-label="Filtros e ordem das ofertas" hidden>
-  <fieldset class="filtrar">
-    <legend>Filtrar</legend>
-    <label class="pilula"><input type="checkbox" name="freteGratis" /> Frete grátis</label>
-    <label class="pilula"><input type="checkbox" name="oficial" /> Loja oficial</label>
-    <label class="pilula"><input type="checkbox" name="esconderEsgotados" /> Esconder esgotados</label>
-    <label class="pilula"><input type="checkbox" name="favoritos" /> Só favoritos</label>
-  </fieldset>
-  <fieldset class="ordem">
-    <legend>Ordenar por</legend>
-    <div class="opcoes" data-opcoes>
-      <span class="indicador" aria-hidden="true"></span>
-      <label><input type="radio" name="ordem" value="real" checked /> Maior desconto real</label>
-      <label><input type="radio" name="ordem" value="menor" /> Menor preço final</label>
-      <label><input type="radio" name="ordem" value="recente" /> Conferidas agora</label>
-    </div>
-  </fieldset>
-  <p class="status" data-status role="status"></p>
-</form>
+{/* Tudo daqui só aparece com JavaScript (hidden até o script ligar). Sem ele, a lista já vem ordenada e completa. */}
+<div class="barra-filtros" data-barra role="group" aria-label="Filtros e ordem" hidden>
+  <div class="barra-rolagem">
+    <button type="button" class="bf bf-filtros" data-abrir-filtros aria-haspopup="dialog">
+      <Icone nome="filtros" tamanho={18} />
+      <span>Filtros</span>
+      <span class="n" data-n-filtros hidden><span data-n-filtros-valor>0</span><span class="so-leitor"> ativos</span></span>
+    </button>
+    <button type="button" class="bf" data-ordem-rapida>
+      <Icone nome="ordem" tamanho={18} />
+      <span><span class="so-leitor">Ordenar por: </span><span data-ordem-nome>Desconto real</span></span>
+    </button>
+    <span class="aplicados" data-aplicados></span>
+    <button type="button" class="bf limpar-barra" data-limpar hidden>Limpar</button>
+  </div>
+  <p class="contagem" data-contagem>{total} {total === 1 ? "oferta" : "ofertas"}</p>
+</div>
+
+<dialog class="gaveta" data-gaveta-filtros aria-labelledby="titulo-filtros">
+  <div data-alca aria-hidden="true"></div>
+  <div class="gaveta-cab">
+    <h2 id="titulo-filtros">Filtros</h2>
+    <button type="button" data-fechar aria-label="Fechar filtros"><Icone nome="fechar" tamanho={22} /></button>
+  </div>
+  <div class="gaveta-corpo" data-corpo>
+    <form class="filtros" data-filtros data-lugar="gaveta" aria-label="Filtros e ordem das ofertas" hidden>
+      <fieldset class="grupo">
+        <legend>Ordenar por</legend>
+        <div class="ops">
+          <label class="op"><input type="radio" name="ordem" value="real" checked /> Maior desconto real</label>
+          <label class="op"><input type="radio" name="ordem" value="menor" /> Menor preço final</label>
+          <label class="op"><input type="radio" name="ordem" value="recente" /> Conferidas agora</label>
+        </div>
+      </fieldset>
+      <fieldset class="grupo">
+        <legend>Mostrar só</legend>
+        <div class="ops">
+          <label class="op"><input type="checkbox" name="freteGratis" /> Frete grátis</label>
+          <label class="op"><input type="checkbox" name="oficial" /> Loja oficial</label>
+          <label class="op"><input type="checkbox" name="menor60" /> Menor em 60 dias</label>
+          <label class="op"><input type="checkbox" name="esconderEsgotados" /> Esconder esgotados</label>
+          <label class="op"><input type="checkbox" name="favoritos" /> Só favoritos</label>
+        </div>
+      </fieldset>
+      {lojas.length > 1 && (
+        <fieldset class="grupo">
+          <legend>Loja</legend>
+          <div class="ops">
+            {lojas.map((l) => <label class="op"><input type="checkbox" name="loja" value={l.slug} /> {l.nome}</label>)}
+          </div>
+        </fieldset>
+      )}
+      <div class="rodape-form">
+        <p class="status" data-status role="status"></p>
+        <button type="button" class="limpar-lado" data-limpar>Limpar filtros</button>
+      </div>
+    </form>
+  </div>
+  <div class="gaveta-rodape">
+    <button type="button" class="limpar" data-limpar>Limpar</button>
+    <button type="button" class="ver" data-ver>Ver <span class="ver-n" data-ver-n>{total}</span> <span data-ver-rotulo>{total === 1 ? "oferta" : "ofertas"}</span></button>
+  </div>
+</dialog>
 
 <script>
   import "../scripts/filtros";
 </script>
 
 <style>
-  .filtros {
+  /* ---------- Barra compacta, presa abaixo do cabeçalho ---------- */
+  .barra-filtros {
+    position: sticky;
+    top: var(--topo-fixo);
+    z-index: 5;
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: var(--espaco-1) var(--espaco-3);
-    margin-bottom: var(--espaco-2);
+    gap: var(--espaco-1);
+    margin-bottom: var(--espaco-1);
+    padding-block: 6px;
+    background: var(--fundo);
   }
+  .barra-filtros[hidden] { display: none; }
+  .barra-rolagem {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--espaco-1);
+    overflow-x: auto;
+    padding: 4px; /* respiro para o anel de foco */
+    margin: -4px;
+    scrollbar-width: none;
+  }
+  .barra-rolagem::-webkit-scrollbar { display: none; }
+  .bf {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 44px;
+    padding: 0 0.875rem;
+    border: 0;
+    border-radius: var(--raio-pilula);
+    background: var(--superficie);
+    color: var(--texto);
+    font: inherit;
+    font-size: var(--t-14);
+    cursor: pointer;
+    transition: transform var(--dur-rapida) var(--mola);
+  }
+  .bf[hidden] { display: none; }
+  .bf:active { transform: scale(0.95); }
+  /* "Limpar" na barra só no PC (no celular a gaveta tem o seu). */
+  @media (max-width: 63.999rem) { .limpar-barra { display: none; } }
+  .bf-filtros { background: var(--texto); color: var(--fundo); }
+  .n { background: var(--destaque); color: var(--texto-sobre-destaque); border-radius: var(--raio-pilula); font-size: 0.75rem; font-weight: 700; padding: 0 0.4rem; line-height: 1.25rem; }
+  .n[hidden] { display: none; }
+  .aplicados { display: contents; }
+  .aplicados :global(.aplic) {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.1rem;
+    min-height: 44px;
+    padding: 0 0.5rem 0 0.875rem;
+    border: 0;
+    border-radius: var(--raio-pilula);
+    background: var(--destaque);
+    color: var(--texto-sobre-destaque);
+    font: inherit;
+    font-size: var(--t-14);
+    font-weight: 600;
+    cursor: pointer;
+    animation: aplic-entra var(--dur-rapida) var(--suave);
+  }
+  .aplicados :global(.aplic .icone) { width: 18px; height: 18px; }
+  @keyframes aplic-entra { from { transform: scale(0.8); opacity: 0; } }
+  .contagem { flex: none; margin: 0; color: var(--texto-2); font-size: var(--t-14); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  /* O botão "Filtros" só existe no celular: no PC os filtros já estão na lateral. */
+  @media (min-width: 64rem) {
+    .barra-filtros { top: var(--topo-fixo); }
+    .bf-filtros { display: none; }
+  }
+
+  /* ---------- Rodapé da gaveta ---------- */
+  .gaveta-rodape button { min-height: 50px; border: 0; border-radius: 16px; font: inherit; cursor: pointer; }
+  .limpar { padding: 0 1.1rem; background: var(--superficie); color: var(--texto); }
+  .ver { flex: 1; background: var(--texto); color: var(--fundo); font-weight: 700; font-size: var(--t-16); }
+  .ver-n { display: inline-block; font-variant-numeric: tabular-nums; }
+  .ver-n:global(.pulo) { animation: pulo var(--dur-media) var(--mola); }
+  @keyframes pulo { 40% { transform: scale(1.3); } }
+
+  /* ---------- O formulário (o mesmo na gaveta e na lateral) ---------- */
+  .filtros { display: grid; gap: var(--espaco-1); }
   .filtros[hidden] { display: none; }
-  fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--espaco-1); border: 0; margin: 0; padding: 0; min-width: 0; }
-  legend { float: left; margin-right: var(--espaco-1); padding: 0; font-weight: 600; line-height: 44px; }
+  .grupo { border: 0; margin: 0; padding: 0; min-width: 0; }
+  legend { padding: 0; margin-bottom: 0.625rem; color: var(--texto-2); font-size: var(--t-14); font-weight: 600; }
+  .ops { display: flex; flex-wrap: wrap; gap: var(--espaco-1); }
 
   /* Pílula: o input cobre o rótulo com opacidade 0 (some, mas segue focável e clicável); o rótulo faz o papel visual. */
-  .pilula input, .opcoes input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-  .pilula, .opcoes label {
+  .op input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .op {
     position: relative;
     display: inline-flex;
     align-items: center;
     min-height: 44px;
-    padding: 0 1.4rem 0 1.4rem;
+    padding: 0 1.4rem;
     border: 1px solid var(--linha);
     border-radius: var(--raio-pilula);
     background: var(--superficie);
     color: var(--texto);
+    font-size: var(--t-14);
     cursor: pointer;
-    transition: background-color var(--dur-rapida) var(--suave), border-color var(--dur-rapida) var(--suave);
+    transition: background-color var(--dur-rapida) var(--suave), border-color var(--dur-rapida) var(--suave), transform var(--dur-rapida) var(--mola);
   }
-  .pilula:has(:checked), .opcoes label:has(:checked) {
-    background: var(--destaque);
-    border-color: var(--destaque);
-    color: var(--texto-sobre-destaque);
-  }
-  .pilula:has(:checked) { animation: pop var(--dur-media) var(--mola); }
-  /* Pista que não depende de cor (WCAG 1.4.1): marca de seleção na pílula e negrito no rádio marcado. */
-  .pilula:has(:checked)::before { content: "✓"; content: "✓" / ""; position: absolute; left: 0.4rem; font-weight: 700; } /* decorativa: fora do nome acessível; absoluta, não desloca o texto */
-  .opcoes label:has(:checked) { font-weight: 700; }
-  .pilula:has(:focus-visible), .opcoes label:has(:focus-visible) { outline: 3px solid var(--texto); outline-offset: 2px; }
-  @keyframes pop { from { transform: scale(1.08); } to { transform: scale(1); } }
-
-  /* Ordem: grupo de rádios em pílulas com um indicador que desliza. */
-  .opcoes { position: relative; display: flex; flex-wrap: wrap; gap: var(--espaco-1); }
-  .indicador { display: none; }
-  .opcoes label { z-index: 1; }
-  /* Com o JS ativo no grupo (depois da primeira troca), os rótulos ficam transparentes e a trilha
-     (.opcoes) leva o fundo neutro; assim o indicador amarelo, atrás dos rótulos, aparece deslizando. */
-  .opcoes.com-indicador {
-    background: var(--superficie);
-    border-radius: var(--raio-pilula);
-    box-shadow: inset 0 0 0 1px var(--linha);
-    gap: 0;
-  }
-  .opcoes.com-indicador label { background: transparent; border-color: transparent; }
-  .opcoes.com-indicador .indicador {
-    display: block;
-    position: absolute;
-    left: 0;
-    top: 0;
-    z-index: 0;
-    width: var(--iw);
-    height: 44px;
-    border-radius: var(--raio-pilula);
-    background: var(--destaque);
-    transform: translate(var(--ix), var(--iy));
-    transition: transform var(--dur-media) var(--mola), width var(--dur-media) var(--mola);
-    pointer-events: none;
-  }
-  .opcoes.sem-transicao .indicador { transition: none; }
-  /* Alto contraste forçado: as cores de fundo somem, então o marcado usa as cores do sistema. */
+  .op:active { transform: scale(0.95); }
+  .op:has(:checked) { background: var(--destaque); border-color: var(--destaque); color: var(--texto-sobre-destaque); font-weight: 600; }
+  /* Pista que não depende de cor (WCAG 1.4.1): marca de seleção. Decorativa: fora do nome acessível; absoluta, não desloca o texto. */
+  .op:has(:checked)::before { content: "✓"; content: "✓" / ""; position: absolute; left: 0.45rem; font-weight: 700; }
+  .op:has(:focus-visible) { outline: 3px solid var(--texto); outline-offset: 2px; }
   @media (forced-colors: active) {
-    .pilula:has(:checked), .opcoes label:has(:checked) { background: Highlight; color: HighlightText; border-color: Highlight; forced-color-adjust: none; }
-    .opcoes.com-indicador label:has(:checked) { background: transparent; color: HighlightText; }
-    .opcoes.com-indicador .indicador { background: Highlight; forced-color-adjust: none; }
+    .op:has(:checked) { background: Highlight; color: HighlightText; border-color: Highlight; forced-color-adjust: none; }
   }
-  .status { margin: 0 0 0 auto; color: var(--texto-2); font-size: var(--t-14); }
+
+  /* Dentro da gaveta: o rodapé do formulário sai (a gaveta tem o seu) e a contagem só fala para o leitor de tela. */
+  .rodape-form { display: flex; align-items: center; justify-content: space-between; gap: var(--espaco-1); }
+  .status { margin: 0; color: var(--texto-2); font-size: var(--t-14); }
+  .limpar-lado { min-height: 44px; padding: 0; border: 0; background: none; color: var(--texto); font: inherit; font-size: var(--t-14); text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+  .limpar-lado[hidden] { display: none; }
+  .filtros[data-lugar="gaveta"] .limpar-lado { display: none; }
+  .filtros[data-lugar="gaveta"] .status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .filtros[data-lugar="gaveta"] .grupo { margin-block: 0.625rem 1rem; }
+  /* Na lateral: grupos menores, valem na hora. */
+  .filtros[data-lugar="lateral"] { gap: 0; padding: var(--espaco-1) 0.25rem 0; }
+  .filtros[data-lugar="lateral"] .grupo { margin-bottom: var(--espaco-2); }
+  .filtros[data-lugar="lateral"] legend { font-size: 0.8125rem; margin-bottom: 0.5rem; }
+  .filtros[data-lugar="lateral"] .ops { gap: 0.375rem; }
+  .filtros[data-lugar="lateral"] .op { min-height: 44px; padding: 0 1.1rem; }
+  .filtros[data-lugar="lateral"] .op:has(:checked)::before { left: 0.3rem; }
 </style>

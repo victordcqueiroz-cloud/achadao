@@ -1,0 +1,23 @@
+---
+import Selo from "./Selo.astro";
+import { EXEMPLOS_SELO } from "../lib/exemplos-selo";
+import "../estilos/card.css";
+---
+
+<ul class="exemplos" data-exemplos-selo>
+  {EXEMPLOS_SELO.map((e) => (
+    <li class="exemplo">
+      <p class="rotulo-exemplo">Exemplo</p>
+      <Selo oferta={{ selo: e.selo, precoDe: e.precoDe }} />
+      <p class="explica">{e.explicacao}</p>
+    </li>
+  ))}
+</ul>
+
+<style>
+  .exemplos { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+  .exemplo { display: grid; gap: 0.25rem; padding: 0.75rem; border-radius: 0.875rem; background: var(--fundo); }
+  .exemplo :global(.selo), .exemplo :global(.anuncio) { margin: 0; }
+  .rotulo-exemplo { margin: 0; color: var(--texto-2); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+  .explica { margin: 0; color: var(--texto-2); font-size: var(--t-14); }
+</style>

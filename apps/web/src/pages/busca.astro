@@ -1,0 +1,23 @@
+---
+import Pagina from "../componentes/Pagina.astro";
+import "../estilos/agua.css";
+import "../estilos/card.css";
+---
+
+{/* semIndice: a página muda com o texto digitado e não deve aparecer nos buscadores. Nenhum item do menu fica em destaque. */}
+<Pagina titulo="Resultados da busca" descricao="Resultados da busca de ofertas." semIndice>
+  <h1 data-busca-titulo>Buscar ofertas</h1>
+  <noscript><p>A busca precisa de JavaScript para mostrar os resultados. Veja as <a href="/categorias">categorias</a>.</p></noscript>
+  <p class="busca-resumo" data-busca-resumo role="status"></p>
+  <h2 class="so-leitor">Resultados</h2>
+  <ul class="resultados-busca" data-busca-lista></ul>
+  <div class="busca-vazio" data-busca-vazio hidden>
+    <p data-busca-vazio-texto></p>
+    <a href="/categorias">Ver categorias</a>
+    <a href="/busca" data-busca-tentar hidden>Tentar de novo</a>
+  </div>
+</Pagina>
+
+<script>
+  import "../scripts/pagina-busca";
+</script>

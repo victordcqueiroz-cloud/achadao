@@ -20,8 +20,8 @@ const o = (slug: string, p: Partial<OfertaPublica> = {}): OfertaPublica => ({
   historico: [],
   ...p,
 });
-const sel = (descontoReal: number | null) => ({ selo: "normal" as const, descontoReal, precoTipico: 100 });
-const base: FiltrosOfertas = { freteGratis: false, oficial: false, esconderEsgotados: false, ordem: "real" };
+const sel = (descontoReal: number | null, selo: "normal" | "menor_preco" = "normal") => ({ selo, descontoReal, precoTipico: 100 });
+const base: FiltrosOfertas = { freteGratis: false, oficial: false, esconderEsgotados: false, menor60: false, lojas: new Set(), ordem: "real" };
 const slugs = (l: OfertaPublica[]) => l.map((x) => x.slug);
 
 describe("frete desconhecido (null)", () => {
@@ -63,6 +63,16 @@ describe("filtrarOrdenar", () => {
   it("combina filtros", () => {
     expect(slugs(filtrarOrdenar(lista, { ...base, freteGratis: true, esconderEsgotados: true }))).toEqual(["b"]);
   });
+  it("menor60 deixa só selo menor_preco", () => {
+    const l = [o("a", { selo: sel(10, "menor_preco") }), o("b", { selo: sel(20) }), o("c", { selo: sel(5, "menor_preco") })];
+    expect(slugs(filtrarOrdenar(l, { ...base, menor60: true }))).toEqual(["a", "c"]);
+  });
+  it("lojas filtra por loja e vazio = todas", () => {
+    const l = [o("a", { loja: "shopee" }), o("b", { loja: "mercadolivre" }), o("c", { loja: "shopee" })];
+    expect(slugs(filtrarOrdenar(l, base))).toEqual(["a", "b", "c"]);
+    expect(slugs(filtrarOrdenar(l, { ...base, lojas: new Set(["shopee"]) }))).toEqual(["a", "c"]);
+    expect(slugs(filtrarOrdenar(l, { ...base, lojas: new Set(["shopee", "mercadolivre"]) }))).toEqual(["a", "b", "c"]);
+  });
   it("indisponível fica no fim em todas as ordens", () => {
     for (const ordem of ["real", "menor", "recente"] as const) {
       expect(filtrarOrdenar(lista, { ...base, ordem }).at(-1)?.slug).toBe("c");
@@ -74,23 +84,5 @@ describe("filtrarOrdenar", () => {
     expect(lista).toEqual(copia);
     const empate = [o("x", { selo: sel(5) }), o("y", { selo: sel(5) }), o("z", { selo: sel(5) })];
     expect(slugs(filtrarOrdenar(empate, base))).toEqual(["x", "y", "z"]);
-  });
-});
-
-import { buscar } from "../src/lib/busca";
-
-describe("buscar", () => {
-  const indice = [
-    { slug: "a", titulo: "Caixa de Som Bluetooth", categoria: "Eletrônicos", loja: "Exemplo", preco: 100 },
-    { slug: "b", titulo: "Fone de Ouvido", categoria: "Áudio", loja: "Outra", preco: 50 },
-  ];
-  it("ignora acento e maiúsculas e exige todas as palavras", () => {
-    expect(buscar(indice, "eletronicos som").map((i) => i.slug)).toEqual(["a"]);
-    expect(buscar(indice, "AUDIO fone").map((i) => i.slug)).toEqual(["b"]);
-    expect(buscar(indice, "som fone")).toEqual([]);
-  });
-  it("termo vazio não devolve nada e respeita o limite", () => {
-    expect(buscar(indice, "   ")).toEqual([]);
-    expect(buscar(indice, "e", 1)).toHaveLength(1);
   });
 });

@@ -181,7 +181,7 @@ describe("verificarBuild: HTML analisado com parser (M3)", () => {
 describe("verificarBuild: links (M2)", () => {
   const comLink = (href: string) => pagina("Termos", `<a href="${href}">x</a>`);
 
-  it.each(["/", "/oferta/ssd", "#conteudo", "oferta/ssd", "../termos", "https://shopee.com.br/p/1", "https://s.shopee.com.br/abc", "https://produto.mercadolivre.com.br/x", "https://example.com/a"])(
+  it.each(["/", "/oferta/ssd", "#conteudo", "oferta/ssd", "../termos", "https://shopee.com.br/p/1", "https://s.shopee.com.br/abc", "https://produto.mercadolivre.com.br/x", "https://example.com/a", "https://wa.me/?text=Caf%C3%A9%20https%3A%2F%2Fachadao.test%2Foferta%2Fcafe"])(
     "aceita %s",
     (href) => {
       escrever("termos/index.html", comLink(href));
@@ -202,6 +202,10 @@ describe("verificarBuild: links (M2)", () => {
     "https://golpe.com/x",
     "https://shopee.com.br.golpe.com/x",
     "mailto:a@b.c",
+    "http://wa.me/?text=x",
+    "https://wa.me.golpe.com/?text=x",
+    "https://wa.me@golpe.com/x",
+    "https://api.wa.me/x",
   ])("acusa %s", (href) => {
     escrever("termos/index.html", comLink(href));
     expect(verificarBuild(dist).erros.join("\n")).toMatch(/termos.*link/i);

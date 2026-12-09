@@ -91,13 +91,23 @@ function analisar(html: string): Pagina {
 
 const LOJAS = Object.keys(DOMINIOS_PERMITIDOS) as Loja[];
 
-/** href aceito: "/…" (não "//"), "#…", caminho relativo, ou https para um domínio de loja permitido. */
+/** Compartilhar pelo WhatsApp (botão da oferta): só https e exatamente o host wa.me. */
+function linkWhatsApp(v: string): boolean {
+  try {
+    const u = new URL(v);
+    return u.protocol === "https:" && u.hostname === "wa.me" && u.username === "" && u.password === "" && u.port === "";
+  } catch {
+    return false;
+  }
+}
+
+/** href aceito: "/…" (não "//"), "#…", caminho relativo, https para um domínio de loja permitido ou https://wa.me. */
 export function hrefPermitido(href: string): boolean {
   // Como o navegador: tira tab e quebra de linha de qualquer lugar e espaços/controles das pontas.
   const v = href.replace(/[\t\n\r]/g, "").replace(/^[\u0000-\u0020]+|[\u0000-\u0020]+$/g, "");
   if (/^[/\\]{2}/.test(v)) return false; // "//host" (e "\\host") leva para outro site
   if (v.startsWith("/") || v.startsWith("#")) return true;
-  if (/^[a-z][a-z0-9+.-]*:/i.test(v)) return LOJAS.some((loja) => linkPermitido(loja, v));
+  if (/^[a-z][a-z0-9+.-]*:/i.test(v)) return linkWhatsApp(v) || LOJAS.some((loja) => linkPermitido(loja, v));
   return !v.startsWith("\\");
 }
 
@@ -111,7 +121,7 @@ function errosDeMarcacao(rota: string, els: Elemento[]): string[] {
   // O endereço não vai para o log: pode ser dado vindo das lojas.
   const ruins = els.filter((e) => e.tag === "a" && e.attrs.has("href") && !hrefPermitido(e.attrs.get("href")!)).length;
   if (ruins > 0)
-    erros.push(`${rota}: ${ruins} ${ruins === 1 ? "link não permitido" : "links não permitidos"} em <a href> (só /, #, caminho relativo ou https de loja permitida)`);
+    erros.push(`${rota}: ${ruins} ${ruins === 1 ? "link não permitido" : "links não permitidos"} em <a href> (só /, #, caminho relativo, https de loja permitida ou https://wa.me)`);
   return erros;
 }
 

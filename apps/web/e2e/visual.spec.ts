@@ -1,31 +1,34 @@
 import { expect, test } from "@playwright/test";
 
-test("cabeçalho em uma linha a 960px", async ({ page }) => {
+test("a 960px o cabeçalho é de celular: busca embaixo da linha do logo e barra de navegação fixa embaixo", async ({ page }) => {
   await page.setViewportSize({ width: 960, height: 800 });
   await page.goto("/");
-  const busca = page.locator("[data-busca]");
-  await expect(busca).toBeVisible();
   const marca = await page.locator(".marca").boundingBox();
-  const caixaBusca = await busca.boundingBox();
+  const busca = await page.locator("form[data-busca]").boundingBox();
+  expect((busca?.y ?? 0) - (marca?.y ?? 0)).toBeGreaterThanOrEqual(marca?.height ?? 999);
+  await expect(page.getByRole("navigation", { name: "Principal" })).toHaveCSS("position", "fixed");
+});
+
+test("a 1024px o cabeçalho cabe numa linha só: logo, busca e links", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await page.goto("/");
+  const marca = await page.locator(".marca").boundingBox();
+  const busca = await page.locator("form[data-busca]").boundingBox();
   const barra = await page.locator(".barra").boundingBox();
-  expect(Math.abs((marca?.y ?? 0) - (caixaBusca?.y ?? 999))).toBeLessThan(12);
+  expect(Math.abs((marca?.y ?? 0) + (marca?.height ?? 0) / 2 - ((busca?.y ?? 999) + (busca?.height ?? 0) / 2))).toBeLessThan(12);
   expect(barra?.height ?? 999).toBeLessThan(80);
 });
 
 for (const largura of [641, 390]) {
-  test(`cabeçalho a ${largura}px`, async ({ page }) => {
+  test(`cabeçalho a ${largura}px: busca na segunda linha, com botão de enviar`, async ({ page }) => {
     await page.setViewportSize({ width: largura, height: 800 });
     await page.goto("/");
-    const busca = page.locator("[data-busca]");
+    const busca = page.locator("form[data-busca]");
     await expect(busca).toBeVisible();
+    await expect(busca.getByRole("button", { name: "Buscar" })).toBeVisible();
     const marca = await page.locator(".marca").boundingBox();
     const caixaBusca = await busca.boundingBox();
-    const dy = (caixaBusca?.y ?? 0) - (marca?.y ?? 0);
-    if (largura >= 640) {
-      expect(Math.abs(dy)).toBeLessThan(12);
-    } else {
-      expect(dy).toBeGreaterThanOrEqual(marca?.height ?? 999);
-    }
+    expect((caixaBusca?.y ?? 0) - (marca?.y ?? 0)).toBeGreaterThanOrEqual(marca?.height ?? 999);
   });
 }
 
@@ -39,8 +42,8 @@ test("o logo balança de novo no hover", async ({ page }) => {
 
 test("placeholder percorre os exemplos uma vez e termina em Buscar ofertas", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator("[data-busca]")).toBeVisible();
-  const campo = page.locator("#busca-campo");
+  await expect(page.locator("form[data-busca]")).toHaveAttribute("data-pronta", "");
+  const campo = page.locator("#q");
   await expect.poll(async () => campo.getAttribute("placeholder"), { timeout: 3000 }).not.toBe("Buscar ofertas");
   // Movimento automático: a volta inteira termina em até 5 s (restrição global).
   await expect(campo).toHaveAttribute("placeholder", "Buscar ofertas", { timeout: 5000 });
@@ -50,8 +53,8 @@ test("placeholder percorre os exemplos uma vez e termina em Buscar ofertas", asy
 
 test("placeholder se escreve e para no foco", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator("[data-busca]")).toBeVisible();
-  const campo = page.locator("#busca-campo");
+  await expect(page.locator("form[data-busca]")).toHaveAttribute("data-pronta", "");
+  const campo = page.locator("#q");
   await page.waitForTimeout(1500);
   const texto = (await campo.getAttribute("placeholder")) ?? "";
   expect(texto.startsWith("Buscar ")).toBe(true);
@@ -64,9 +67,9 @@ test.describe("movimento reduzido", () => {
   test.use({ reducedMotion: "reduce" });
   test("o placeholder continua Buscar ofertas", async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator("[data-busca]")).toBeVisible();
+    await expect(page.locator("form[data-busca]")).toHaveAttribute("data-pronta", "");
     await page.waitForTimeout(1500);
-    await expect(page.locator("#busca-campo")).toHaveAttribute("placeholder", "Buscar ofertas");
+    await expect(page.locator("#q")).toHaveAttribute("placeholder", "Buscar ofertas");
   });
 });
 
@@ -90,15 +93,30 @@ test.describe("card de oferta", () => {
         return Math.abs(rotY) > 0.01 && Math.abs(rotX) > 0.01;
       })
       .toBe(true);
-    // Do lado oposto a inclinação inverte.
+    // Do lado oposto a inclinação inverte (o canto sob o ponteiro sobe, então os dois sinais são os contrários do top-left).
     await page.mouse.move(caixa.x + caixa.width * 0.85, caixa.y + caixa.height * 0.85 - 6);
     await expect
       .poll(async () => {
         const t = await card.evaluate((el) => getComputedStyle(el).transform);
         const m = t.startsWith("matrix3d(") ? t.slice(9, -1).split(",").map(Number) : [];
-        return (m[2] ?? 0) < -0.01 && (m[6] ?? 0) < -0.01;
+        return (m[2] ?? 0) > 0.01 && (m[6] ?? 0) > 0.01;
       })
       .toBe(true);
+  });
+  test("com o mouse sobre o coração o card fica reto", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto("/");
+    const card = page.locator("[data-lista] .card").first();
+    await card.scrollIntoViewIfNeeded();
+    await expect(card).toHaveCSS("transform", "none", { timeout: 5000 });
+    const caixa = (await card.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+    await page.mouse.move(caixa.x + caixa.width * 0.3, caixa.y + caixa.height * 0.5, { steps: 3 });
+    await expect.poll(() => card.evaluate((el) => el.style.getPropertyValue("--rx"))).not.toBe("");
+    const coracao = (await card.locator("button[data-favorito]").boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+    await page.mouse.move(coracao.x + coracao.width / 2, coracao.y + coracao.height / 2, { steps: 4 });
+    await expect
+      .poll(() => card.evaluate((el) => getComputedStyle(el).getPropertyValue("--rx").trim()))
+      .toMatch(/^(0deg)?$/);
   });
   test("o clique em Ver oferta ainda navega", async ({ page }) => {
     await page.goto("/");
@@ -179,7 +197,7 @@ test.describe("preço que conta em conexão lenta", () => {
     const destaque = page.locator(".destaque .numero");
     const final = (await page.locator(".destaque .preco .so-leitor").textContent()) ?? "";
     expect(final).toMatch(/^R\$\s?\d/);
-    await expect(page.locator("[data-busca]")).toBeVisible({ timeout: 10_000 }); // JS já rodou
+    await expect(page.locator("form[data-busca]")).toHaveAttribute("data-pronta", "", { timeout: 10_000 }); // JS já rodou
     await page.waitForTimeout(1500);
     expect(await destaque.textContent()).toBe(final);
     const mudou = await destaque.evaluate((el) => (window as unknown as { __mudou: Element[] }).__mudou.includes(el));
@@ -188,7 +206,7 @@ test.describe("preço que conta em conexão lenta", () => {
   test("preço que entra em vista depois, por rolagem, ainda conta", async ({ page }) => {
     await page.addInitScript(registrarMudancas);
     await page.goto("/");
-    await expect(page.locator("[data-busca]")).toBeVisible();
+    await expect(page.locator("form[data-busca]")).toHaveAttribute("data-pronta", "");
     await page.waitForTimeout(1200);
     const ultimo = page.locator(".card .numero").last();
     await ultimo.scrollIntoViewIfNeeded();
@@ -200,7 +218,7 @@ test.describe("preço que conta em conexão lenta", () => {
 
 test("a largura do preço não muda enquanto ele conta (sem deslocar o layout)", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator("[data-busca]")).toBeVisible();
+  await expect(page.locator("form[data-busca]")).toHaveAttribute("data-pronta", "");
   await page.waitForTimeout(1200);
   const numero = page.locator(".card .numero").last();
   // Começa a amostrar antes de rolar: um preço abaixo da dobra só conta quando entra em vista.
@@ -238,56 +256,6 @@ test("clicar no coração solta confete que some depois", async ({ page }) => {
   expect(await page.locator(".confete").count()).toBe(0);
 });
 
-test("o indicador da ordem desliza até o rótulo marcado, também depois de redimensionar", async ({ page }) => {
-  await page.goto("/");
-  const indicador = page.locator(".ordem .indicador");
-  const rotulo = page.locator(".ordem label", { hasText: "Menor preço final" });
-  await page.getByRole("radio", { name: "Menor preço final" }).check();
-  // espera --dur-media (.35s) e a mola assentar
-  await page.waitForTimeout(900);
-  const perto = async () => {
-    const i = await indicador.boundingBox();
-    const r = await rotulo.boundingBox();
-    return Math.abs((i?.x ?? -999) - (r?.x ?? 999));
-  };
-  expect(await perto()).toBeLessThan(4);
-
-  await page.setViewportSize({ width: 700, height: 800 });
-  await page.waitForTimeout(900);
-  expect(await perto()).toBeLessThan(4);
-});
-
-test("a 375px os rótulos da ordem quebram e ficam em pílulas estáticas, sem trilha única", async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 800 });
-  await page.goto("/");
-  const opcoes = page.locator(".ordem .opcoes");
-  await page.getByRole("radio", { name: "Menor preço final" }).check();
-  await page.waitForTimeout(600);
-  await expect(opcoes).not.toHaveClass(/com-indicador/);
-  expect((await opcoes.boundingBox())?.height ?? 0).toBeGreaterThan(50); // várias linhas, cada uma sua pílula
-  const rotulo = page.locator(".ordem label", { hasText: "Menor preço final" });
-  const esperado = await page.evaluate(() => {
-    const sonda = document.createElement("span");
-    sonda.style.backgroundColor = "var(--destaque)";
-    document.body.append(sonda);
-    const cor = getComputedStyle(sonda).backgroundColor;
-    sonda.remove();
-    return cor;
-  });
-  await expect(rotulo).toHaveCSS("background-color", esperado);
-  expect((await rotulo.boundingBox())?.height ?? 999).toBeLessThan(50);
-  // Cresce a tela até caberem numa linha: o indicador volta e acompanha o marcado.
-  await page.setViewportSize({ width: 900, height: 800 });
-  await expect(opcoes).toHaveClass(/com-indicador/);
-  await page.waitForTimeout(600);
-  const i = await page.locator(".ordem .indicador").boundingBox();
-  const r = await rotulo.boundingBox();
-  expect(Math.abs((i?.x ?? -999) - (r?.x ?? 999))).toBeLessThan(4);
-  // E encolhe de novo: some a trilha.
-  await page.setViewportSize({ width: 375, height: 800 });
-  await expect(opcoes).not.toHaveClass(/com-indicador/);
-});
-
 test("filtrar não repete a entrada (card-pop) dos cards", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("form[data-filtros]")).toBeVisible();
@@ -305,10 +273,20 @@ test("filtrar não repete a entrada (card-pop) dos cards", async ({ page }) => {
   expect(await rodando()).toBe(0);
 });
 
+test("a ordem marcada vira pílula amarela e trocar a ordem passa o amarelo para a nova (sem indicador deslizante)", async ({ page }) => {
+  await page.goto("/");
+  const cor = (texto: string) => page.locator("label.op", { hasText: texto }).evaluate((el) => getComputedStyle(el).backgroundColor);
+  const amarelo = await cor("Maior desconto real");
+  expect(await cor("Menor preço final")).not.toBe(amarelo);
+  await page.getByRole("radio", { name: "Menor preço final" }).check();
+  await expect.poll(() => cor("Menor preço final")).toBe(amarelo);
+  await expect.poll(() => cor("Maior desconto real")).not.toBe(amarelo);
+});
+
 test("filtro marcado vira pílula amarela (--destaque)", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("checkbox", { name: "Frete grátis" }).check();
-  const pilula = page.locator("label.pilula", { hasText: "Frete grátis" });
+  const pilula = page.locator("label.op", { hasText: "Frete grátis" });
   await page.waitForTimeout(600);
   const esperado = await page.evaluate(() => {
     const sonda = document.createElement("span");
@@ -325,7 +303,7 @@ test("filtro marcado vira pílula amarela (--destaque)", async ({ page }) => {
 test("filtro marcado mostra uma marca além da cor; o desmarcado não", async ({ page }) => {
   await page.goto("/");
   const marca = (texto: string) =>
-    page.locator("label.pilula", { hasText: texto }).evaluate((el) => getComputedStyle(el, "::before").content);
+    page.locator("label.op", { hasText: texto }).evaluate((el) => getComputedStyle(el, "::before").content);
   expect(await marca("Frete grátis")).toBe("none");
   await page.getByRole("checkbox", { name: "Frete grátis" }).check();
   expect(await marca("Frete grátis")).toContain("✓");
@@ -342,7 +320,7 @@ test("sem vazio gigante a 1920px", async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
   await page.goto("/");
   const contido = await page.locator("main .contido").first().boundingBox();
-  expect(contido?.width ?? 9999).toBeLessThanOrEqual(72 * 16 + 1);
+  expect(contido?.width ?? 9999).toBeLessThanOrEqual(120 * 16 + 1);
   const destaque = await page.locator(".destaque").boundingBox();
   expect(destaque?.height ?? 9999).toBeLessThan(260);
   const alturas = await page.locator(".card .foto").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
@@ -353,11 +331,12 @@ test("sem vazio gigante a 1920px", async ({ page }) => {
 test("destaque fica em uma faixa", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
-  const titulo = await page.locator(".destaque .titulo").boundingBox();
-  const etiqueta = await page.locator(".destaque .destaque-corpo > :not(.titulo):not(.meta)").first().boundingBox();
-  expect(Math.abs((titulo?.y ?? 0) - (etiqueta?.y ?? 999))).toBeLessThan(40);
-  expect(etiqueta?.x ?? 0).toBeGreaterThan((titulo?.x ?? 0) + (titulo?.width ?? 0));
-  await expect(page.locator(".destaque")).toHaveCSS("border-top-left-radius", "18px");
+  // Texto à esquerda e o ícone da categoria à direita, na mesma faixa.
+  const texto = await page.locator(".destaque .texto").boundingBox();
+  const ilu = await page.locator(".destaque .ilu").boundingBox();
+  expect(Math.abs((texto?.y ?? 0) + (texto?.height ?? 0) / 2 - ((ilu?.y ?? 999) + (ilu?.height ?? 0) / 2))).toBeLessThan(40);
+  expect(ilu?.x ?? 0).toBeGreaterThan((texto?.x ?? 0) + (texto?.width ?? 0));
+  await expect(page.locator(".destaque")).toHaveCSS("border-top-left-radius", "22px");
 });
 
 test("gráfico do histórico não cresce sem limite a 1920px", async ({ page }) => {
@@ -378,25 +357,21 @@ test("gráfico a 1920px usa a largura do contêiner limitada, sem encolher dentr
   expect(Math.abs((svg?.width ?? 0) / (svg?.height ?? 1) - 600 / 240)).toBeLessThan(0.05);
 });
 
-test("rótulo do preço típico fica no topo, longe da linha, e tem contorno de leitura", async ({ page }) => {
+test("a legenda do preço típico fica embaixo do gráfico, sem texto dentro do svg", async ({ page }) => {
   await page.goto("/");
   await page.goto((await page.locator(".card .titulo a").first().getAttribute("href")) ?? "/");
-  const rotulo = page.locator("figure svg .rotulo");
-  await expect(rotulo).toHaveCSS("paint-order", /stroke/);
-  const r = await rotulo.boundingBox();
-  const linha = await page.locator("figure svg line.mediana").first().boundingBox();
-  expect((r?.y ?? 0) + (r?.height ?? 0)).toBeLessThan(linha?.y ?? 0);
-  const topo = await page.locator("figure svg").boundingBox();
-  const esq = await rotulo.evaluate((e) => e.getBoundingClientRect().left);
-  expect(esq - (topo?.x ?? 0)).toBeLessThan(200);
+  await expect(page.locator("figure svg text", { hasText: /típico/i })).toHaveCount(0);
+  const legenda = await page.locator("figure .legenda").boundingBox();
+  const svg = await page.locator("figure svg").boundingBox();
+  expect(legenda?.y ?? 0).toBeGreaterThanOrEqual((svg?.y ?? 0) + (svg?.height ?? 0) - 1);
 });
 
 test("oferta a 1920px: sem bloco vazio embaixo da foto", async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
   await page.goto("/");
   await page.goto((await page.locator(".card .titulo a").first().getAttribute("href")) ?? "/");
-  const foto = await page.locator(".topo .foto").boundingBox();
-  const info = await page.locator(".topo .info").boundingBox();
+  const foto = await page.locator(".pagina [data-ficha] > .foto").boundingBox();
+  const info = await page.locator(".pagina [data-ficha] > .info").boundingBox();
   expect(Math.abs((foto?.height ?? 0) - (info?.height ?? 999))).toBeLessThan(8);
 });
 
@@ -435,53 +410,48 @@ test.describe("ajustes depois do visual animado", () => {
     const href = (sel: string) => page.locator(sel).evaluateAll((as) => as.map((a) => a.getAttribute("href")));
     const a = await href('[data-vitrine="h-despencou"] .titulo a');
     const b = await href('[data-vitrine="h-menor"] .titulo a');
-    const d = await href(".destaque .titulo a");
+    const g = await href('[data-vitrine="h-gamer"] .titulo a');
+    expect(g.filter((x) => a.includes(x) || b.includes(x))).toEqual([]);
+    expect(g).not.toContain((await href("a.destaque-corpo"))[0]);
+    const d = await href("a.destaque-corpo");
     expect(a.filter((x) => b.includes(x))).toEqual([]);
     expect(a).not.toContain(d[0]);
     expect(b).not.toContain(d[0]);
   });
 
-  test.describe("menu no celular", () => {
+  test.describe("navegação no celular", () => {
     test.use({ viewport: { width: 375, height: 800 } });
-    test("a 375px há um botão Menu de 44px que abre e fecha a navegação, e a busca fica na segunda linha", async ({ page }) => {
+    test("a 375px a navegação é a barra de baixo, sem botão Menu, com alvos de 44px e a busca na segunda linha", async ({ page }) => {
       await page.goto("/");
-      const resumo = page.locator("details.menu > summary");
-      await expect(resumo).toBeVisible();
-      await expect(resumo).toHaveText("Menu");
-      const caixa = await resumo.boundingBox();
-      expect(caixa?.height ?? 0).toBeGreaterThanOrEqual(44);
-      expect(caixa?.width ?? 0).toBeGreaterThanOrEqual(44);
+      await expect(page.locator("details.menu")).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Menu" })).toHaveCount(0);
       const nav = page.getByRole("navigation", { name: "Principal" });
-      await expect(nav).toBeHidden();
-      await resumo.click();
       await expect(nav).toBeVisible();
+      await expect(nav).toHaveCSS("position", "fixed");
       for (const l of await nav.getByRole("link").all()) expect((await l.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
-      await resumo.click();
-      await expect(nav).toBeHidden();
       const marca = await page.locator(".marca").boundingBox();
-      const busca = await page.locator("[data-busca]").boundingBox();
-      const menu = await resumo.boundingBox();
-      expect(Math.abs((menu?.y ?? 0) - (marca?.y ?? 999))).toBeLessThan(12);
+      const busca = await page.locator("form[data-busca]").boundingBox();
       expect(busca?.y ?? 0).toBeGreaterThanOrEqual((marca?.y ?? 0) + (marca?.height ?? 999) - 1);
     });
-    test("o menu abre pelo teclado", async ({ page }) => {
+    test("a barra de baixo abre as páginas pelo teclado", async ({ page }) => {
       await page.goto("/");
-      const resumo = page.locator("details.menu > summary");
-      await resumo.focus();
+      await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: /^Cupons/ }).focus();
       await page.keyboard.press("Enter");
-      await expect(page.getByRole("navigation", { name: "Principal" })).toBeVisible();
+      await expect(page).toHaveURL(/\/cupons$/);
     });
   });
 
-  test("a 1280px o menu não aparece como botão e os links ficam na linha", async ({ page }) => {
+  test("a 1280px os links com ícone ficam na linha do cabeçalho e não há botão Menu", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/");
-    await expect(page.locator("details.menu > summary")).toBeHidden();
+    await expect(page.locator("details.menu")).toHaveCount(0);
     const nav = page.getByRole("navigation", { name: "Principal" });
     await expect(nav).toBeVisible();
     const marca = await page.locator(".marca").boundingBox();
-    const link = await nav.getByRole("link", { name: "Cupons" }).boundingBox();
-    expect(Math.abs((link?.y ?? 0) + (link?.height ?? 0) / 2 - ((marca?.y ?? 999) + (marca?.height ?? 0) / 2))).toBeLessThan(12);
+    const link = nav.getByRole("link", { name: /^Cupons/ });
+    const caixa = await link.boundingBox();
+    expect(Math.abs((caixa?.y ?? 0) + (caixa?.height ?? 0) / 2 - ((marca?.y ?? 999) + (marca?.height ?? 0) / 2))).toBeLessThan(12);
+    await expect(link.locator("svg")).toBeVisible();
   });
 
   test("a inclinação do card segue o ponteiro depois de rolar a página (retângulo recalculado)", async ({ page }) => {

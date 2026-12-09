@@ -1,0 +1,129 @@
+---
+import Base from "../layouts/Base.astro";
+import ExemplosSelo from "../componentes/ExemplosSelo.astro";
+import Icone from "../componentes/Icone.astro";
+import "../estilos/card.css";
+---
+
+<Base titulo="Mais" descricao="Vistos recentemente, tema e como funcionam os selos." secao="mais" semIndice>
+  <div class="contido pagina">
+    <h1>Mais</h1>
+    <noscript><p class="aviso-sem-js">Os itens vistos recentemente e a escolha do tema precisam de JavaScript. Ative o JavaScript para usá-los.</p></noscript>
+
+    <section class="bloco" aria-labelledby="h-vistos">
+      <div class="bloco-cab">
+        <h2 id="h-vistos">Vistos recentemente</h2>
+        <button type="button" class="limpar" data-vistos-limpar hidden>Limpar<span class="so-leitor"> vistos</span></button>
+      </div>
+      <p class="vazio" data-vistos-vazio hidden>Nada visto ainda. As ofertas que você abrir aparecem aqui, só neste aparelho.</p>
+      <p class="vazio" data-vistos-erro hidden>Não foi possível carregar as ofertas agora. <a href="/mais">Tentar de novo</a></p>
+      <ul class="lista" data-vistos-lista></ul>
+    </section>
+
+    <details class="acc">
+      <summary>
+        <span class="ic"><Icone nome="escudo" tamanho={20} /></span>
+        <span>Como funcionam os selos</span>
+        <span class="seta" aria-hidden="true"><Icone nome="direita" tamanho={20} /></span>
+      </summary>
+      <div class="acc-corpo">
+        <p>Comparamos o preço de hoje com o preço típico dos últimos 60 dias. Os exemplos abaixo usam números inventados, só para mostrar cada selo.</p>
+        <ExemplosSelo />
+      </div>
+    </details>
+
+    <section class="bloco" aria-labelledby="h-tema">
+      <h2 id="h-tema">Tema</h2>
+      <div class="tema" role="group" aria-label="Tema">
+        <button type="button" data-tema-opcao="auto" aria-pressed="true">Automático</button>
+        <button type="button" data-tema-opcao="claro" aria-pressed="false">Claro</button>
+        <button type="button" data-tema-opcao="escuro" aria-pressed="false">Escuro</button>
+      </div>
+      <p class="dica">Automático segue o claro ou escuro do seu aparelho.</p>
+    </section>
+
+    <nav class="bloco" aria-labelledby="h-links">
+      <h2 id="h-links">Sobre o Achadão</h2>
+      <ul class="links">
+        <li><a href="/como-funciona">Como funciona</a></li>
+        <li><a href="/privacidade">Privacidade</a></li>
+        <li><a href="/termos">Termos</a></li>
+      </ul>
+    </nav>
+  </div>
+</Base>
+
+<script>
+  import "../scripts/mais";
+</script>
+
+<style>
+  .pagina { display: grid; gap: var(--espaco-3); padding-block: var(--espaco-2); align-content: start; max-width: 48rem; }
+  h1 { margin: 0; font-size: var(--t-28); line-height: 1.2; }
+  h2 { margin: 0; font-size: var(--t-20); }
+  .aviso-sem-js, .dica, .vazio { margin: 0; color: var(--texto-2); }
+  .bloco { display: grid; gap: 0.75rem; }
+  .bloco-cab { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .limpar, .tema button {
+    min-height: 44px;
+    padding: 0 var(--espaco-2);
+    border: 1px solid var(--linha);
+    border-radius: var(--raio-pilula);
+    background: transparent;
+    color: var(--texto);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .limpar[hidden] { display: none; }
+  .vazio[hidden] { display: none; }
+
+  .lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.625rem; }
+  .lista:empty { display: none; }
+  .lista :global(.vi) {
+    display: grid;
+    grid-template-columns: 4rem 1fr;
+    gap: 0.75rem;
+    align-items: center;
+    min-height: 44px;
+    padding: 0.5rem;
+    border: 1px solid var(--linha);
+    border-radius: var(--raio-card);
+    color: var(--texto);
+    text-decoration: none;
+  }
+  .lista :global(.vi-foto) { width: 4rem; height: 4rem; border-radius: 0.875rem; background: var(--superficie); object-fit: cover; display: grid; place-items: center; }
+  .lista :global(.vi-nome) { display: block; font-size: var(--t-14); }
+  .lista :global(.vi-preco) { display: block; font-weight: 800; color: var(--preco); }
+
+  .acc { border-radius: var(--raio-card); background: var(--superficie); }
+  .acc summary {
+    display: grid;
+    grid-template-columns: 2.5rem 1fr auto;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 56px;
+    padding: 0.375rem 0.75rem;
+    list-style: none;
+    cursor: pointer;
+    font-weight: 600;
+    border-radius: var(--raio-card);
+  }
+  .acc summary::-webkit-details-marker { display: none; }
+  .acc summary:focus-visible { outline: 3px solid var(--texto); outline-offset: 2px; }
+  .ic { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 0.75rem; background: var(--fundo); }
+  .seta { display: grid; transition: transform var(--dur-media) var(--suave); }
+  .acc[open] .seta { transform: rotate(90deg); }
+  .acc-corpo { display: grid; gap: 0.75rem; padding: 0 1rem 1rem; }
+  .acc-corpo > p { margin: 0; color: var(--texto-2); font-size: var(--t-14); }
+  @media (prefers-reduced-motion: reduce) { .seta { transition: none; } }
+
+  .tema button { padding-inline: 0.25rem; white-space: nowrap; }
+  .tema { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+  .tema button[aria-pressed="true"] { background: var(--texto); color: var(--fundo); border-color: var(--texto); }
+  .tema button:focus-visible, .limpar:focus-visible { outline: 3px solid var(--texto); outline-offset: 2px; }
+
+  .links { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+  .links a { display: flex; align-items: center; min-height: 44px; padding: 0 0.75rem; border-radius: 0.875rem; background: var(--superficie); color: var(--texto); text-decoration: none; font-weight: 600; }
+  .links a:focus-visible { outline: 3px solid var(--texto); outline-offset: 2px; }
+</style>

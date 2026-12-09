@@ -3,10 +3,18 @@ import "@fontsource/anton/latin-400.css";
 import "@fontsource/archivo/latin-400.css";
 import "@fontsource/archivo/latin-600.css";
 import "../estilos/tokens.css";
+import "../estilos/busca.css";
+// A ficha rápida pode abrir em qualquer página com cards e copia o bloco da página da oferta: o CSS dele vem junto.
+import "../estilos/gaveta.css";
+import "../estilos/card.css";
+import "../estilos/grafico.css";
+import "../estilos/oferta.css";
 import { SITE } from "@achadao/core";
 import { demonstracao as snapshotDeExemplo } from "../dados";
 import { AVISO_DEMONSTRACAO } from "../lib/demonstracao";
 import { EXEMPLOS_BUSCA } from "../lib/animacao";
+import Icone from "../componentes/Icone.astro";
+import NavPrincipal, { type Secao } from "../componentes/NavPrincipal.astro";
 
 interface Props {
   titulo: string;
@@ -19,8 +27,10 @@ interface Props {
   semIndice?: boolean | undefined;
   /** Site com dados de exemplo: aviso em todas as páginas e noindex. Padrão: vem do snapshot. */
   demonstracao?: boolean | undefined;
+  /** Destino da barra de navegação que fica marcado (aria-current). Sem valor, nenhum. */
+  secao?: Secao | undefined;
 }
-const { titulo, imagem, tipo = "website", semIndice = false, demonstracao = snapshotDeExemplo, descricao = `${SITE.nome} mostra se o desconto é de verdade, com o histórico de preços das ofertas.` } = Astro.props;
+const { titulo, imagem, tipo = "website", semIndice = false, demonstracao = snapshotDeExemplo, secao, descricao = `${SITE.nome} mostra se o desconto é de verdade, com o histórico de preços das ofertas.` } = Astro.props;
 const tituloCompleto = titulo === SITE.nome ? titulo : `${titulo} | ${SITE.nome}`;
 const canonica = new URL(Astro.url.pathname, SITE.url).href;
 ---
@@ -29,7 +39,9 @@ const canonica = new URL(Astro.url.pathname, SITE.url).href;
 <html lang="pt-BR">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {/* Clássico e sem defer, de propósito: aplica o tema salvo antes da primeira pintura (sem piscar). */}
+    <script is:inline src="/tema.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <meta name="description" content={descricao} />
     <title>{tituloCompleto}</title>
@@ -62,40 +74,29 @@ const canonica = new URL(Astro.url.pathname, SITE.url).href;
     <header class="topo">
       <div class="faixa" aria-hidden="true"></div>
       <div class="contido barra">
-        <a class="marca" href="/">
-          {/* Logo "Etiqueta A" (docs/marca/logo-etiqueta.svg): cores fixas, igual no claro e no escuro. */}
-          <svg class="marca-icone" viewBox="0 0 100 100" width="32" height="32" aria-hidden="true" focusable="false">
-            <rect width="100" height="100" rx="22" fill="#FFD400" />
-            <g transform="rotate(-12 50 50)">
-              <path d="M34 22H80a8 8 0 0 1 8 8v40a8 8 0 0 1-8 8H34L14 50Z" fill="#fff" stroke="#1a1b1e" stroke-width="6" stroke-linejoin="round" />
-              <circle cx="29" cy="50" r="4.5" fill="#1a1b1e" />
-              <path d="M45 69 58 33 71 69M50 57h16" fill="none" stroke="#1a1b1e" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
-            </g>
-          </svg>
-          <span>{SITE.nome}</span>
-        </a>
-        {/* Abaixo de 40rem vira o botão "Menu" (details: abre sem JavaScript); de 40rem em diante a nav fica sempre à mostra. */}
-        <details class="menu">
-          <summary>
-            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
-              <path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        <div class="linha-marca">
+          <a class="marca" href="/">
+            {/* Logo "Etiqueta A" (docs/marca/logo-etiqueta.svg): cores fixas, igual no claro e no escuro. */}
+            <svg class="marca-icone" viewBox="0 0 100 100" width="32" height="32" aria-hidden="true" focusable="false">
+              <rect width="100" height="100" rx="22" fill="#FFD400" />
+              <g transform="rotate(-12 50 50)">
+                <path d="M34 22H80a8 8 0 0 1 8 8v40a8 8 0 0 1-8 8H34L14 50Z" fill="#fff" stroke="#1a1b1e" stroke-width="6" stroke-linejoin="round" />
+                <circle cx="29" cy="50" r="4.5" fill="#1a1b1e" />
+                <path d="M45 69 58 33 71 69M50 57h16" fill="none" stroke="#1a1b1e" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+              </g>
             </svg>
-            Menu
-          </summary>
-          <nav aria-label="Principal">
-            <ul>
-              <li><a href="/">Início</a></li>
-              <li><a href="/cupons">Cupons</a></li>
-              <li><a href="/como-funciona">Como funciona</a></li>
-            </ul>
-          </nav>
-        </details>
-        <div class="busca" data-busca role="search" hidden>
-          <label for="busca-campo" class="so-leitor">Buscar ofertas</label>
-          <input id="busca-campo" type="search" placeholder="Buscar ofertas" data-exemplos={JSON.stringify(EXEMPLOS_BUSCA)} autocomplete="off" aria-controls="busca-resultados" />
-          <p class="so-leitor" data-busca-status role="status"></p>
-          <ul id="busca-resultados" data-resultados hidden></ul>
+            <span>{SITE.nome}</span>
+          </a>
         </div>
+        {/* Funciona sem JavaScript: enviar abre /busca?q=. Com JavaScript, o campo ganha sugestões. */}
+        <form class="busca" action="/busca" method="get" role="search" data-busca>
+          <label for="q" class="so-leitor">Buscar ofertas</label>
+          <input id="q" name="q" type="search" placeholder="Buscar ofertas" data-exemplos={JSON.stringify(EXEMPLOS_BUSCA)} autocomplete="off" enterkeyhint="search" role="combobox" aria-autocomplete="list" aria-controls="busca-sugestoes" aria-expanded="false" />
+          <button type="submit" aria-label="Buscar"><Icone nome="buscar" tamanho={20} /></button>
+          <p class="so-leitor" data-busca-status role="status"></p>
+          <div id="busca-sugestoes" class="sugestoes" data-sugestoes role="region" aria-label="Sugestões de busca" hidden></div>
+        </form>
+        <NavPrincipal secao={secao} />
       </div>
     </header>
     <slot name="faixa" />
@@ -103,20 +104,71 @@ const canonica = new URL(Astro.url.pathname, SITE.url).href;
       <slot />
     </main>
     <footer class="rodape">
-      <div class="contido">
-        <p>O {SITE.nome} ganha uma pequena comissão quando você compra pelos links. O preço para você é o mesmo.</p>
-        <nav aria-label="Rodapé">
-          <ul>
-            <li><a href="/como-funciona">Como funciona</a></li>
-            <li><a href="/privacidade">Privacidade</a></li>
-            <li><a href="/termos">Termos</a></li>
-          </ul>
-        </nav>
+      <div class="contido grade-rodape">
+        <div class="rodape-marca">
+          <span class="marca-rodape">
+            <svg viewBox="0 0 100 100" width="28" height="28" aria-hidden="true" focusable="false">
+              <rect width="100" height="100" rx="22" fill="#FFD400" />
+              <g transform="rotate(-12 50 50)">
+                <path d="M34 22H80a8 8 0 0 1 8 8v40a8 8 0 0 1-8 8H34L14 50Z" fill="#fff" stroke="#1a1b1e" stroke-width="6" stroke-linejoin="round" />
+                <circle cx="29" cy="50" r="4.5" fill="#1a1b1e" />
+                <path d="M45 69 58 33 71 69M50 57h16" fill="none" stroke="#1a1b1e" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+              </g>
+            </svg>
+            {SITE.nome}
+          </span>
+          <p>Ofertas da Shopee e do Mercado Livre com o histórico de preço de 60 dias, para você saber se o desconto é de verdade.</p>
+        </div>
+        <div class="colunas">
+          <nav aria-label="Navegue">
+            <p class="titulo-coluna" aria-hidden="true">Navegue</p>
+            <ul>
+              <li><a href="/">Início</a></li>
+              <li><a href="/categorias">Categorias</a></li>
+              <li><a href="/cupons">Cupons</a></li>
+              <li><a href="/salvos">Salvos</a></li>
+            </ul>
+          </nav>
+          <nav aria-label="Sobre">
+            <p class="titulo-coluna" aria-hidden="true">Sobre</p>
+            <ul>
+              <li><a href="/como-funciona">Como funciona</a></li>
+              <li><a href="/privacidade">Privacidade</a></li>
+              <li><a href="/termos">Termos</a></li>
+            </ul>
+          </nav>
+        </div>
+        <div class="transparencia">
+          <Icone nome="escudo" tamanho={22} />
+          <p>
+            <strong>Transparência:</strong> o {SITE.nome} ganha uma pequena comissão quando você compra pelos links das lojas. O preço para você é o mesmo, e a comissão nunca muda qual oferta aparece primeiro.
+          </p>
+        </div>
+        <div class="base-rodape">
+          <span>© 2026 {SITE.nome}</span>
+          <span>Preço e estoque podem mudar a qualquer momento. Confira sempre na loja.</span>
+        </div>
       </div>
     </footer>
+    {/* Ficha rápida da oferta (scripts/ficha.ts): vazia até um card abrir; o conteúdo vem do [data-ficha] de /oferta/slug. */}
+    <dialog class="gaveta gaveta-centro ficha" data-ficha-dialogo aria-labelledby="ficha-titulo">
+      <div data-alca aria-hidden="true"></div>
+      <button type="button" class="fechar-ficha" data-fechar aria-label="Fechar"><Icone nome="fechar" tamanho={22} /></button>
+      <div class="gaveta-corpo" data-ficha-corpo></div>
+    </dialog>
+    {/* Aviso curto (ex.: "Salvo em Salvos" + Desfazer). O texto e o botão são preenchidos por scripts/aviso.ts. */}
+    {/* popover manual: o JS o põe na camada de cima (acima até da ficha aberta); sem JS ele não aparece, e nem é preciso. */}
+    <div class="aviso-flutuante" role="status" aria-live="polite" popover="manual">
+      <span data-aviso-texto></span>
+      <button type="button" data-aviso-desfazer hidden>Desfazer</button>
+    </div>
     <script>
       import "../scripts/busca";
       import "../scripts/animacoes";
+      import "../scripts/cabecalho";
+      import "../scripts/contador-salvos";
+      import "../scripts/aviso";
+      import "../scripts/ficha";
     </script>
   </body>
 </html>
@@ -130,59 +182,40 @@ const canonica = new URL(Astro.url.pathname, SITE.url).href;
     background: var(--destaque);
     color: var(--texto-sobre-destaque);
     font-weight: 600;
-    z-index: 10;
+    z-index: 50;
   }
   .pular:focus { top: 0.5rem; }
-  .faixa { height: 4px; background: var(--destaque); }
-  .topo { border-bottom: 1px solid var(--linha); }
-  .barra {
+  /*
+   * Cabeçalho fixo no topo (sticky). No celular a linha do logo vive acima do "top" negativo: rolando, ela sai de cena
+   * e só a busca fica presa. Assim nada muda de tamanho enquanto rola (sem pular, sem laço com a classe "recolhido").
+   * Nada de transform, filter ou backdrop-filter aqui: quebrariam o position:fixed da barra de baixo (que é filha deste header).
+   */
+  .topo {
+    --faixa: 0.25rem;
+    --linha-marca: 3.25rem;
+    position: sticky;
+    top: calc(-1 * (var(--faixa) + var(--linha-marca)));
+    z-index: 20;
+    background: var(--fundo);
+    border-bottom: 1px solid var(--linha);
+  }
+  .faixa { height: var(--faixa); background: var(--destaque); }
+  .barra { display: flex; flex-direction: column; }
+  .linha-marca {
     display: flex;
-    flex-wrap: nowrap;
     align-items: center;
-    justify-content: space-between;
-    gap: 0 var(--espaco-3);
+    height: var(--linha-marca);
+    transition: opacity var(--dur-media) var(--suave), visibility 0s linear var(--dur-media);
   }
-  /* Celular: linha 1 = logo + botão Menu; linha 2 = busca. A lista de links abre sobre o conteúdo, sem empurrar a busca. */
-  @media (max-width: 39.999rem) {
-    .barra { flex-wrap: wrap; }
-    .busca { flex: 1 1 100%; max-width: none; order: 3; }
-    .menu { position: relative; flex: none; }
-    .menu nav {
-      position: absolute;
-      right: 0;
-      top: 100%;
-      z-index: 6;
-      min-width: 12rem;
-      padding: 0.25rem 0.5rem;
-      background: var(--fundo);
-      border: 1px solid var(--texto-2);
-      border-radius: var(--raio-botao);
-    }
-    .menu nav ul { flex-direction: column; flex-wrap: nowrap; gap: 0; }
-    .menu nav a { display: flex; }
-  }
-  .menu { flex: none; }
-  .menu summary {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    min-height: 44px;
-    min-width: 44px;
-    padding: 0 var(--espaco-2);
-    border: 1px solid var(--linha);
-    border-radius: var(--raio-botao);
-    background: var(--superficie);
-    font-weight: 600;
-    cursor: pointer;
-    list-style: none;
-  }
-  .menu summary::-webkit-details-marker { display: none; }
-  /* Com ::details-content dá para mostrar o conteúdo mesmo fechado; sem ele (navegador antigo) o botão Menu fica em todas as larguras. */
-  @supports selector(::details-content) {
-    @media (min-width: 40rem) {
-      .menu summary { display: none; }
-      .menu::details-content { content-visibility: visible; }
-    }
+  .recolhido .linha-marca { opacity: 0; visibility: hidden; }
+  .busca { margin-bottom: 0.5rem; }
+  /* PC: uma linha só: logo, busca larga e links com ícone. */
+  @media (min-width: 64rem) {
+    .topo { top: 0; }
+    .barra { flex-direction: row; align-items: center; gap: var(--espaco-3); min-height: 4rem; }
+    .linha-marca { height: auto; flex: none; }
+    .recolhido .linha-marca { opacity: 1; visibility: visible; }
+    .busca { flex: 1 1 auto; max-width: 40rem; margin: 0; }
   }
   .marca {
     font-family: var(--fonte-titulo);
@@ -211,13 +244,12 @@ const canonica = new URL(Astro.url.pathname, SITE.url).href;
   @media (prefers-reduced-motion: reduce) {
     .marca-icone, .marca:hover .marca-icone { animation: none; }
     .busca input { transition: none; }
+    .linha-marca { transition: none; }
   }
-  nav ul { display: flex; flex-wrap: wrap; gap: 0 var(--espaco-2); list-style: none; margin: 0; padding: 0; }
-  nav a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 0.25rem; }
-  .busca { position: relative; flex: 1 1 10rem; min-width: 0; max-width: 24rem; margin-block: 0.25rem; }
-  .busca[hidden] { display: none; }
+  .busca { position: relative; display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
   .busca input {
-    width: 100%;
+    flex: 1 1 auto;
+    min-width: 0;
     min-height: 44px;
     padding: 0 1rem;
     font: inherit;
@@ -232,28 +264,102 @@ const canonica = new URL(Astro.url.pathname, SITE.url).href;
     box-shadow: 0 0 0 4px color-mix(in srgb, var(--destaque) 20%, transparent);
   }
   .busca input:not(:focus) { outline: 1px solid var(--texto-2); outline-offset: -1px; }
-  #busca-resultados {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 100%;
-    z-index: 5;
-    margin: 0.25rem 0 0;
-    padding: 0.25rem;
-    list-style: none;
-    background: var(--fundo);
-    border: 1px solid var(--texto-2);
-    border-radius: var(--raio);
+  .busca button {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--raio-pilula);
+    background: var(--destaque);
+    color: var(--texto-sobre-destaque);
+    cursor: pointer;
+    transition: transform var(--dur-rapida) var(--mola);
   }
-  #busca-resultados[hidden] { display: none; }
-  #busca-resultados a { display: flex; align-items: center; min-height: 44px; padding: 0 0.5rem; text-decoration: none; }
-  #busca-resultados a:hover { background: var(--superficie); }
+  .busca button:active { transform: scale(0.92); }
   main { min-height: 60vh; padding-block: var(--espaco-3) var(--espaco-4); }
   main:focus { outline: none; }
   .rodape { border-top: 1px solid var(--linha); padding-block: var(--espaco-3); color: var(--texto-2); font-size: var(--t-14); }
-  .rodape .contido { display: grid; gap: var(--espaco-1); }
-  .rodape p { margin: 0; max-width: 60ch; }
-  .rodape a { color: var(--texto); }
+  .grade-rodape { display: grid; gap: var(--espaco-3); }
+  .rodape p { margin: 0; }
+  .marca-rodape { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--texto); font-family: var(--fonte-titulo); font-size: var(--t-20); }
+  .marca-rodape svg { transform: rotate(-8deg); }
+  .rodape-marca p { margin-top: 0.5rem; max-width: 42ch; }
+  .colunas { display: grid; grid-template-columns: 1fr 1fr; gap: var(--espaco-2); align-content: start; }
+  .titulo-coluna { margin-bottom: 0.25rem !important; color: var(--texto); font-size: 0.8125rem; font-weight: 700; }
+  .rodape ul { display: grid; list-style: none; margin: 0; padding: 0; }
+  .rodape a { display: inline-flex; align-items: center; min-height: 44px; color: var(--texto-2); text-decoration: none; }
+  .rodape a:hover { color: var(--texto); text-decoration: underline; text-underline-offset: 0.2em; }
+  .transparencia { display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.875rem 1rem; border-radius: var(--raio-card); background: var(--superficie); line-height: 1.5; }
+  .transparencia :global(.icone) { flex: none; margin-top: 1px; color: var(--desconto-real); }
+  .transparencia strong { color: var(--texto); }
+  .base-rodape { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.375rem 1rem; padding-top: 0.75rem; border-top: 1px solid var(--linha); font-size: 0.8125rem; }
+  @media (min-width: 64rem) {
+    .grade-rodape { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.4fr); align-items: start; gap: var(--espaco-4) var(--espaco-3); }
+    .base-rodape { grid-column: 1 / -1; }
+  }
+  /* Celular: acima da barra de baixo e da área segura. PC: canto inferior direito. */
+  .aviso-flutuante {
+    position: fixed;
+    z-index: 40;
+    /* Desfaz o estilo padrão de [popover] (borda, margem automática, inset 0, overflow). */
+    inset: auto;
+    margin: 0;
+    border: 0;
+    overflow: visible;
+    left: 50%;
+    bottom: calc(var(--altura-barra) + env(safe-area-inset-bottom, 0px) + 0.75rem);
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: max-content;
+    max-width: calc(100vw - 2rem);
+    padding: 0.25rem 0.5rem 0.25rem 1rem;
+    border-radius: var(--raio-pilula);
+    background: var(--texto);
+    color: var(--fundo);
+    font-size: var(--t-14);
+    font-weight: 600;
+    box-shadow: 0 10px 28px -10px rgb(0 0 0 / 0.5);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translate(-50%, 0.75rem);
+    transition: opacity var(--dur-media) var(--suave), transform var(--dur-media) var(--mola), visibility 0s linear var(--dur-media);
+  }
+  .aviso-flutuante.aberto {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translate(-50%, 0);
+    transition-delay: 0s;
+  }
+  .aviso-flutuante button {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 0.75rem;
+    border: 0;
+    border-radius: var(--raio-pilula);
+    background: transparent;
+    color: var(--destaque);
+    font: inherit;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .aviso-flutuante button[hidden] { display: none; }
+  .aviso-flutuante:not(:has(button:not([hidden]))) { padding-block: 0.75rem; padding-right: 1rem; }
+  @media (min-width: 64rem) {
+    .aviso-flutuante { left: auto; right: 1.5rem; bottom: 1.5rem; transform: translate(0, 0.75rem); }
+    .aviso-flutuante.aberto { transform: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .aviso-flutuante { transition: none; }
+  }
   .demonstracao {
     display: flex;
     align-items: center;

@@ -1,46 +1,74 @@
 ---
 import type { OfertaPublica } from "@achadao/dados";
 import { descreverHistorico, formatarPreco } from "../lib/formato";
-import { ALTURA, LARGURA, calcularGeometria } from "../lib/grafico";
+import { ALTURA, LARGURA, calcularGeometria, rotuloDia } from "../lib/grafico";
+import "../estilos/grafico.css";
 
 interface Props {
   oferta: OfertaPublica;
+  /** Com um id, o título vira um <h2 id> (a seção da página aponta para ele com aria-labelledby). Sem id, é um parágrafo. */
+  idTitulo?: string;
 }
-const { oferta } = Astro.props;
+const { oferta, idTitulo } = Astro.props;
+const TITULO = "Preço por dia (R$) nos últimos 60 dias";
 const tipico = oferta.selo.precoTipico;
 const g = calcularGeometria(oferta.historico, tipico);
 const descricao = descreverHistorico(oferta.historico);
-const rotulo = tipico === null ? null : `Preço típico ${formatarPreco(tipico)}`;
+const centavos = (v: number) => formatarPreco(v).replace(/ /g, " ");
+const resumo = g
+  ? [
+      "Gráfico do preço por dia nos últimos 60 dias.",
+      tipico === null ? null : `Típico ${formatarPreco(tipico)},`,
+      g.menor ? `menor ${formatarPreco(g.menor.preco)} em ${rotuloDia(g.menor.dia, false)},` : "menor preço é o de hoje,",
+      `hoje ${formatarPreco(g.dias.at(-1)!.preco)}.`,
+    ]
+      .filter(Boolean)
+      .join(" ")
+  : "";
+const dadosBalao = g ? JSON.stringify(g.dias.map((d) => ({ x: +d.x.toFixed(1), y: +d.y.toFixed(1), t: `${rotuloDia(d.dia, false)} · ${centavos(d.preco)}` }))) : "";
 ---
 
 {g ? (
-  <figure class="grafico">
-    <svg viewBox={`0 0 ${LARGURA} ${ALTURA}`} role="img" aria-label={descricao} preserveAspectRatio="xMidYMid meet">
-      {g.yMediana !== null && (
+  <figure class="grafico" data-grafico data-dias={dadosBalao} data-largura={LARGURA}>
+    {idTitulo ? <h2 class="titulo" id={idTitulo}>{TITULO}</h2> : <p class="titulo">{TITULO}</p>}
+    <svg viewBox={`0 0 ${LARGURA} ${ALTURA}`} role="img" aria-label={resumo} preserveAspectRatio="xMidYMid meet">
+      {g.ticksY.map((t) => (
         <>
-          <line class="mediana" x1="16" x2={LARGURA - 16} y1={g.yMediana} y2={g.yMediana} stroke-width="2" stroke-dasharray="6 6" />
-          {/* Legenda no topo à esquerda (faixa livre acima do pico máximo), com amostra tracejada, longe da linha de preço. */}
-          <line class="mediana" x1="16" x2="44" y1="12" y2="12" stroke-width="2" stroke-dasharray="6 6" />
-          <text class="rotulo" x="52" y="17">{rotulo}</text>
+          <line class="grade" x1={g.area.esquerda} x2={g.area.direita} y1={t.y} y2={t.y} stroke-width="1" />
+          <text class="eixo" x={g.area.esquerda - 8} y={t.y + 5} text-anchor="end">{t.rotulo}</text>
         </>
+      ))}
+      {g.ticksX.map((t) => (
+        <text class="eixo" x={t.x} y={ALTURA - 8} text-anchor={t.ancora}>{t.rotulo}</text>
+      ))}
+      {g.yMediana !== null && (
+        <line class="mediana" x1={g.area.esquerda} x2={g.area.direita} y1={g.yMediana} y2={g.yMediana} stroke-width="2" stroke-dasharray="6 6" />
       )}
       <polyline class="linha-preco" points={g.pontos} fill="none" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+      {g.menor && <circle class="menor" cx={g.menor.x} cy={g.menor.y} r="6" stroke-width="3" />}
       <circle class="ponto" cx={g.ultimo.x} cy={g.ultimo.y} r="5" />
+      <g class="balao" visibility="hidden" data-balao>
+        <line class="balao-linha" y1={g.area.topo} y2={g.area.base} stroke-width="1" />
+        <circle class="balao-ponto" r="5" stroke-width="2" />
+        <rect class="balao-caixa" rx="6" height="26" />
+        <text class="balao-texto"></text>
+      </g>
+      <rect class="alvo" x={g.area.esquerda} y="0" width={g.area.direita - g.area.esquerda} height={g.area.base} fill="transparent" />
     </svg>
+    <div class="legenda">
+      {tipico !== null && <span><span class="amostra" aria-hidden="true">- - -</span> típico {formatarPreco(tipico)}</span>}
+      {g.menor && <span><span class="aro" aria-hidden="true">○</span> menor: {formatarPreco(g.menor.preco)} em {rotuloDia(g.menor.dia, false)}</span>}
+    </div>
+    <p class="dica" hidden data-dica>Toque ou passe o mouse no gráfico para ver cada dia</p>
     <figcaption>{descricao}</figcaption>
   </figure>
 ) : (
-  <p class="vazio">Histórico em formação. O gráfico aparece quando houver preços de mais de um dia.</p>
+  <div class="grafico-vazio">
+    {idTitulo ? <h2 class="titulo" id={idTitulo}>{TITULO}</h2> : <p class="titulo">{TITULO}</p>}
+    <p>Histórico em formação. O gráfico aparece quando houver preços de mais de um dia.</p>
+  </div>
 )}
 
-<style>
-  /* 800px = 320px de altura na proporção 600x240: o desenho preenche o svg, sem faixas vazias nas laterais. */
-  .grafico { margin: 0; max-width: 50rem; }
-  svg { display: block; width: 100%; height: auto; }
-  .linha-preco { stroke: var(--preco); }
-  .ponto { fill: var(--preco); }
-  .mediana { stroke: var(--texto-2); }
-  .rotulo { fill: var(--texto-2); font-family: var(--fonte-texto); font-size: 14px; paint-order: stroke; stroke: var(--fundo); stroke-width: 4px; stroke-linejoin: round; }
-  figcaption, .vazio { color: var(--texto-2); font-size: var(--t-14); margin-top: var(--espaco-1); }
-  .vazio { margin: 0; }
-</style>
+<script>
+  import "../scripts/grafico";
+</script>

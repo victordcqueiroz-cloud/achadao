@@ -1,14 +1,41 @@
 ---
 import Pagina from "../componentes/Pagina.astro";
 import { SITE } from "@achadao/core";
+import Icone from "../componentes/Icone.astro";
+import ExemplosSelo from "../componentes/ExemplosSelo.astro";
 ---
 
-<Pagina titulo="Como funciona" descricao={`Como o ${SITE.nome} confere descontos, mostra o histórico de preços e ganha comissão.`}>
+<Pagina secao="mais" titulo="Como funciona" descricao={`Como o ${SITE.nome} confere descontos, mostra o histórico de preços e ganha comissão.`}>
   <h1>Como funciona</h1>
   <p>
     O {SITE.nome} mostra se o desconto de uma oferta é de verdade. Em vez de confiar no "de R$ 300 por R$ 150" que a loja
     anuncia, guardamos o preço de cada produto ao longo do tempo e comparamos com ele.
   </p>
+
+  <h2 id="h-passos">Em três passos</h2>
+  <ol class="passos" data-passos aria-labelledby="h-passos">
+    <li>
+      <span class="ic"><Icone nome="relogio" tamanho={22} /></span>
+      <div>
+        <h3>Guardamos o preço</h3>
+        <p>Toda vez que conferimos uma oferta, anotamos o preço dela. Assim cada produto ganha um histórico de 60 dias.</p>
+      </div>
+    </li>
+    <li>
+      <span class="ic"><Icone nome="filtros" tamanho={22} /></span>
+      <div>
+        <h3>Comparamos com o típico</h3>
+        <p>O preço de hoje é comparado com o preço típico desse histórico, e não com o "de" que a loja anuncia.</p>
+      </div>
+    </li>
+    <li>
+      <span class="ic"><Icone nome="escudo" tamanho={22} /></span>
+      <div>
+        <h3>Mostramos o selo</h3>
+        <p>O selo diz o que encontramos: menor preço, desconto real, preço normal, desconto maquiado ou histórico em formação.</p>
+      </div>
+    </li>
+  </ol>
 
   <h2>Como conferimos o desconto</h2>
   <p>
@@ -35,6 +62,12 @@ import { SITE } from "@achadao/core";
     mostrar ou não uma oferta.
   </p>
 
+  <h2 id="h-exemplos">Exemplos de selos</h2>
+  <p>Os números abaixo são inventados, só para mostrar como cada selo aparece. Nenhum deles é uma oferta do site.</p>
+  <div class="exemplos-bloco">
+    <ExemplosSelo />
+  </div>
+
   <h2>O que fazer em caso de erro</h2>
   <p>
     Preços mudam rápido e podem ficar desatualizados entre uma conferência e outra. Cada oferta mostra a hora da última
@@ -42,3 +75,31 @@ import { SITE } from "@achadao/core";
   </p>
   <p>Veja também a <a href="/privacidade">Privacidade</a> e os <a href="/termos">Termos</a>.</p>
 </Pagina>
+
+<style>
+  .passos { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--espaco-2); counter-reset: passo; }
+  .passos li { counter-increment: passo; display: grid; grid-template-columns: auto 1fr; gap: 0.75rem; align-items: start; padding: var(--espaco-2); border-radius: var(--raio-card); background: var(--superficie); position: relative; }
+  .passos li::before {
+    content: counter(passo);
+    position: absolute;
+    top: -0.5rem;
+    left: -0.25rem;
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    background: var(--texto);
+    color: var(--fundo);
+    font-size: var(--t-14);
+    font-weight: 800;
+  }
+  .ic { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 0.875rem; background: var(--fundo); }
+  .passos h3 { margin: 0 0 0.25rem; font-size: var(--t-16); }
+  .passos p { margin: 0; color: var(--texto-2); font-size: var(--t-14); }
+  .exemplos-bloco :global(.exemplo) { background: var(--superficie); }
+  @media (min-width: 64rem) {
+    .passos { grid-template-columns: repeat(3, 1fr); }
+    .passos li { grid-template-columns: 1fr; }
+  }
+</style>

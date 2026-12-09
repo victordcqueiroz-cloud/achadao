@@ -32,3 +32,11 @@ export function descreverFrete(frete: number | null): string {
   if (frete === null) return "Frete: consulte na loja"; // a loja não informa: nunca dizer "grátis"
   return frete === 0 ? "Frete grátis" : `Frete ${formatarPreco(frete)}`;
 }
+
+const HORA_SP = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+
+/** "HH:MM" no fuso America/Sao_Paulo, ou null se o instante não for uma data válida (nunca inventa hora). */
+export function formatarHoraSaoPaulo(iso: string): string | null {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? null : HORA_SP.format(d);
+}

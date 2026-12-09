@@ -101,6 +101,9 @@ test("a página inicial: vitrines presentes têm ofertas, sem produto repetido e
   const vitrines = page.locator("section[data-vitrine]");
   const total = await vitrines.count();
   const vistos = new Set<string>();
+  // O destaque também conta: nenhum produto dele reaparece nas vitrines.
+  const destaque = await page.locator("a.destaque-corpo").getAttribute("href");
+  if (destaque) vistos.add(destaque);
   for (let i = 0; i < total; i++) {
     const links = await vitrines.nth(i).locator("li a[href^='/oferta/']").evaluateAll((els) => els.map((e) => e.getAttribute("href") ?? ""));
     expect(links.length, `vitrine ${i} sem ofertas`).toBeGreaterThan(0);
@@ -112,8 +115,8 @@ test("a página inicial: vitrines presentes têm ofertas, sem produto repetido e
   // Com quedas na faixa, algo foi promovido: o destaque ou ao menos uma vitrine (se a única queda virou o
   // destaque, as duas vitrines ficam legitimamente vazias).
   if ((await page.locator("[data-faixa] li").count()) > 0) {
-    const destaque = await page.locator("section.destaque").count();
-    expect(destaque + total).toBeGreaterThan(0);
+    const temDestaque = await page.locator("section.destaque").count();
+    expect(temDestaque + total).toBeGreaterThan(0);
   }
 });
 
@@ -128,7 +131,7 @@ test.describe("filtros, busca e favoritos", () => {
     await page.reload();
     await expect(page.locator(`[data-lista] button[data-favorito="${slug}"]`)).toHaveAttribute("aria-pressed", "true");
 
-    await page.getByLabel("Só favoritos").check();
+    await page.getByRole("checkbox", { name: "Só favoritos" }).check();
     await expect(page.locator("[data-lista] > li:not([hidden])")).toHaveCount(1);
   });
 
@@ -151,7 +154,7 @@ test.describe("filtros, busca e favoritos", () => {
     await page.goto("/");
     const visiveis = page.locator("[data-lista] > li:not([hidden])");
     const antes = await visiveis.count();
-    await page.getByLabel("Frete grátis").check();
+    await page.getByRole("checkbox", { name: "Frete grátis" }).check();
     const depois = await visiveis.count();
     expect(depois).toBeLessThanOrEqual(antes);
     for (const li of await visiveis.all()) await expect(li).toHaveAttribute("data-frete", "0");
@@ -170,11 +173,11 @@ test.describe("filtros, busca e favoritos", () => {
     page.on("request", (r) => pedidos.push(r.url()));
     await page.goto("/");
     expect(pedidos.some((u) => u.endsWith("/busca.json"))).toBe(false);
-    const campo = page.getByRole("searchbox", { name: "Buscar ofertas" });
+    const campo = page.getByRole("combobox", { name: "Buscar ofertas" });
     await campo.focus();
     await expect.poll(() => pedidos.some((u) => u.endsWith("/busca.json"))).toBe(true);
     await campo.fill("a");
-    await expect(page.locator("[data-resultados] a").first()).toBeVisible();
+    await expect(page.locator("[data-sugestoes] a[href^='/oferta/']").first()).toBeVisible();
   });
 });
 

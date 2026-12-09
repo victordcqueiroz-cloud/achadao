@@ -1,6 +1,8 @@
 ---
 import type { OfertaPublica } from "@achadao/dados";
 import CardOferta from "./CardOferta.astro";
+import Icone from "./Icone.astro";
+import IconeCategoria from "./IconeCategoria.astro";
 
 interface Props {
   id: string;
@@ -8,21 +10,86 @@ interface Props {
   ofertas: OfertaPublica[];
   /** Slugs das ofertas em queda: esses cards ganham "Caiu agora". Não passe na vitrine das próprias quedas, que já se chama assim. */
   quedas?: ReadonlySet<string>;
+  /** "grade" (padrão) quebra em linhas; "trilho" é uma fila que rola para o lado, com setas no PC. */
+  variante?: "trilho" | "grade";
+  /** Bloco escuro (Achados gamer). */
+  escura?: boolean;
+  /** Link "Ver tudo" no cabeçalho. */
+  verTudo?: string;
+  /** Slug de uma categoria: o ícone dela aparece ao lado do título. */
+  icone?: string;
 }
-const { id, titulo, ofertas, quedas } = Astro.props;
+const { id, titulo, ofertas, quedas, variante = "grade", escura = false, verTudo, icone } = Astro.props;
+const trilho = variante === "trilho";
 ---
 
 {ofertas.length > 0 && (
-  <section aria-labelledby={id} data-vitrine={id}>
-    <h2 id={id}>{titulo}</h2>
-    <ul class="grade">
+  <section class:list={["vitrine", { escura }]} aria-labelledby={id} data-vitrine={id}>
+    <div class="cab">
+      <h2 id={id}>
+        {icone && <IconeCategoria slug={icone} />}
+        {titulo}
+      </h2>
+      <div class="dir">
+        {trilho && (
+          <div class="setas">
+            {/* Nascem escondidas: trilhos.ts mostra (sem JavaScript o trilho rola pelo scroll). O CSS só as exibe de 64rem em diante. */}
+            <button type="button" class="seta-trilho" data-trilho-anterior hidden>
+              <Icone nome="esquerda" />
+              <span class="so-leitor">Voltar em {titulo}</span>
+            </button>
+            <button type="button" class="seta-trilho" data-trilho-proximo hidden>
+              <Icone nome="direita" />
+              <span class="so-leitor">Avançar em {titulo}</span>
+            </button>
+          </div>
+        )}
+        {verTudo && <a class="ver-tudo" href={verTudo}>Ver tudo<span class="so-leitor"> em {titulo}</span></a>}
+      </div>
+    </div>
+    <ul class={trilho ? "trilho" : "grade"} data-trilho={trilho ? "" : undefined}>
       {ofertas.map((o) => <li><CardOferta oferta={o} caiu={quedas?.has(o.slug) ?? false} /></li>)}
     </ul>
   </section>
 )}
 
+<script>
+  import "../scripts/trilhos";
+</script>
+
 <style>
-  h2 { margin: 0 0 var(--espaco-2); font-size: var(--t-20); }
+  .cab { display: flex; align-items: center; justify-content: space-between; gap: var(--espaco-2); margin-bottom: var(--espaco-1); }
+  h2 { display: flex; align-items: center; gap: 0.6rem; margin: 0; font-size: var(--t-20); }
+  h2 :global(.cat-ic) { width: 2rem; height: 2rem; }
+  .dir { display: flex; align-items: center; gap: var(--espaco-2); }
+  .setas { display: none; gap: 0.4rem; }
+  .seta-trilho {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--superficie);
+    color: var(--texto);
+    cursor: pointer;
+    transition: transform var(--dur-rapida) var(--mola), background-color var(--dur-rapida);
+  }
+  .seta-trilho[hidden] { display: none; }
+  .seta-trilho:active:not(:disabled) { transform: scale(0.9); }
+  .seta-trilho:disabled { opacity: 0.4; cursor: default; }
+  @media (hover: hover) { .seta-trilho:hover:not(:disabled) { background: var(--linha); } }
+  .ver-tudo {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    font-size: var(--t-14);
+    font-weight: 600;
+    color: var(--texto-2);
+  }
+  .ver-tudo:hover { color: var(--texto); }
+
   .grade {
     list-style: none;
     margin: 0;
@@ -30,5 +97,62 @@ const { id, titulo, ofertas, quedas } = Astro.props;
     display: grid;
     gap: var(--espaco-2);
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  }
+
+  /* Trilho: celular mostra um card e meio (o próximo espia); o respiro de 4px deixa o foco e a sombra à mostra. */
+  .trilho {
+    --gap: 0.75rem;
+    list-style: none;
+    margin: 0;
+    padding: 0.5rem 4px 1rem;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: clamp(14rem, 72%, 17rem);
+    gap: var(--gap);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 4px;
+    scrollbar-width: none;
+  }
+  .trilho::-webkit-scrollbar { display: none; }
+  .trilho > li { min-width: 0; scroll-snap-align: start; }
+  @media (min-width: 37.5rem) {
+    .trilho { grid-auto-columns: minmax(13rem, 30%); }
+  }
+  @media (min-width: 64rem) {
+    .trilho {
+      --gap: 0.875rem;
+      grid-auto-columns: max(14rem, calc((100% - 5 * var(--gap)) / 6));
+      /* Sem JavaScript a barra de rolagem é o único jeito de saber que há mais: aparece fina. */
+      scrollbar-width: thin;
+    }
+    .trilho::-webkit-scrollbar { display: initial; height: 8px; }
+    .setas { display: flex; }
+  }
+
+  /* Bloco escuro: só troca as variáveis, e o card (que usa as mesmas) acompanha. */
+  .escura {
+    --superficie: #221c30;
+    --fundo: #2b2340;
+    --linha: #332a49;
+    --texto: #ffffff;
+    --texto-2: #cfc9e6;
+    --preco: #ff8a96;
+    --desconto-real: #3dd68c;
+    --desconto-maquiado: #ffa552;
+    color-scheme: dark;
+    background: #16121f;
+    color: var(--texto);
+    border-radius: var(--raio-card);
+    padding: var(--espaco-2) var(--espaco-2) var(--espaco-1);
+    margin-block: var(--espaco-1);
+  }
+  .escura .seta-trilho { background: #2b2340; }
+  @media (hover: hover) { .escura .seta-trilho:hover:not(:disabled) { background: #3a2f55; } }
+  .escura .ver-tudo { color: #cfc9e6; }
+  .escura .ver-tudo:hover { color: #fff; }
+  @media (min-width: 64rem) {
+    .escura { border-radius: 28px; padding: var(--espaco-3) var(--espaco-3) var(--espaco-2); }
   }
 </style>

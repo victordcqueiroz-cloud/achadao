@@ -1,4 +1,4 @@
-/* Paleta do spec 7.8. Claro/escuro via light-dark(); data-theme força um dos dois. */
+/* Paleta do spec 7.8. Claro/escuro via light-dark(); data-tema (de /tema.js) força um dos dois. */
 :root {
   color-scheme: light dark;
 
@@ -39,15 +39,27 @@
   --dur-rapida: .2s;
   --dur-media: .35s;
   --dur-lenta: .6s;
-  --largura: 72rem;
+  --largura: 120rem;
+  /* Altura da barra de navegação de baixo (celular), sem a área segura. O body reserva esse espaço. */
+  --altura-barra: 4.375rem;
+  /* Altura do que fica preso no topo ao rolar: celular, só a busca (a linha do logo sai de cena); PC, o cabeçalho de uma linha. */
+  --topo-fixo: 3.3125rem;
+  /* Altura da barra de filtros presa abaixo do cabeçalho (Filtros.astro), com a folga de baixo. */
+  --altura-barra-filtros: 3.5rem;
+}
+@media (min-width: 64rem) {
+  :root { --topo-fixo: 4.3125rem; }
 }
 
-:root[data-theme="light"] { color-scheme: light; }
-:root[data-theme="dark"] { color-scheme: dark; }
+:root[data-tema="claro"] { color-scheme: light; }
+:root[data-tema="escuro"] { color-scheme: dark; }
+
+/* Com a barra de filtros visível, o foco/âncora também não pode ficar atrás dela. */
+html:has([data-barra]:not([hidden])) { scroll-padding-top: calc(var(--topo-fixo) + var(--altura-barra-filtros) + 0.5rem); }
 
 *, *::before, *::after { box-sizing: border-box; }
 
-html { -webkit-text-size-adjust: 100%; }
+html { scrollbar-gutter: stable; /* a rolagem do body travada (gavetas) não faz o layout pular */ -webkit-text-size-adjust: 100%; scroll-padding-top: 5rem; }
 
 body {
   margin: 0;
@@ -57,6 +69,21 @@ body {
   font-size: var(--t-16);
   line-height: 1.55;
   overflow-wrap: anywhere;
+}
+
+/* Tela muito larga: a página inteira (aviso, cabeçalho, conteúdo e rodapé) fica numa coluna centralizada de 120rem, com bordas laterais finas. */
+@media (min-width: 120rem) {
+  html { scrollbar-gutter: stable both-edges; } /* simétrico: a coluna central continua exatamente no meio */
+  body {
+    max-width: var(--largura);
+    margin-inline: auto;
+    border-inline: 1px solid var(--linha);
+  }
+}
+
+/* Celular: a barra de baixo é fixa, então o fim da página ganha o espaço dela mais a área segura do iPhone. */
+@media (max-width: 63.999rem) {
+  body { padding-bottom: calc(var(--altura-barra) + env(safe-area-inset-bottom, 0px)); }
 }
 
 img, svg { max-width: 100%; }
