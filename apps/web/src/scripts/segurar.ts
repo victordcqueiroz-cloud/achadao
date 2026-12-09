@@ -94,7 +94,7 @@ function encheu(s: Segurando, agua: HTMLElement, jaSalvo: boolean): void {
     agua.classList.add("sai");
     setTimeout(() => {
       agua.remove();
-      s.card.classList.remove("segurando");
+      if (atual?.card !== s.card) s.card.classList.remove("segurando"); // não mexe se o card já está sendo segurado de novo
     }, 360);
   }, 900);
 }
@@ -175,7 +175,7 @@ function agendarDica(): void {
     // sem leitura: mostra a dica mesmo assim
   }
   setTimeout(() => {
-    if (dicaVista || atual) return;
+    if (dicaVista || atual || document.querySelector(".aviso-flutuante.aberto")) return; // não troca um aviso aberto (perderia o Desfazer)
     mostrarAviso("Dica: segure um card para salvar na sua lista");
     marcarDicaVista();
   }, DICA_ESPERA_MS);

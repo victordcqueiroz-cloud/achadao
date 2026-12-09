@@ -144,7 +144,7 @@ test("com localStorage bloqueado (setItem lança) segurar ainda mostra a água e
   expect(erros).toEqual([]);
 });
 
-test("clique com Ctrl numa oferta depois de um segurar não é engolido e o menu de toque longo é cancelado só no card", async ({ page }) => {
+test("depois de um segurar o menu de toque longo é cancelado só dentro do card e um toque novo abre a oferta", async ({ page }) => {
   await abrir(page);
   await pressionar(page);
   await page.waitForTimeout(1000);
@@ -162,4 +162,46 @@ test("clique com Ctrl numa oferta depois de um segurar não é engolido e o menu
   await page.waitForTimeout(1000);
   await page.mouse.click(caixa.x + caixa.width / 2, caixa.y + caixa.height * 0.45);
   await expect(page).toHaveURL(/\/oferta\//);
+});
+
+test("Ctrl-clique logo depois de um segurar não é engolido (abre a oferta em outra aba)", async ({ page, context }) => {
+  await abrir(page);
+  const url = page.url();
+  const caixa0 = await (async () => {
+    await primeiroCard(page).scrollIntoViewIfNeeded();
+    return (await primeiroCard(page).boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+  })();
+  await pressionar(page);
+  await page.waitForTimeout(1000);
+  await page.mouse.up();
+  const nova = context.waitForEvent("page", { timeout: 3000 });
+  await page.keyboard.down("Control");
+  await page.mouse.click(caixa0.x + caixa0.width / 2, caixa0.y + caixa0.height * 0.45);
+  await page.keyboard.up("Control");
+  const aba = await nova;
+  expect(aba.url()).toMatch(/\/oferta\//);
+  expect(page.url()).toBe(url);
+});
+
+test("segurar o coração ou o centro de Ver oferta não começa a água", async ({ page }) => {
+  await abrir(page);
+  await page.evaluate(() => document.addEventListener("click", (e) => e.preventDefault(), true));
+  const card = primeiroCard(page);
+  await card.scrollIntoViewIfNeeded();
+  for (const alvo of [card.locator("button[data-favorito]"), card.locator(".ver")]) {
+    const c = (await alvo.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+    await page.mouse.move(c.x + c.width / 2, c.y + c.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(300);
+    await expect(page.locator(".agua")).toHaveCount(0);
+    await page.mouse.up();
+  }
+});
+
+test("a dica não troca um aviso aberto", async ({ page }) => {
+  await page.goto("/");
+  await primeiroCard(page).locator("button[data-favorito]").click();
+  await expect(aviso(page)).toContainText("Salvo em Salvos");
+  await page.waitForTimeout(2200);
+  await expect(aviso(page)).not.toContainText("Dica:");
 });
