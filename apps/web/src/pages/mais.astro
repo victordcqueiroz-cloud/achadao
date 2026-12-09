@@ -1,22 +1,8 @@
 ---
-import type { OfertaPublica } from "@achadao/dados";
 import Base from "../layouts/Base.astro";
-import Selo from "../componentes/Selo.astro";
+import ExemplosSelo from "../componentes/ExemplosSelo.astro";
 import Icone from "../componentes/Icone.astro";
 import "../estilos/card.css";
-
-type ResultadoSelo = OfertaPublica["selo"];
-type Exemplo = { chave: string; selo: ResultadoSelo; precoDe: number | null; explicacao: string };
-
-// Exemplos só para explicar cada selo: valores inventados e rotulados "Exemplo". Nenhum é uma oferta do site.
-const EXEMPLOS: Exemplo[] = [
-  { chave: "menor", selo: { selo: "menor_preco", descontoReal: 28, precoTipico: 100 }, precoDe: null, explicacao: "O preço de hoje é o mais baixo dos últimos 60 dias e está abaixo do preço típico." },
-  { chave: "real", selo: { selo: "normal", descontoReal: 12, precoTipico: 100 }, precoDe: null, explicacao: "O preço de hoje está abaixo do que esse produto costuma custar, sem ser o menor do período." },
-  { chave: "inflado", selo: { selo: "maquiado", descontoReal: 4, precoTipico: 100, motivo: "de_inflado" }, precoDe: 150, explicacao: "A loja aumentou o preço “de” para parecer desconto. Mostramos o desconto real, calculado sobre o preço típico." },
-  { chave: "previa", selo: { selo: "maquiado", descontoReal: 0, precoTipico: 100, motivo: "alta_previa" }, precoDe: null, explicacao: "O preço subiu pouco antes da queda, então o desconto anunciado não se sustenta no histórico." },
-  { chave: "formacao", selo: { selo: "formacao", descontoReal: null, precoTipico: null }, precoDe: null, explicacao: "Ainda não temos dias suficientes de histórico para dizer se é desconto de verdade." },
-  { chave: "normal", selo: { selo: "normal", descontoReal: 0, precoTipico: 100 }, precoDe: null, explicacao: "O preço está no nível de sempre: sem desconto real, mas também sem maquiagem." },
-];
 ---
 
 <Base titulo="Mais" descricao="Vistos recentemente, tema e como funcionam os selos." secao="mais">
@@ -42,15 +28,7 @@ const EXEMPLOS: Exemplo[] = [
       </summary>
       <div class="acc-corpo">
         <p>Comparamos o preço de hoje com o preço típico dos últimos 60 dias. Os exemplos abaixo usam números inventados, só para mostrar cada selo.</p>
-        <ul class="exemplos">
-          {EXEMPLOS.map((e) => (
-            <li class="exemplo">
-              <p class="rotulo-exemplo">Exemplo</p>
-              <Selo oferta={{ selo: e.selo, precoDe: e.precoDe }} />
-              <p class="explica">{e.explicacao}</p>
-            </li>
-          ))}
-        </ul>
+        <ExemplosSelo />
       </div>
     </details>
 
@@ -138,11 +116,6 @@ const EXEMPLOS: Exemplo[] = [
   .acc[open] .seta { transform: rotate(90deg); }
   .acc-corpo { display: grid; gap: 0.75rem; padding: 0 1rem 1rem; }
   .acc-corpo > p { margin: 0; color: var(--texto-2); font-size: var(--t-14); }
-  .exemplos { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
-  .exemplo { display: grid; gap: 0.25rem; padding: 0.75rem; border-radius: 0.875rem; background: var(--fundo); }
-  .exemplo :global(.selo), .exemplo :global(.anuncio) { margin: 0; }
-  .rotulo-exemplo { margin: 0; color: var(--texto-2); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
-  .explica { margin: 0; color: var(--texto-2); font-size: var(--t-14); }
   @media (prefers-reduced-motion: reduce) { .seta { transition: none; } }
 
   .tema button { padding-inline: 0.25rem; white-space: nowrap; }

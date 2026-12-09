@@ -188,3 +188,28 @@ test("/mais: Limpar durante o carregamento não repovoa a lista", async ({ page 
   await expect(page.locator("[data-vistos-lista] a")).toHaveCount(0);
   await expect(page.getByText("Nada visto ainda")).toBeVisible();
 });
+
+test("Cupons mostra a ilustração (svg aria-hidden), a frase honesta de que ainda não há cupons e o botão \"Ver ofertas\"", async ({ page }) => {
+  await page.goto("/cupons");
+  const ilustracao = page.locator("main svg[data-ilustracao-cupom]");
+  await expect(ilustracao).toHaveCount(1);
+  await expect(ilustracao).toHaveAttribute("aria-hidden", "true");
+  await expect(page.getByText("Ainda não há cupons")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Ver ofertas" })).toHaveAttribute("href", "/");
+  // honestidade: nenhum cupom de exemplo
+  await expect(page.locator("main")).not.toContainText(/c[oó]digo|R\$/i);
+});
+
+test("Como funciona tem 3 passos numerados (guardamos o preço, comparamos com o típico, mostramos o selo) e exemplos dos selos", async ({ page }) => {
+  await page.goto("/como-funciona");
+  const passos = page.locator("ol[data-passos] > li");
+  await expect(passos).toHaveCount(3);
+  await expect(passos.nth(0)).toContainText("Guardamos o preço");
+  await expect(passos.nth(1)).toContainText("Comparamos com o típico");
+  await expect(passos.nth(2)).toContainText("Mostramos o selo");
+  const exemplos = page.locator("[data-exemplos-selo] .exemplo");
+  await expect(exemplos).toHaveCount(6);
+  await expect(exemplos.first().getByText("Exemplo")).toBeVisible();
+  for (const v of ["bom", "neutro", "maquiado", "formacao"]) await expect(page.locator(`[data-exemplos-selo] .selo-${v}`).first()).toBeVisible();
+  await expect(page.getByText("links de afiliado", { exact: false }).first()).toBeVisible();
+});
