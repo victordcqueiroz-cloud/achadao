@@ -245,15 +245,39 @@ describe("Base", () => {
     expect(html).toContain('name="color-scheme" content="light dark"');
     expect(html).toContain('href="#conteudo"');
     expect(html).toContain("Como funciona");
-    expect(html).toContain("O Achadão ganha uma pequena comissão quando você compra pelos links. O preço para você é o mesmo.");
+    expect(html).toContain("o Achadão ganha uma pequena comissão quando você compra pelos links das lojas. O preço para você é o mesmo, e a comissão nunca muda qual oferta aparece primeiro.");
     expect(html).not.toMatch(/\sstyle=/);
   });
-  it("o menu é um details com summary Menu e a nav Principal dentro, sem JavaScript", async () => {
+  it("a navegação principal é uma nav só, com os 5 destinos, e não há mais o menu details", async () => {
+    const html = await c.renderToString(Base, { props: { titulo: "Teste", secao: "cupons" } });
+    expect(html).not.toContain("<details");
+    expect(html.match(/<nav[^>]*aria-label="Principal"/g)).toHaveLength(1);
+    const nav = html.slice(html.search(/<nav[^>]*aria-label="Principal"/), html.indexOf("</nav>", html.search(/<nav[^>]*aria-label="Principal"/)));
+    for (const rota of ["/", "/categorias", "/salvos", "/cupons", "/mais"]) expect(nav).toContain(`href="${rota}"`);
+    expect(nav.match(/aria-current="page"/g)).toHaveLength(1);
+    expect(nav).toMatch(/href="\/cupons"[^>]*aria-current="page"|aria-current="page"[^>]*href="\/cupons"/);
+    expect(html).toContain("data-contador-salvos");
+  });
+  it("a busca é um form GET para /busca com o campo q e botão de enviar", async () => {
     const html = await c.renderToString(Base, { props: { titulo: "Teste" } });
-    expect(html).toMatch(/<details class="menu[^"]*"[^>]*>\s*<summary[^>]*>[\s\S]*?Menu[\s\S]*?<\/summary>\s*<nav aria-label="Principal"/);
-    expect(html).not.toMatch(/<details[^>]*\sopen/);
-    const menu = html.slice(html.indexOf("<details"), html.indexOf("</details>"));
-    for (const rota of ["/", "/cupons", "/como-funciona"]) expect(menu).toContain(`href="${rota}"`);
+    expect(html).toMatch(/<form[^>]*action="\/busca"[^>]*method="get"[^>]*role="search"|<form[^>]*role="search"[^>]*action="\/busca"/);
+    expect(html).toMatch(/<input[^>]*id="q"[^>]*name="q"[^>]*type="search"|<input[^>]*name="q"[^>]*id="q"/);
+    expect(html).toMatch(/<button[^>]*type="submit"[^>]*aria-label="Buscar"|<button[^>]*aria-label="Buscar"[^>]*type="submit"/);
+  });
+  it("o tema vem de um script externo no head, sem defer e sem script inline", async () => {
+    const html = await c.renderToString(Base, { props: { titulo: "Teste" } });
+    const head = html.slice(0, html.indexOf("</head>"));
+    expect(head).toContain('<script src="/tema.js"></script>');
+    expect(head).not.toMatch(/<script[^>]*(defer|async|type="module")[^>]*src="\/tema\.js"/);
+    expect(html).not.toMatch(/<script(?![^>]*\ssrc=)[^>]*>/);
+  });
+  it("rodapé tem as navs Navegue e Sobre, o quadro Transparência e a linha do ©", async () => {
+    const html = await c.renderToString(Base, { props: { titulo: "Teste" } });
+    const rodape = html.slice(html.indexOf("<footer"));
+    expect(rodape).toMatch(/<nav[^>]*aria-label="Navegue"/);
+    expect(rodape).toMatch(/<nav[^>]*aria-label="Sobre"/);
+    expect(rodape).toContain('class="transparencia');
+    expect(rodape).toContain("© 2026");
   });
   it("rodapé linka Como funciona, Privacidade e Termos", async () => {
     const html = await c.renderToString(Base, { props: { titulo: "Teste" } });
@@ -263,7 +287,7 @@ describe("Base", () => {
   it("marca tem ícone de etiqueta e a busca traz exemplos para o placeholder", async () => {
     const html = await c.renderToString(Base, { props: { titulo: "Teste" } });
     expect(html).toMatch(/class="marca"[^>]*>\s*<svg[^>]*aria-hidden="true"/);
-    const m = html.match(/id="busca-campo"[^>]*data-exemplos="([^"]*)"/) ?? html.match(/data-exemplos="([^"]*)"[^>]*id="busca-campo"/);
+    const m = html.match(/id="q"[^>]*data-exemplos="([^"]*)"/) ?? html.match(/data-exemplos="([^"]*)"[^>]*id="q"/);
     expect(m).not.toBeNull();
     const exemplos = JSON.parse((m?.[1] ?? "").replace(/&#34;|&quot;/g, '"')) as string[];
     expect(exemplos).toEqual([...EXEMPLOS_BUSCA]); // a lista vem de lib/animacao.ts (a mesma do teste de duração)

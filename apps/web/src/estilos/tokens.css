@@ -1,4 +1,4 @@
-/* Paleta do spec 7.8. Claro/escuro via light-dark(); data-theme força um dos dois. */
+/* Paleta do spec 7.8. Claro/escuro via light-dark(); data-tema (de /tema.js) força um dos dois. */
 :root {
   color-scheme: light dark;
 
@@ -39,15 +39,17 @@
   --dur-rapida: .2s;
   --dur-media: .35s;
   --dur-lenta: .6s;
-  --largura: 72rem;
+  --largura: 120rem;
+  /* Altura da barra de navegação de baixo (celular), sem a área segura. O body reserva esse espaço. */
+  --altura-barra: 4.375rem;
 }
 
-:root[data-theme="light"] { color-scheme: light; }
-:root[data-theme="dark"] { color-scheme: dark; }
+:root[data-tema="claro"] { color-scheme: light; }
+:root[data-tema="escuro"] { color-scheme: dark; }
 
 *, *::before, *::after { box-sizing: border-box; }
 
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 5rem; }
 
 body {
   margin: 0;
@@ -57,6 +59,11 @@ body {
   font-size: var(--t-16);
   line-height: 1.55;
   overflow-wrap: anywhere;
+}
+
+/* Celular: a barra de baixo é fixa, então o fim da página ganha o espaço dela mais a área segura do iPhone. */
+@media (max-width: 63.999rem) {
+  body { padding-bottom: calc(var(--altura-barra) + env(safe-area-inset-bottom, 0px)); }
 }
 
 img, svg { max-width: 100%; }

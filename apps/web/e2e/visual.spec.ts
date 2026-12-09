@@ -1,31 +1,34 @@
 import { expect, test } from "@playwright/test";
 
-test("cabeçalho em uma linha a 960px", async ({ page }) => {
+test("a 960px o cabeçalho é de celular: busca embaixo da linha do logo e barra de navegação fixa embaixo", async ({ page }) => {
   await page.setViewportSize({ width: 960, height: 800 });
   await page.goto("/");
-  const busca = page.locator("[data-busca]");
-  await expect(busca).toBeVisible();
   const marca = await page.locator(".marca").boundingBox();
-  const caixaBusca = await busca.boundingBox();
+  const busca = await page.locator("form[data-busca]").boundingBox();
+  expect((busca?.y ?? 0) - (marca?.y ?? 0)).toBeGreaterThanOrEqual(marca?.height ?? 999);
+  await expect(page.getByRole("navigation", { name: "Principal" })).toHaveCSS("position", "fixed");
+});
+
+test("a 1024px o cabeçalho cabe numa linha só: logo, busca e links", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await page.goto("/");
+  const marca = await page.locator(".marca").boundingBox();
+  const busca = await page.locator("form[data-busca]").boundingBox();
   const barra = await page.locator(".barra").boundingBox();
-  expect(Math.abs((marca?.y ?? 0) - (caixaBusca?.y ?? 999))).toBeLessThan(12);
+  expect(Math.abs((marca?.y ?? 0) + (marca?.height ?? 0) / 2 - ((busca?.y ?? 999) + (busca?.height ?? 0) / 2))).toBeLessThan(12);
   expect(barra?.height ?? 999).toBeLessThan(80);
 });
 
 for (const largura of [641, 390]) {
-  test(`cabeçalho a ${largura}px`, async ({ page }) => {
+  test(`cabeçalho a ${largura}px: busca na segunda linha, com botão de enviar`, async ({ page }) => {
     await page.setViewportSize({ width: largura, height: 800 });
     await page.goto("/");
-    const busca = page.locator("[data-busca]");
+    const busca = page.locator("form[data-busca]");
     await expect(busca).toBeVisible();
+    await expect(busca.getByRole("button", { name: "Buscar" })).toBeVisible();
     const marca = await page.locator(".marca").boundingBox();
     const caixaBusca = await busca.boundingBox();
-    const dy = (caixaBusca?.y ?? 0) - (marca?.y ?? 0);
-    if (largura >= 640) {
-      expect(Math.abs(dy)).toBeLessThan(12);
-    } else {
-      expect(dy).toBeGreaterThanOrEqual(marca?.height ?? 999);
-    }
+    expect((caixaBusca?.y ?? 0) - (marca?.y ?? 0)).toBeGreaterThanOrEqual(marca?.height ?? 999);
   });
 }
 
@@ -39,8 +42,8 @@ test("o logo balança de novo no hover", async ({ page }) => {
 
 test("placeholder percorre os exemplos uma vez e termina em Buscar ofertas", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator("[data-busca]")).toBeVisible();
-  const campo = page.locator("#busca-campo");
+  await expect(page.locator("form[data-busca]")).toHaveAttribute("data-pronta", "");
+  const campo = page.locator("#q");
   await expect.poll(async () => campo.getAttribute("placeholder"), { timeout: 3000 }).not.toBe("Buscar ofertas");
   // Movimento automático: a volta inteira termina em até 5 s (restrição global).
   await expect(campo).toHaveAttribute("placeholder", "Buscar ofertas", { timeout: 5000 });
@@ -50,8 +53,8 @@ test("placeholder percorre os exemplos uma vez e termina em Buscar ofertas", asy
 
 test("placeholder se escreve e para no foco", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator("[data-busca]")).toBeVisible();
-  const campo = page.locator("#busca-campo");
+  await expect(page.locator("form[data-busca]")).toHaveAttribute("data-pronta", "");
+  const campo = page.locator("#q");
   await page.waitForTimeout(1500);
   const texto = (await campo.getAttribute("placeholder")) ?? "";
   expect(texto.startsWith("Buscar ")).toBe(true);
@@ -64,9 +67,9 @@ test.describe("movimento reduzido", () => {
   test.use({ reducedMotion: "reduce" });
   test("o placeholder continua Buscar ofertas", async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator("[data-busca]")).toBeVisible();
+    await expect(page.locator("form[data-busca]")).toHaveAttribute("data-pronta", "");
     await page.waitForTimeout(1500);
-    await expect(page.locator("#busca-campo")).toHaveAttribute("placeholder", "Buscar ofertas");
+    await expect(page.locator("#q")).toHaveAttribute("placeholder", "Buscar ofertas");
   });
 });
 
@@ -179,7 +182,7 @@ test.describe("preço que conta em conexão lenta", () => {
     const destaque = page.locator(".destaque .numero");
     const final = (await page.locator(".destaque .preco .so-leitor").textContent()) ?? "";
     expect(final).toMatch(/^R\$\s?\d/);
-    await expect(page.locator("[data-busca]")).toBeVisible({ timeout: 10_000 }); // JS já rodou
+    await expect(page.locator("form[data-busca]")).toHaveAttribute("data-pronta", "", { timeout: 10_000 }); // JS já rodou
     await page.waitForTimeout(1500);
     expect(await destaque.textContent()).toBe(final);
     const mudou = await destaque.evaluate((el) => (window as unknown as { __mudou: Element[] }).__mudou.includes(el));
@@ -188,7 +191,7 @@ test.describe("preço que conta em conexão lenta", () => {
   test("preço que entra em vista depois, por rolagem, ainda conta", async ({ page }) => {
     await page.addInitScript(registrarMudancas);
     await page.goto("/");
-    await expect(page.locator("[data-busca]")).toBeVisible();
+    await expect(page.locator("form[data-busca]")).toHaveAttribute("data-pronta", "");
     await page.waitForTimeout(1200);
     const ultimo = page.locator(".card .numero").last();
     await ultimo.scrollIntoViewIfNeeded();
@@ -200,7 +203,7 @@ test.describe("preço que conta em conexão lenta", () => {
 
 test("a largura do preço não muda enquanto ele conta (sem deslocar o layout)", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator("[data-busca]")).toBeVisible();
+  await expect(page.locator("form[data-busca]")).toHaveAttribute("data-pronta", "");
   await page.waitForTimeout(1200);
   const numero = page.locator(".card .numero").last();
   // Começa a amostrar antes de rolar: um preço abaixo da dobra só conta quando entra em vista.
@@ -342,7 +345,7 @@ test("sem vazio gigante a 1920px", async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
   await page.goto("/");
   const contido = await page.locator("main .contido").first().boundingBox();
-  expect(contido?.width ?? 9999).toBeLessThanOrEqual(72 * 16 + 1);
+  expect(contido?.width ?? 9999).toBeLessThanOrEqual(120 * 16 + 1);
   const destaque = await page.locator(".destaque").boundingBox();
   expect(destaque?.height ?? 9999).toBeLessThan(260);
   const alturas = await page.locator(".card .foto").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
@@ -441,47 +444,39 @@ test.describe("ajustes depois do visual animado", () => {
     expect(b).not.toContain(d[0]);
   });
 
-  test.describe("menu no celular", () => {
+  test.describe("navegação no celular", () => {
     test.use({ viewport: { width: 375, height: 800 } });
-    test("a 375px há um botão Menu de 44px que abre e fecha a navegação, e a busca fica na segunda linha", async ({ page }) => {
+    test("a 375px a navegação é a barra de baixo, sem botão Menu, com alvos de 44px e a busca na segunda linha", async ({ page }) => {
       await page.goto("/");
-      const resumo = page.locator("details.menu > summary");
-      await expect(resumo).toBeVisible();
-      await expect(resumo).toHaveText("Menu");
-      const caixa = await resumo.boundingBox();
-      expect(caixa?.height ?? 0).toBeGreaterThanOrEqual(44);
-      expect(caixa?.width ?? 0).toBeGreaterThanOrEqual(44);
+      await expect(page.locator("details.menu")).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Menu" })).toHaveCount(0);
       const nav = page.getByRole("navigation", { name: "Principal" });
-      await expect(nav).toBeHidden();
-      await resumo.click();
       await expect(nav).toBeVisible();
+      await expect(nav).toHaveCSS("position", "fixed");
       for (const l of await nav.getByRole("link").all()) expect((await l.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
-      await resumo.click();
-      await expect(nav).toBeHidden();
       const marca = await page.locator(".marca").boundingBox();
-      const busca = await page.locator("[data-busca]").boundingBox();
-      const menu = await resumo.boundingBox();
-      expect(Math.abs((menu?.y ?? 0) - (marca?.y ?? 999))).toBeLessThan(12);
+      const busca = await page.locator("form[data-busca]").boundingBox();
       expect(busca?.y ?? 0).toBeGreaterThanOrEqual((marca?.y ?? 0) + (marca?.height ?? 999) - 1);
     });
-    test("o menu abre pelo teclado", async ({ page }) => {
+    test("a barra de baixo abre as páginas pelo teclado", async ({ page }) => {
       await page.goto("/");
-      const resumo = page.locator("details.menu > summary");
-      await resumo.focus();
+      await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: /^Cupons/ }).focus();
       await page.keyboard.press("Enter");
-      await expect(page.getByRole("navigation", { name: "Principal" })).toBeVisible();
+      await expect(page).toHaveURL(/\/cupons$/);
     });
   });
 
-  test("a 1280px o menu não aparece como botão e os links ficam na linha", async ({ page }) => {
+  test("a 1280px os links com ícone ficam na linha do cabeçalho e não há botão Menu", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/");
-    await expect(page.locator("details.menu > summary")).toBeHidden();
+    await expect(page.locator("details.menu")).toHaveCount(0);
     const nav = page.getByRole("navigation", { name: "Principal" });
     await expect(nav).toBeVisible();
     const marca = await page.locator(".marca").boundingBox();
-    const link = await nav.getByRole("link", { name: "Cupons" }).boundingBox();
-    expect(Math.abs((link?.y ?? 0) + (link?.height ?? 0) / 2 - ((marca?.y ?? 999) + (marca?.height ?? 0) / 2))).toBeLessThan(12);
+    const link = nav.getByRole("link", { name: /^Cupons/ });
+    const caixa = await link.boundingBox();
+    expect(Math.abs((caixa?.y ?? 0) + (caixa?.height ?? 0) / 2 - ((marca?.y ?? 999) + (marca?.height ?? 0) / 2))).toBeLessThan(12);
+    await expect(link.locator("svg")).toBeVisible();
   });
 
   test("a inclinação do card segue o ponteiro depois de rolar a página (retângulo recalculado)", async ({ page }) => {

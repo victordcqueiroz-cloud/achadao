@@ -2,13 +2,13 @@ import { buscar, type ItemBusca } from "../lib/busca";
 import { formatarPreco } from "../lib/formato";
 
 function iniciar(): void {
-  const bloco = document.querySelector<HTMLElement>("[data-busca]");
+  const bloco = document.querySelector<HTMLFormElement>("form[data-busca]");
   const campo = bloco?.querySelector<HTMLInputElement>("input[type=search]");
   const resultados = bloco?.querySelector<HTMLUListElement>("[data-resultados]");
   const status = bloco?.querySelector<HTMLElement>("[data-busca-status]");
   if (!bloco || !campo || !resultados || !status) return;
 
-  bloco.hidden = false;
+  bloco.dataset["pronta"] = ""; // sinal de que o JavaScript da busca já rodou (usado pelos testes)
   let indice: Promise<ItemBusca[]> | null = null;
   const carregar = (): Promise<ItemBusca[]> => {
     indice ??= fetch("/busca.json")
@@ -39,9 +39,6 @@ function iniciar(): void {
     if (e.key === "Escape") {
       campo.value = "";
       void mostrar();
-    } else if (e.key === "Enter") {
-      e.preventDefault();
-      resultados.querySelector("a")?.click();
     }
   });
   bloco.addEventListener("focusout", (e) => {

@@ -162,7 +162,7 @@ function iniciar(): void {
   iniciarInclinacao();
   iniciarOnda();
   iniciarContagem();
-  const campo = document.querySelector<HTMLInputElement>("#busca-campo");
+  const campo = document.querySelector<HTMLInputElement>("#q");
   if (!campo) return;
   try {
     const exemplos: unknown = JSON.parse(campo.dataset["exemplos"] ?? "[]");
