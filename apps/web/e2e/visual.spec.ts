@@ -381,17 +381,13 @@ test("gráfico a 1920px usa a largura do contêiner limitada, sem encolher dentr
   expect(Math.abs((svg?.width ?? 0) / (svg?.height ?? 1) - 600 / 240)).toBeLessThan(0.05);
 });
 
-test("rótulo do preço típico fica no topo, longe da linha, e tem contorno de leitura", async ({ page }) => {
+test("a legenda do preço típico fica embaixo do gráfico, sem texto dentro do svg", async ({ page }) => {
   await page.goto("/");
   await page.goto((await page.locator(".card .titulo a").first().getAttribute("href")) ?? "/");
-  const rotulo = page.locator("figure svg .rotulo");
-  await expect(rotulo).toHaveCSS("paint-order", /stroke/);
-  const r = await rotulo.boundingBox();
-  const linha = await page.locator("figure svg line.mediana").first().boundingBox();
-  expect((r?.y ?? 0) + (r?.height ?? 0)).toBeLessThan(linha?.y ?? 0);
-  const topo = await page.locator("figure svg").boundingBox();
-  const esq = await rotulo.evaluate((e) => e.getBoundingClientRect().left);
-  expect(esq - (topo?.x ?? 0)).toBeLessThan(200);
+  await expect(page.locator("figure svg text", { hasText: /típico/i })).toHaveCount(0);
+  const legenda = await page.locator("figure .legenda").boundingBox();
+  const svg = await page.locator("figure svg").boundingBox();
+  expect(legenda?.y ?? 0).toBeGreaterThanOrEqual((svg?.y ?? 0) + (svg?.height ?? 0) - 1);
 });
 
 test("oferta a 1920px: sem bloco vazio embaixo da foto", async ({ page }) => {

@@ -1,0 +1,72 @@
+import { describe, expect, it } from "vitest";
+import { calcularGeometria, porDia, rotuloDia } from "../src/lib/grafico";
+
+// Meio-dia de SP (15:00Z) em cada dia, para não cair na fronteira do fuso.
+const d = (dia: string, preco: number) => ({ em: `${dia}T15:00:00.000Z`, preco });
+const HIST = [d("2026-10-11", 120), d("2026-10-20", 100), d("2026-11-09", 84.03), d("2026-11-20", 110), d("2026-12-09", 95)];
+
+describe("porDia", () => {
+  it("junta várias conferências do mesmo dia e fica com a última", () => {
+    const r = porDia([
+      { em: "2026-11-09T13:00:00.000Z", preco: 10 }, // 10h SP
+      { em: "2026-11-09T17:00:00.000Z", preco: 12 }, // 14h SP
+      { em: "2026-11-10T02:00:00.000Z", preco: 9 }, // 23h SP do dia 9
+    ]);
+    expect(r).toEqual([{ dia: "2026-11-09", preco: 9 }]);
+  });
+  it("usa o dia de São Paulo", () => {
+    expect(porDia([{ em: "2026-11-10T02:00:00.000Z", preco: 5 }])).toEqual([{ dia: "2026-11-09", preco: 5 }]);
+  });
+  it("devolve em ordem crescente mesmo com entrada desordenada", () => {
+    const r = porDia([d("2026-11-12", 3), d("2026-11-10", 1)]);
+    expect(r.map((x) => x.dia)).toEqual(["2026-11-10", "2026-11-12"]);
+  });
+});
+
+describe("rotuloDia", () => {
+  it("formata dia e mês curto, e 'hoje' para o último", () => {
+    expect(rotuloDia("2026-11-09", false)).toBe("9 nov");
+    expect(rotuloDia("2026-10-11", false)).toBe("11 out");
+    expect(rotuloDia("2026-12-09", true)).toBe("hoje");
+  });
+});
+
+describe("calcularGeometria", () => {
+  it("ticksY tem menor, meio e maior com rótulo em reais inteiros", () => {
+    const g = calcularGeometria(HIST, 110)!;
+    expect(g.ticksY.map((t) => t.rotulo)).toEqual(["R$ 84", "R$ 102", "R$ 120"]);
+    expect(g.ticksY[0]!.y).toBeGreaterThan(g.ticksY[1]!.y);
+    expect(g.ticksY[1]!.y).toBeGreaterThan(g.ticksY[2]!.y);
+  });
+  it("ticksY considera o típico quando ele passa do maior preço", () => {
+    const g = calcularGeometria(HIST, 150)!;
+    expect(g.ticksY.at(-1)!.rotulo).toBe("R$ 150");
+  });
+  it('ticksX tem 4 rótulos e o último é "hoje"', () => {
+    const g = calcularGeometria(HIST, 110)!;
+    expect(g.ticksX).toHaveLength(4);
+    expect(g.ticksX[0]!.rotulo).toBe("11 out");
+    expect(g.ticksX.at(-1)!.rotulo).toBe("hoje");
+    expect(g.ticksX.map((t) => t.ancora)).toEqual(["start", "middle", "middle", "end"]);
+    expect(g.ticksX[0]!.x).toBeLessThan(g.ticksX[1]!.x);
+  });
+  it("menor aponta o dia do preço mínimo", () => {
+    const g = calcularGeometria(HIST, 110)!;
+    expect(g.menor).toMatchObject({ preco: 84.03, dia: "2026-11-09" });
+  });
+  it("menor é null quando o mínimo é hoje", () => {
+    const g = calcularGeometria([d("2026-12-01", 100), d("2026-12-09", 80)], null)!;
+    expect(g.menor).toBeNull();
+  });
+  it("dias traz um ponto por dia, e a margem esquerda abre espaço para o eixo", () => {
+    const g = calcularGeometria([...HIST, { em: "2026-12-09T20:00:00.000Z", preco: 90 }], 110)!;
+    expect(g.dias).toHaveLength(5);
+    expect(g.dias.at(-1)!.preco).toBe(90);
+    expect(g.area.esquerda).toBeGreaterThanOrEqual(56);
+    expect(g.dias[0]!.x).toBeCloseTo(g.area.esquerda);
+  });
+  it("com um dia só devolve null", () => {
+    expect(calcularGeometria([d("2026-12-09", 10), { em: "2026-12-09T20:00:00.000Z", preco: 9 }], 10)).toBeNull();
+    expect(calcularGeometria([], null)).toBeNull();
+  });
+});

@@ -229,7 +229,24 @@ describe("GraficoHistorico", () => {
     expect(html).toContain('role="img"');
     expect(html).toContain("Caiu de R$ 189,00 para R$ 119,90 nos últimos 60 dias");
     expect(html).toContain("stroke-dasharray");
-    expect(html).toContain("Preço típico R$ 160,00");
+    expect(html).toContain("típico R$ 160,00");
+    expect(html).toContain("Preço por dia (R$) nos últimos 60 dias");
+    expect(html).toContain("Típico R$ 160,00, menor preço é o de hoje, hoje R$ 119,90.");
+    expect(html).not.toContain("menor:");
+    expect(html).not.toMatch(/\sstyle=/);
+    expect(html).toContain("data-dias=");
+  });
+  it("marca o menor preço do período na legenda e no aria-label", async () => {
+    const html = await render(GraficoHistorico, {
+      historico: [
+        { em: "2026-10-10T15:00:00.000Z", preco: 189 },
+        { em: "2026-11-09T15:00:00.000Z", preco: 84.03 },
+        { em: "2026-12-05T15:00:00.000Z", preco: 119.9 },
+      ],
+    });
+    expect(html).toContain("menor: R$ 84,03 em 9 nov");
+    expect(html).toContain("menor R$ 84,03 em 9 nov");
+    expect(html).toContain("hoje</text>");
   });
   it("sem pontos suficientes mostra texto", async () => {
     const html = await render(GraficoHistorico, { historico: [], selo: { selo: "formacao", descontoReal: null, precoTipico: null } });
