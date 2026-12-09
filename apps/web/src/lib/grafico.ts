@@ -54,9 +54,19 @@ export function calcularGeometria(
   const y = (v: number) => area.topo + (1 - (v - min) / (max - min)) * (area.base - area.topo);
   const dias = lista.map((p) => ({ x: x(p.dia), y: y(p.preco), dia: p.dia, preco: p.preco }));
   const n = dias.length;
-  const idx = [0, Math.round((n - 1) / 3), Math.round(((n - 1) * 2) / 3), n - 1];
-  const ancoras = ["start", "middle", "middle", "end"] as const;
-  const ticksX = idx.map((i, k) => ({ x: dias[i]!.x, rotulo: rotuloDia(dias[i]!.dia, i === n - 1), ancora: ancoras[k]! }));
+  // Até 4 rótulos, posicionados pelo TEMPO (0, 1/3, 2/3, fim do intervalo real) no dia mais próximo; dias repetidos viram um rótulo só.
+  const idx: number[] = [];
+  for (const f of [0, 1 / 3, 2 / 3, 1]) {
+    const alvo = t0 + f * (t1 - t0);
+    let melhor = 0;
+    for (let i = 1; i < n; i++) if (Math.abs(diaMs(lista[i]!.dia) - alvo) < Math.abs(diaMs(lista[melhor]!.dia) - alvo)) melhor = i;
+    if (!idx.includes(melhor)) idx.push(melhor);
+  }
+  const ticksX = idx.map((i, k) => ({
+    x: dias[i]!.x,
+    rotulo: rotuloDia(dias[i]!.dia, i === n - 1),
+    ancora: (k === 0 ? "start" : k === idx.length - 1 ? "end" : "middle") as "start" | "middle" | "end",
+  }));
   const ticksY = [lo, (lo + hi) / 2, hi].map((v) => ({ y: y(v), rotulo: `R$ ${Math.round(v)}` }));
   const iMin = precos.indexOf(Math.min(...precos));
   const m = dias[iMin]!;

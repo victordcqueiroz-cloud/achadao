@@ -1,5 +1,20 @@
 import { expect, test } from "@playwright/test";
 
+test.describe("toque", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 800 } });
+  test("o balão continua visível depois de levantar o dedo", async ({ page }) => {
+    await abrirOfertaComGrafico(page);
+    const svg = page.locator("figure.grafico svg");
+    await svg.scrollIntoViewIfNeeded();
+    const c = (await svg.boundingBox())!;
+    await page.touchscreen.tap(c.x + c.width * 0.5, c.y + c.height * 0.4);
+    const balao = svg.locator("[data-balao]");
+    await expect(balao).toHaveAttribute("visibility", "visible");
+    await page.waitForTimeout(500);
+    await expect(balao).toHaveAttribute("visibility", "visible");
+  });
+});
+
 async function abrirOfertaComGrafico(page: import("@playwright/test").Page): Promise<void> {
   await page.goto("/");
   const links = await page.locator("a[href^='/oferta/']").evaluateAll((els) => els.map((e) => e.getAttribute("href") ?? ""));

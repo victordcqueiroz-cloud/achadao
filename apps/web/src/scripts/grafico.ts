@@ -42,7 +42,14 @@ export function ligarGraficos(raiz: ParentNode = document): void {
     };
     svg.addEventListener("pointermove", mostrar);
     svg.addEventListener("pointerdown", mostrar);
-    svg.addEventListener("pointerleave", () => balao.setAttribute("visibility", "hidden"));
+    const esconder = (): void => balao.setAttribute("visibility", "hidden");
+    // Mouse: some ao sair. Toque/caneta: o navegador dispara pointerleave logo após levantar o dedo, então só some ao tocar fora.
+    svg.addEventListener("pointerleave", (e) => {
+      if (e.pointerType === "mouse") esconder();
+    });
+    document.addEventListener("pointerdown", (e) => {
+      if (!svg.contains(e.target as Node)) esconder();
+    });
   }
 }
 
