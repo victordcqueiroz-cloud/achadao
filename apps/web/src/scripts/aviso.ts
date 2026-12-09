@@ -27,9 +27,18 @@ function fechar(): void {
  * o aviso entra no próprio dialog (assim o "Desfazer" funciona) e vira popover, que fica acima do dialog e fora do
  * transform e do overflow dele. Quando o dialog fecha, o aviso volta para o body.
  */
+/** O dialog modal aberto mais alto. Sem suporte a :modal (navegador antigo, que lança SyntaxError), vale qualquer dialog aberto. */
+function dialogoModal(): HTMLDialogElement | null {
+  const abertos = [...document.querySelectorAll<HTMLDialogElement>("dialog[open]")];
+  try {
+    return abertos.filter((d) => d.matches(":modal")).at(-1) ?? null;
+  } catch {
+    return abertos.at(-1) ?? null;
+  }
+}
+
 function levarParaCima(caixa: HTMLElement): void {
-  const modais = [...document.querySelectorAll<HTMLDialogElement>("dialog[open]")].filter((d) => d.matches(":modal"));
-  const pai = modais.at(-1) ?? document.body;
+  const pai = dialogoModal() ?? document.body;
   if (caixa.parentElement !== pai) pai.append(caixa);
   if (typeof caixa.showPopover !== "function") return; // sem popover: continua fixo, com z-index
   try {

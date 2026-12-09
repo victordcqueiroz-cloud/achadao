@@ -38,6 +38,10 @@ test("clicar no título de um card na home abre a ficha sem sair da página: URL
   await expect(f.locator("#ficha-titulo")).toHaveText(comEconomia.titulo);
   await expect(f.locator(".etiqueta .preco")).toContainText("R$");
   await expect(f.locator("figure.grafico svg")).toBeVisible();
+  // Um título só para o gráfico, com o texto da spec, como h2 ligado à seção.
+  await expect(f.getByText(/^Preço (por dia \(R\$\) )?nos últimos 60 dias$/)).toHaveCount(1);
+  await expect(f.getByRole("heading", { level: 2, name: "Preço por dia (R$) nos últimos 60 dias" })).toHaveId("h-historico");
+  await expect(f.locator("section.historico")).toHaveAttribute("aria-labelledby", "h-historico");
   await expect(f.getByRole("link", { name: /^Ver oferta (na|no) / })).toBeVisible();
   await expect(f.getByRole("link", { name: "Abrir página da oferta" })).toHaveAttribute("href", `/oferta/${comEconomia.slug}`);
 });
@@ -234,6 +238,17 @@ test.describe("a 390px", () => {
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     const fim = (await page.locator(".base-rodape").boundingBox())!;
     expect(fim.y + fim.height).toBeLessThanOrEqual(antes.y + 1);
+  });
+
+  test("na página da oferta, o aviso de favoritar fica acima da barra de compra", async ({ page }) => {
+    await page.goto(`/oferta/${comEconomia.slug}`);
+    await page.locator("[data-ficha] button[data-favorito]").click();
+    const aviso = page.locator(".aviso-flutuante");
+    await expect(aviso).toContainText("Salvo em Salvos");
+    await page.waitForTimeout(450); // fim da animação de entrada
+    const a = (await aviso.boundingBox())!;
+    const barra = (await page.locator("[data-barra-compra]").boundingBox())!;
+    expect(a.y + a.height).toBeLessThanOrEqual(barra.y);
   });
 
   test("o balão do gráfico funciona dentro da ficha", async ({ page }) => {

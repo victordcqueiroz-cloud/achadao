@@ -253,6 +253,18 @@ describe("GraficoHistorico", () => {
     expect(html).not.toContain("<svg");
     expect(html).toContain("Histórico em formação");
   });
+  it("com idTitulo, o título único vira <h2 id> (com e sem gráfico); sem ele, é um parágrafo", async () => {
+    const titulo = "Preço por dia (R$) nos últimos 60 dias";
+    const com = await render(GraficoHistorico, {}, { idTitulo: "h-historico" });
+    expect(com).toMatch(new RegExp(`<h2[^>]*id="h-historico"[^>]*>${titulo.replace(/[()$]/g, "\\$&")}</h2>`));
+    expect(com.split(titulo)).toHaveLength(2);
+    const vazio = await render(GraficoHistorico, { historico: [], selo: { selo: "formacao", descontoReal: null, precoTipico: null } }, { idTitulo: "h-historico" });
+    expect(vazio).toMatch(/<h2[^>]*id="h-historico"/);
+    expect(vazio).toContain("Histórico em formação");
+    const sem = await render(GraficoHistorico);
+    expect(sem).not.toContain("<h2");
+    expect(sem).toContain(`<p class="titulo"`);
+  });
 });
 
 describe("Base", () => {

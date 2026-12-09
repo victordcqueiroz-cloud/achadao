@@ -18,7 +18,6 @@
 .oferta .foto img { width: 100%; height: 100%; object-fit: contain; }
 .oferta .info { display: grid; gap: var(--espaco-1); min-width: 0; }
 .oferta h1 { margin: 0; font-size: var(--t-28); line-height: 1.2; font-weight: 600; }
-.oferta h2 { margin: 0 0 var(--espaco-2); font-size: var(--t-20); }
 .oferta .etiqueta.grande .preco { font-size: 3rem; letter-spacing: -0.01em; }
 .oferta .meta { margin: 0; color: var(--texto-2); }
 .oferta .economia {
@@ -125,6 +124,8 @@
 /* O fim da página (rodapé) não pode ficar atrás da barra: o body ganha a altura dela além da barra de navegação. */
 @media (max-width: 63.999rem) {
   body:has(.barra-compra) { padding-bottom: calc(var(--altura-barra) + env(safe-area-inset-bottom, 0px) + 4.5rem); }
+  /* O aviso ("Salvo em Salvos") sobe acima da barra de compra, para não cobrir o botão da loja. */
+  body:has(.barra-compra) .aviso-flutuante { bottom: calc(var(--altura-barra) + env(safe-area-inset-bottom, 0px) + 4.5rem + 0.75rem); }
 }
 @media (min-width: 64rem) {
   .barra-compra { display: none; }
@@ -154,7 +155,6 @@
 .ficha .oferta .foto { aspect-ratio: auto; height: 11rem; max-height: none; }
 .ficha .oferta h1 { font-size: var(--t-20); padding-right: 3rem; }
 .ficha .oferta .etiqueta.grande .preco { font-size: var(--t-40); }
-.ficha .oferta h2 { font-size: var(--t-16); margin-bottom: var(--espaco-1); }
 .ficha .oferta .abrir-pagina {
   display: inline-flex;
   align-items: center;

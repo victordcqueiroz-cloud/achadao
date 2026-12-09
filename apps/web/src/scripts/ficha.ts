@@ -43,6 +43,12 @@ function iniciar(dialogo: HTMLDialogElement, corpo: HTMLElement): void {
     if (dialogo.open) return;
     aberta = null;
     document.title = tituloDaPagina;
+    // Fechou por outro caminho (ex.: o Voltar do Android fecha o dialog direto, sem "cancel") com o endereço ainda
+    // de ficha: volta uma vez, para o endereço acompanhar. O popstate que vem depois só encontra a ficha fechada.
+    if (!voltando && ehFicha(history.state)) {
+      voltando = true;
+      history.back();
+    }
   });
 
   async function carregar(caminho: string, slug: string, empurrar: boolean, origem?: HTMLElement): Promise<void> {
@@ -61,7 +67,10 @@ function iniciar(dialogo: HTMLDialogElement, corpo: HTMLElement): void {
     }
     if (meu !== pedido) return; // outro card foi aberto (ou a ficha foi fechada) enquanto baixava
     if (!bloco) {
-      location.assign(caminho); // falhou: a página da oferta abre do jeito normal
+      // Falhou: a página da oferta abre do jeito normal. Reabrindo pelo Avançar, o endereço já é o da oferta:
+      // substitui a entrada em vez de empilhar outra igual.
+      if (empurrar) location.assign(caminho);
+      else location.replace(caminho);
       return;
     }
     corpo.replaceChildren(document.importNode(bloco, true));

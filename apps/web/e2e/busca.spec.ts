@@ -125,7 +125,10 @@ test("no celular o painel ocupa a largura toda, abaixo do cabeçalho", async ({ 
   const p = (await painel(page).boundingBox())!;
   const topo = (await page.locator("header.topo").boundingBox())!;
   expect(p.x).toBeLessThanOrEqual(1);
-  expect(p.width).toBeGreaterThanOrEqual(388);
+  // Largura útil: o html reserva a barra de rolagem (scrollbar-gutter stable; no Chromium sem cabeça ela tem 15px).
+  // documentElement.clientWidth não desconta esse espaço reservado; o body (sem margem) tem a largura útil.
+  const largura = await page.evaluate(() => document.body.clientWidth);
+  expect(p.width).toBeGreaterThanOrEqual(largura - 2);
   expect(p.y).toBeGreaterThanOrEqual(topo.y + topo.height - 2);
 });
 

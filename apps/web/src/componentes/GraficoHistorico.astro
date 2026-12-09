@@ -6,8 +6,11 @@ import "../estilos/grafico.css";
 
 interface Props {
   oferta: OfertaPublica;
+  /** Com um id, o título vira um <h2 id> (a seção da página aponta para ele com aria-labelledby). Sem id, é um parágrafo. */
+  idTitulo?: string;
 }
-const { oferta } = Astro.props;
+const { oferta, idTitulo } = Astro.props;
+const TITULO = "Preço por dia (R$) nos últimos 60 dias";
 const tipico = oferta.selo.precoTipico;
 const g = calcularGeometria(oferta.historico, tipico);
 const descricao = descreverHistorico(oferta.historico);
@@ -27,7 +30,7 @@ const dadosBalao = g ? JSON.stringify(g.dias.map((d) => ({ x: +d.x.toFixed(1), y
 
 {g ? (
   <figure class="grafico" data-grafico data-dias={dadosBalao} data-largura={LARGURA}>
-    <p class="titulo">Preço por dia (R$) nos últimos 60 dias</p>
+    {idTitulo ? <h2 class="titulo" id={idTitulo}>{TITULO}</h2> : <p class="titulo">{TITULO}</p>}
     <svg viewBox={`0 0 ${LARGURA} ${ALTURA}`} role="img" aria-label={resumo} preserveAspectRatio="xMidYMid meet">
       {g.ticksY.map((t) => (
         <>
@@ -60,7 +63,10 @@ const dadosBalao = g ? JSON.stringify(g.dias.map((d) => ({ x: +d.x.toFixed(1), y
     <figcaption>{descricao}</figcaption>
   </figure>
 ) : (
-  <p class="grafico-vazio">Histórico em formação. O gráfico aparece quando houver preços de mais de um dia.</p>
+  <div class="grafico-vazio">
+    {idTitulo ? <h2 class="titulo" id={idTitulo}>{TITULO}</h2> : <p class="titulo">{TITULO}</p>}
+    <p>Histórico em formação. O gráfico aparece quando houver preços de mais de um dia.</p>
+  </div>
 )}
 
 <script>

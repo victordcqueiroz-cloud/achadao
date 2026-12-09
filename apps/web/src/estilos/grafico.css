@@ -3,7 +3,8 @@
  * copia o gráfico da página da oferta para qualquer página (Base.astro importa este arquivo).
  */
 .grafico { margin: 0; max-width: 50rem; }
-.grafico .titulo { margin: 0 0 var(--espaco-1); font-weight: 600; font-size: var(--t-14); }
+.grafico .titulo,
+.grafico-vazio .titulo { margin: 0 0 var(--espaco-1); font-weight: 600; font-size: var(--t-16); line-height: 1.3; }
 .grafico svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
 .grafico .grade { stroke: var(--linha); }
 .grafico .eixo { fill: var(--texto-2); font-family: var(--fonte-texto); font-size: 14px; }
@@ -19,4 +20,4 @@
 .grafico .aro { color: var(--desconto-real); }
 .grafico .dica { text-align: center; color: var(--texto-2); font-size: var(--t-14); margin: var(--espaco-1) 0 0; }
 .grafico figcaption { color: var(--texto-2); font-size: var(--t-14); margin-top: var(--espaco-1); }
-.grafico-vazio { margin: 0; color: var(--texto-2); font-size: var(--t-14); }
+.grafico-vazio p:not(.titulo) { margin: 0; color: var(--texto-2); font-size: var(--t-14); }

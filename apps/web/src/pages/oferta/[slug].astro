@@ -78,8 +78,7 @@ const botaoLoja = `Ver oferta ${naLoja(oferta.loja)}`;
         <a class="abrir-pagina" href={caminho}>Abrir página da oferta</a>
       </div>
       <section class="historico" aria-labelledby="h-historico">
-        <h2 id="h-historico">Preço nos últimos 60 dias</h2>
-        <GraficoHistorico oferta={oferta} />
+        <GraficoHistorico oferta={oferta} idTitulo="h-historico" />
       </section>
     </div>
     {oferta.disponivel && (
