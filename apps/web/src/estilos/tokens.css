@@ -61,6 +61,15 @@ body {
   overflow-wrap: anywhere;
 }
 
+/* Tela muito larga: a página inteira (aviso, cabeçalho, conteúdo e rodapé) fica numa coluna centralizada de 120rem, com bordas laterais finas. */
+@media (min-width: 120rem) {
+  body {
+    max-width: var(--largura);
+    margin-inline: auto;
+    border-inline: 1px solid var(--linha);
+  }
+}
+
 /* Celular: a barra de baixo é fixa, então o fim da página ganha o espaço dela mais a área segura do iPhone. */
 @media (max-width: 63.999rem) {
   body { padding-bottom: calc(var(--altura-barra) + env(safe-area-inset-bottom, 0px)); }

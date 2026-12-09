@@ -114,3 +114,19 @@ test("a 1920px o conteúdo usa até 120rem", async ({ page }) => {
   expect(largura).toBeGreaterThanOrEqual(1800);
   expect(largura).toBeLessThanOrEqual(1920);
 });
+
+test("a 2560px a página fica numa coluna de até 120rem, centralizada, com bordas laterais finas", async ({ page }) => {
+  await page.setViewportSize({ width: 2560, height: 1080 });
+  await page.goto("/");
+  const coluna = await page.locator("body").boundingBox();
+  expect(coluna?.width ?? 9999).toBeLessThanOrEqual(1920);
+  expect(coluna?.width ?? 0).toBeGreaterThan(1800);
+  expect(Math.abs((coluna?.x ?? 0) - (2560 - (coluna?.x ?? 0) - (coluna?.width ?? 0)))).toBeLessThanOrEqual(2);
+  await expect(page.locator("body")).toHaveCSS("border-left-width", "1px");
+  await expect(page.locator("body")).toHaveCSS("border-right-width", "1px");
+  for (const alvo of ["header.topo", "main", "footer.rodape"]) {
+    const c = await page.locator(alvo).boundingBox();
+    expect((c?.x ?? -1) + (c?.width ?? 9999)).toBeLessThanOrEqual((coluna?.x ?? 0) + (coluna?.width ?? 0));
+    expect(c?.x ?? -1).toBeGreaterThanOrEqual(coluna?.x ?? 9999);
+  }
+});
