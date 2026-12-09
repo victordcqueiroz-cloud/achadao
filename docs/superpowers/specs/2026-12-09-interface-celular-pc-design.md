@@ -72,7 +72,12 @@ No celular, o site parece "seco". Início, filtros, cupons e "como funciona" sã
       - pílulas de prova: "N ofertas conferidas", "Atualizado às HH:MM" (vem do horário do snapshot, nunca inventado) e o link "Como sabemos?" para `/como-funciona`.
       - No celular, as pílulas ficam numa linha que desliza para o lado. No PC, ficam à direita do título.
     - **Segurar o card para salvar.**
-      - Pressionar e segurar um card por 140 ms começa a encher o card com uma "água" amarela, com onda no topo, de baixo para cima, em 750 ms.
+      - Pressionar e segurar um card por 140 ms começa a encher o card de baixo para cima, em 750 ms, com uma água amarela que parece de verdade (pedido de 09/12, às 11:18: "igual encher um copo, mais amarelo"):
+        - corpo opaco em degradê amarelo (`#FFE14D` → `#FFD400` → `#F5B800`), que cobre o card;
+        - duas ondas em SVG no topo, correndo em sentidos e velocidades diferentes (1,15 s e 1,9 s; a de trás mais clara e transparente);
+        - o nível balança ±2° como líquido num copo;
+        - 5 bolhinhas brancas sobem.
+        - Quando enche, o balanço para e as ondas ficam lentas.
       - Quando enche: vibração curta (`navigator.vibrate?.(18)`, onde existir), o card fica amarelo cheio com um ✓ e "Salvo na sua lista", confete, e o aviso "Salvo em Salvos" com "Desfazer".
       - Soltar antes de encher faz a água escoar em cerca de 220 ms, sem salvar. Mexer o dedo mais de 10 px ou rolar (`pointercancel`) cancela. O clique que vem ao soltar não abre a ficha.
       - Se a oferta já estiver salva, o card enche e mostra "Já está nos Salvos", sem desfazer nada.
