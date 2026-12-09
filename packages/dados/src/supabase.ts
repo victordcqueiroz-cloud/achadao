@@ -13,7 +13,7 @@ type LinhaPublica = {
   link: string;
   preco: number | string;
   preco_de: number | string | null;
-  frete: number | string;
+  frete: number | string | null;
   vendedor_oficial: boolean;
   disponivel: boolean;
   ultima_conferencia: string;
@@ -43,7 +43,7 @@ function dePublica(l: LinhaPublica): OfertaPublicada {
     link: l.link,
     preco: num(l.preco),
     precoDe: numOuNulo(l.preco_de),
-    frete: num(l.frete),
+    frete: numOuNulo(l.frete),
     vendedorOficial: l.vendedor_oficial,
     disponivel: l.disponivel,
     ultimaConferencia: new Date(l.ultima_conferencia),

@@ -126,7 +126,7 @@ Os segredos ficam num **environment**, não soltos no repositório: assim só a 
 
 1. Em **Settings → Environments**, clique em **New environment** e dê o nome `producao` (exatamente assim).
 2. Em **Deployment branches and tags**, escolha **Selected branches and tags** e adicione só `main`.
-3. Ainda no environment, em **Environment secrets**, crie os 5 segredos, com exatamente estes nomes:
+3. Ainda no environment, em **Environment secrets**, crie os 5 segredos (e, quando a Shopee aprovar, mais 2: veja o passo 7), com exatamente estes nomes:
 
 | Nome | Valor | Quem usa |
 |---|---|---|
@@ -162,3 +162,43 @@ Os segredos ficam num **environment**, não soltos no repositório: assim só a 
 **Se ficar vermelho:** abra a execução, clique no passo que falhou e leia a mensagem. Causas comuns: nome de segredo escrito diferente, segredo criado fora do environment `producao`, token da Cloudflare sem a permissão Pages Edit, migração do Supabase não aplicada. Quando falha, **nada é publicado**: o site continua com a última versão boa.
 
 Depois disso, o pipeline roda sozinho a cada 2 horas.
+
+## 7. Shopee Afiliados → Open API (ofertas reais)
+
+Faça isto só depois que a Shopee aprovar o seu cadastro de afiliado. Enquanto isso não acontecer, não precisa fazer nada: o site continua mostrando as ofertas de exemplo.
+
+### 7.1 Primeiro: atualizar o banco (antes de colar as chaves)
+
+A Shopee não informa o valor do frete, e o banco ainda não sabe guardar "frete desconhecido". Sem este passo, a primeira coleta real dá erro ao gravar. Faça **antes** do passo 7.3:
+
+1. Abra o painel do Supabase (supabase.com/dashboard) e entre no projeto do Achadão.
+2. No menu da esquerda, clique em **SQL Editor** (ícone de `>_`) e depois em **New query**.
+3. No seu computador, abra o arquivo `supabase/migrations/20261208000000_frete_nulo.sql` do projeto, copie **todo** o texto e cole no editor.
+4. Clique em **Run** (ou aperte Ctrl+Enter). Deve aparecer "Success. No rows returned".
+5. Pronto. Não precisa repetir. (Se você aplica as migrações pelo terminal com `npx --no-install supabase db push`, como no passo 3, este arquivo já vai junto, e o SQL Editor é desnecessário.)
+
+### 7.2 Pegar o App ID e o Secret
+
+1. Entre no painel do **Shopee Afiliados** (affiliate.shopee.com.br) com a sua conta aprovada.
+2. Procure o menu **Open API** (ou "API para afiliados" / "Plataforma aberta"; o nome pode variar um pouco). Se não aparecer, a conta talvez ainda não tenha esse acesso: procure o suporte do Shopee Afiliados.
+3. Nessa página aparecem dois dados: o **App ID** (um número) e o **Secret** (uma sequência longa de letras e números). O Secret é como uma senha: **nunca** o cole em arquivos do projeto, conversas ou prints. Se ele vazar, gere outro na hora, na mesma página.
+
+### 7.3 Colar como segredos no GitHub
+
+1. No GitHub, abra **Settings → Environments → `producao`** e, em **Environment secrets**, crie mais 2 segredos, com exatamente estes nomes:
+
+| Nome | Valor | Quem usa |
+|---|---|---|
+| `SHOPEE_APP_ID` | o App ID | só a coleta |
+| `SHOPEE_SECRET` | o Secret | só a coleta |
+
+2. Rode **Coletar e publicar** (passo 6). Nos logs do passo "Coletar" deve aparecer algo como `shopee: busca 1 de 27 ...`, e no fim `shopee: salvas=...`.
+
+### O que muda quando as chaves existem
+
+- O coletor da Shopee passa a rodar **no lugar** do de exemplo (os dois nunca rodam juntos). As buscas ficam no arquivo `coletor/buscas-shopee.json` (categoria, palavra e quantidade de itens); para trocar o que o site procura, edite esse arquivo.
+- Assim que existir uma oferta real no banco, o site **deixa de mostrar** as de exemplo e tira o aviso de demonstração sozinho. Apagar as linhas da loja `exemplo` no Supabase é opcional (só para limpar o banco).
+- O frete da Shopee aparece como "Frete: consulte na loja" (a API não informa), e essas ofertas não entram no filtro "Frete grátis".
+- Oferta que não aparece nas buscas de uma rodada **não** vira "esgotada" por isso: o coletor confere o item direto na Shopee e só marca como indisponível se ela confirmar que saiu. Oferta que ficar mais de 24 horas sem ser conferida some do site.
+
+**Se a Shopee falhar:** confira se os dois nomes de segredo estão certos e se o environment é o `producao`. Se só algumas buscas falharem, a coleta segue com as outras e avisa "coleta incompleta" no log. Se a Shopee recusar a chave (erro 401/403 ou de assinatura), as buscas param na hora. A mensagem de erro do log nunca mostra o Secret.

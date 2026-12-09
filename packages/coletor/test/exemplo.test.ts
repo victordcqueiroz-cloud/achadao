@@ -22,7 +22,7 @@ describe("ColetorExemplo", () => {
   });
   it("tem variedade de cenários", async () => {
     const o = await coletar(1, 10);
-    expect(o.some((x) => x.frete > 0)).toBe(true);
+    expect(o.some((x) => (x.frete ?? 0) > 0)).toBe(true);
     expect(o.some((x) => !x.vendedorOficial)).toBe(true);
     expect(o.some((x) => x.precoDe !== null && x.precoDe > 1.5 * x.preco)).toBe(true);
     const par = slot(10); // 2h-slot par
@@ -49,5 +49,11 @@ describe("ColetorExemplo", () => {
     const a = await new ColetorExemplo(1, { agora: () => new Date(t) }).coletar();
     const b = await new ColetorExemplo(1, { agora: () => new Date(t + ciclo) }).coletar();
     expect(a.map((x) => x.idNaLoja)).toEqual(b.map((x) => x.idNaLoja));
+  });
+});
+
+describe("ColetorExemplo: ausência esgota", () => {
+  it("catálogo completo: quem some da coleta fica indisponível", () => {
+    expect(new ColetorExemplo(1).ausenciaEsgota).toBe(true);
   });
 });

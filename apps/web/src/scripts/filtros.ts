@@ -12,7 +12,7 @@ function iniciar(): void {
     li,
     slug: li.dataset["oferta"] ?? "",
     preco: Number(li.dataset["preco"]),
-    frete: Number(li.dataset["frete"]),
+    frete: li.dataset["frete"] === undefined ? null : Number(li.dataset["frete"]), // sem atributo = frete desconhecido
     disponivel: li.dataset["disponivel"] === "true",
     vendedorOficial: li.dataset["oficial"] === "true",
     ultimaConferencia: li.dataset["ultimaConferencia"] ?? "",

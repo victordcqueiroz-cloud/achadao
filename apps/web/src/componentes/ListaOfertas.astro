@@ -22,7 +22,7 @@ const ofertas = filtrarOrdenar(Astro.props.ofertas, { freteGratis: false, oficia
     <li
       data-oferta={o.slug}
       data-preco={o.preco}
-      data-frete={o.frete}
+      data-frete={o.frete ?? undefined}
       data-disponivel={String(o.disponivel)}
       data-oficial={String(o.vendedorOficial)}
       data-desconto-real={o.selo.descontoReal ?? ""}

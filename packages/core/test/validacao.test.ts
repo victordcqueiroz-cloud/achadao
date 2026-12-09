@@ -51,9 +51,9 @@ describe("validarOferta", () => {
     expect(motivo(com({ link: "javascript:alert(1)" }))).toContain("link");
     expect(motivo(com({ link: "não é url" }))).toContain("link");
   });
-  test("aceita domínio listado e subdomínio", () => {
+  test("aceita domínio listado; Shopee só aceita os hosts exatos", () => {
     expect(validarOferta(com({ link: "https://s.shopee.com.br/abc" })).ok).toBe(true);
-    expect(validarOferta(com({ link: "https://www.shopee.com.br/abc" })).ok).toBe(true);
+    expect(validarOferta(com({ link: "https://www.shopee.com.br/abc" })).ok).toBe(false); // Shopee: só hosts exatos (B6)
   });
   test("domínio é por loja", () => {
     expect(motivo(com({ loja: "mercadolivre" }))).toContain("link");

@@ -28,6 +28,7 @@ export function formatarConferencia(iso: string): string {
   return `${d.getUTCDate()} de ${MESES[d.getUTCMonth()]}, ${hh}:${mm}`;
 }
 
-export function descreverFrete(frete: number): string {
+export function descreverFrete(frete: number | null): string {
+  if (frete === null) return "Frete: consulte na loja"; // a loja não informa: nunca dizer "grátis"
   return frete === 0 ? "Frete grátis" : `Frete ${formatarPreco(frete)}`;
 }

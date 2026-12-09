@@ -53,6 +53,11 @@ describe("CardOferta", () => {
     expect(html).not.toContain("<svg viewBox=\"0 0 600");
     expect(html).toContain("/oferta/fone-teste-loja");
   });
+  it("frete desconhecido (null) não diz grátis e manda consultar na loja", async () => {
+    const html = await render(CardOferta, { frete: null });
+    expect(html).not.toContain("Frete grátis");
+    expect(html).toContain("Frete: consulte na loja");
+  });
   it.each([
     ["shopee", "Shopee"],
     ["mercadolivre", "Mercado Livre"],

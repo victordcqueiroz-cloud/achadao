@@ -95,12 +95,25 @@ test.describe("faixa de quedas", () => {
   });
 });
 
-test("a página inicial tem as vitrines Despencou agora e Menor preço em 60 dias", async ({ page }) => {
+// Quais vitrines aparecem depende dos dados (uma vitrine sem ofertas nem é desenhada); o que vale sempre:
+test("a página inicial: vitrines presentes têm ofertas, sem produto repetido entre elas", async ({ page }) => {
   await page.goto("/");
-  for (const t of ["Despencou agora", "Menor preço em 60 dias"]) {
-    const v = page.getByRole("region", { name: t });
-    await expect(v).toHaveCount(1);
-    expect(await v.locator("li").count(), t).toBeGreaterThan(0);
+  const vitrines = page.locator("section[data-vitrine]");
+  const total = await vitrines.count();
+  const vistos = new Set<string>();
+  for (let i = 0; i < total; i++) {
+    const links = await vitrines.nth(i).locator("li a[href^='/oferta/']").evaluateAll((els) => els.map((e) => e.getAttribute("href") ?? ""));
+    expect(links.length, `vitrine ${i} sem ofertas`).toBeGreaterThan(0);
+    for (const l of new Set(links)) {
+      expect(vistos.has(l), `${l} em duas vitrines`).toBe(false);
+      vistos.add(l);
+    }
+  }
+  // Com quedas na faixa, algo foi promovido: o destaque ou ao menos uma vitrine (se a única queda virou o
+  // destaque, as duas vitrines ficam legitimamente vazias).
+  if ((await page.locator("[data-faixa] li").count()) > 0) {
+    const destaque = await page.locator("section.destaque").count();
+    expect(destaque + total).toBeGreaterThan(0);
   }
 });
 

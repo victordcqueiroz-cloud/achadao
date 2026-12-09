@@ -12,7 +12,7 @@ export type Filtravel = Pick<OfertaPublica, "preco" | "frete" | "disponivel" | "
   selo: Pick<OfertaPublica["selo"], "descontoReal">;
 };
 
-const total = (o: Filtravel) => o.preco + o.frete;
+const total = (o: Filtravel) => o.preco + (o.frete ?? 0); // frete desconhecido não entra na soma
 const real = (o: Filtravel) => o.selo.descontoReal ?? -1;
 const quando = (o: Filtravel) => new Date(o.ultimaConferencia).getTime();
 

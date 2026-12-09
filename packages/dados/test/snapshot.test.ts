@@ -32,6 +32,86 @@ async function repoCom(...ofertas: OfertaSalva[]) {
   return repo;
 }
 
+describe("exportarSnapshot: frete, mistura e obsolescência", () => {
+  const real = (p: Partial<OfertaSalva> = {}) =>
+    oferta({ id: "r1", slug: "real-1", loja: "shopee", idNaLoja: "shopee:1:1", link: "https://s.shopee.com.br/a", ...p });
+
+  it("mantém frete null no snapshot", async () => {
+    const s = await exportarSnapshot(await repoCom(real({ frete: null })), AGORA);
+    expect(s.ofertas[0]!.frete).toBeNull();
+  });
+
+  it("havendo oferta real, deixa as de exemplo de fora e registra uma linha com a contagem", async () => {
+    const avisos: string[] = [];
+    const repo = await repoCom(real(), oferta({ id: "e1", slug: "ex-1" }), oferta({ id: "e2", slug: "ex-2", idNaLoja: "x2" }));
+    const s = await exportarSnapshot(repo, AGORA, { avisar: (m) => avisos.push(m) });
+    expect(s.ofertas.map((o) => o.loja)).toEqual(["shopee"]);
+    expect(avisos.filter((m) => m.includes("exemplo"))).toHaveLength(1);
+    expect(avisos.join("\n")).toContain("2");
+  });
+
+  it("só com ofertas de exemplo, mantém todas (demonstração)", async () => {
+    const s = await exportarSnapshot(await repoCom(oferta()), AGORA);
+    expect(s.ofertas).toHaveLength(1);
+  });
+
+  const h = (n: number) => new Date(AGORA.getTime() - n * 3600_000);
+  const avisos = () => {
+    const l: string[] = [];
+    return { l, avisar: (m: string) => l.push(m) };
+  };
+
+  it("deixa de fora oferta com mais de 72 h de diferença da conferência mais recente e registra a contagem", async () => {
+    const a = avisos();
+    const repo = await repoCom(
+      real(),
+      real({ id: "r2", slug: "real-2", idNaLoja: "shopee:1:2", ultimaConferencia: h(71) }),
+      real({ id: "r3", slug: "real-3", idNaLoja: "shopee:1:3", ultimaConferencia: h(73) }),
+      real({ id: "r4", slug: "real-4", idNaLoja: "shopee:1:4" }),
+    );
+    const s = await exportarSnapshot(repo, AGORA, { avisar: a.avisar });
+    expect(s.ofertas.map((o) => o.slug).sort()).toEqual(["real-1", "real-2", "real-4"]);
+    expect(a.l.some((m) => /1 oferta.*72/.test(m))).toBe(true);
+  });
+
+  it("mede pela conferência mais recente dos dados, não pelo relógio: coleta parada não esvazia o site", async () => {
+    const tarde = new Date(AGORA.getTime() + 30 * 24 * 3600_000);
+    const s = await exportarSnapshot(await repoCom(real({ ultimaConferencia: h(1) }), real({ id: "r2", slug: "real-2", idNaLoja: "shopee:1:2", ultimaConferencia: h(2) })), tarde);
+    expect(s.ofertas).toHaveLength(2);
+  });
+
+  it("piso: se o filtro tiraria mais de 50%, mantém tudo e avisa alto", async () => {
+    const a = avisos();
+    const repo = await repoCom(
+      real(),
+      real({ id: "r2", slug: "real-2", idNaLoja: "shopee:1:2", ultimaConferencia: h(100) }),
+      real({ id: "r3", slug: "real-3", idNaLoja: "shopee:1:3", ultimaConferencia: h(200) }),
+    );
+    const s = await exportarSnapshot(repo, AGORA, { avisar: a.avisar });
+    expect(s.ofertas).toHaveLength(3);
+    expect(a.l.some((m) => m.includes("ATENÇÃO"))).toBe(true);
+  });
+
+  it("piso: exatamente 50% ainda é filtrado", async () => {
+    const repo = await repoCom(real(), real({ id: "r2", slug: "real-2", idNaLoja: "shopee:1:2", ultimaConferencia: h(100) }));
+    expect((await exportarSnapshot(repo, AGORA)).ofertas.map((o) => o.slug)).toEqual(["real-1"]);
+  });
+
+  it("nunca esvazia: todas obsoletas entre si não zera o catálogo", async () => {
+    const s = await exportarSnapshot(await repoCom(real({ ultimaConferencia: h(500) })), AGORA);
+    expect(s.ofertas).toHaveLength(1);
+  });
+
+  it("haReal vale só para as frescas: oferta real obsoleta não esconde o exemplo fresco", async () => {
+    const repo = await repoCom(
+      real({ ultimaConferencia: h(100) }),
+      oferta({ id: "e1", slug: "ex-1" }),
+    );
+    const s = await exportarSnapshot(repo, AGORA);
+    expect(s.ofertas.map((o) => o.loja)).toEqual(["exemplo"]);
+  });
+});
+
 describe("exportarSnapshot", () => {
   it("catálogo vazio gera snapshot válido", async () => {
     const s = await exportarSnapshot(new RepositorioMemoria(), AGORA);

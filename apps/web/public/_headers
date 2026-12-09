@@ -1,6 +1,6 @@
 # img-src: os CDNs de DOMINIOS_IMAGEM (packages/core/src/dominios.ts); mudou lá, muda aqui (teste: apps/web/test/cabecalhos.test.ts).
 /*
-  Content-Security-Policy: default-src 'self'; img-src 'self' https://susercontent.com https://*.susercontent.com https://mlstatic.com https://*.mlstatic.com; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; img-src 'self' https://susercontent.com https://*.susercontent.com https://cf.shopee.com.br https://*.cf.shopee.com.br https://mlstatic.com https://*.mlstatic.com; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
