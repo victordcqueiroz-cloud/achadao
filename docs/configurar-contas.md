@@ -126,7 +126,7 @@ Os segredos ficam num **environment**, não soltos no repositório: assim só a 
 
 1. Em **Settings → Environments**, clique em **New environment** e dê o nome `producao` (exatamente assim).
 2. Em **Deployment branches and tags**, escolha **Selected branches and tags** e adicione só `main`.
-3. Ainda no environment, em **Environment secrets**, crie os 5 segredos, com exatamente estes nomes:
+3. Ainda no environment, em **Environment secrets**, crie os 5 segredos (e, quando a Shopee aprovar, mais 2: veja o passo 7), com exatamente estes nomes:
 
 | Nome | Valor | Quem usa |
 |---|---|---|
@@ -162,3 +162,25 @@ Os segredos ficam num **environment**, não soltos no repositório: assim só a 
 **Se ficar vermelho:** abra a execução, clique no passo que falhou e leia a mensagem. Causas comuns: nome de segredo escrito diferente, segredo criado fora do environment `producao`, token da Cloudflare sem a permissão Pages Edit, migração do Supabase não aplicada. Quando falha, **nada é publicado**: o site continua com a última versão boa.
 
 Depois disso, o pipeline roda sozinho a cada 2 horas.
+
+## 7. Shopee Afiliados → Open API (ofertas reais)
+
+Faça isto só depois que a Shopee aprovar o seu cadastro de afiliado. Enquanto isso não acontecer, não precisa fazer nada: o site continua mostrando as ofertas de exemplo.
+
+1. Entre no painel do **Shopee Afiliados** (affiliate.shopee.com.br) com a sua conta aprovada.
+2. Procure o menu **Open API** (ou "API para afiliados" / "Plataforma aberta"; o nome pode variar um pouco). Se não aparecer, a conta talvez ainda não tenha esse acesso: procure o suporte do Shopee Afiliados.
+3. Nessa página aparecem dois dados: o **App ID** (um número) e o **Secret** (uma sequência longa de letras e números). O Secret é como uma senha: **nunca** o cole em arquivos do projeto, conversas ou prints. Se ele vazar, gere outro na hora, na mesma página.
+4. No GitHub, abra **Settings → Environments → `producao`** e, em **Environment secrets**, crie mais 2 segredos, com exatamente estes nomes:
+
+| Nome | Valor | Quem usa |
+|---|---|---|
+| `SHOPEE_APP_ID` | o App ID | só a coleta |
+| `SHOPEE_SECRET` | o Secret | só a coleta |
+
+5. Rode **Coletar e publicar** (passo 6). Nos logs do passo "Coletar" deve aparecer algo como `shopee: busca 1 de 24 ...`, e no fim `shopee: salvas=...`.
+
+O que muda quando as chaves existem: o coletor da Shopee passa a rodar **no lugar** do de exemplo (os dois nunca rodam juntos). As buscas ficam no arquivo `coletor/buscas-shopee.json` (categoria, palavra e quantidade de itens); para trocar o que o site procura, edite esse arquivo.
+
+**Depois da primeira coleta real:** as ofertas de exemplo que já estavam no banco ficam lá e o site continua com o aviso de demonstração. Se isso acontecer, apague as linhas da loja `exemplo` na tabela `ofertas` do Supabase (Table Editor, filtro `loja = exemplo`) e rode a coleta de novo.
+
+**Se a Shopee falhar:** confira se os dois nomes de segredo estão certos e se o environment é o `producao`. A mensagem de erro do log nunca mostra o Secret.

@@ -55,7 +55,7 @@ describe("coletar-e-publicar.yml (M4: um job por segredo)", () => {
   });
 
   it("cada job recebe só os seus segredos e variáveis", () => {
-    expect(segredos(jobs["coletar"]!)).toEqual(["SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_URL"]);
+    expect(segredos(jobs["coletar"]!)).toEqual(["SHOPEE_APP_ID", "SHOPEE_SECRET", "SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_URL"]);
     expect(variaveis(jobs["coletar"]!)).toEqual([]);
     expect(segredos(jobs["construir"]!)).toEqual(["SUPABASE_ANON_KEY", "SUPABASE_URL"]);
     expect(variaveis(jobs["construir"]!)).toEqual(["SITE_URL"]);
@@ -69,6 +69,13 @@ describe("coletar-e-publicar.yml (M4: um job por segredo)", () => {
     expect(Object.keys(passo("construir", "snapshot")!.env!).sort()).toEqual(["SUPABASE_ANON_KEY", "SUPABASE_URL"]);
     expect(Object.keys(passo("construir", "npm run build")!.env!)).toEqual(["SITE_URL"]);
     expect(passo("construir", "npm run verificar")!.env).toBeUndefined();
+  });
+
+  it("os segredos da Shopee só aparecem no passo que roda a coleta", () => {
+    const comShopee = Object.entries(jobs).flatMap(([nome, job]) =>
+      job.steps.filter((p) => JSON.stringify(p.env ?? {}).includes("SHOPEE")).map((p) => `${nome}:${p.run}`),
+    );
+    expect(comShopee).toEqual(["coletar:npm run coletar"]);
   });
 
   it("construir verifica antes de enviar o dist como artifact", () => {
