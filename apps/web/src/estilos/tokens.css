@@ -68,6 +68,7 @@ body {
 
 /* Tela muito larga: a página inteira (aviso, cabeçalho, conteúdo e rodapé) fica numa coluna centralizada de 120rem, com bordas laterais finas. */
 @media (min-width: 120rem) {
+  html { scrollbar-gutter: stable both-edges; } /* simétrico: a coluna central continua exatamente no meio */
   body {
     max-width: var(--largura);
     margin-inline: auto;
