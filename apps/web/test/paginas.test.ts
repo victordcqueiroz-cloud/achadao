@@ -48,9 +48,16 @@ describe("páginas", () => {
     const dados = (await (GET({} as never) as Response).json()) as Record<string, unknown>[];
     expect(dados).toHaveLength(snapshot.ofertas.length);
     expect(Object.keys(dados[0]!).sort()).toEqual(
-      ["categoria", "categoriaSlug", "disponivel", "frete", "imagem", "loja", "preco", "seloCurto", "seloVariante", "slug", "titulo"].sort(),
+      ["categoria", "categoriaSlug", "disponivel", "frete", "imagem", "loja", "preco", "precoDe", "seloCurto", "seloTexto", "seloVariante", "slug", "titulo"].sort(),
     );
     expect(dados[0]!["seloCurto"]).toEqual(expect.any(String));
+    expect(dados[0]!["seloTexto"]).toEqual(expect.any(String));
+    // "A loja anuncia de" só existe para maquiado por "de" inflado: nos demais, precoDe é null
+    for (const d of dados) {
+      const o = snapshot.ofertas.find((x) => x.slug === d["slug"])!;
+      const inflado = o.selo.selo === "maquiado" && o.selo.motivo === "de_inflado" && o.precoDe !== null;
+      expect(d["precoDe"]).toBe(inflado ? o.precoDe : null);
+    }
     expect(["bom", "neutro", "maquiado", "formacao"]).toContain(dados[0]!["seloVariante"]);
     // nome de exibição da loja, nunca o id cru
     expect(new Set(dados.map((d) => d["loja"]))).toEqual(new Set(["Loja de exemplo"]));

@@ -93,9 +93,16 @@ export function criarCardLeve(item: ItemBusca, opcoes: { favorito?: boolean } = 
     numero.dataset["reserva"] = valor.replace(/\d/g, "0");
     preco.append(el("span", "so-leitor", valor), numero);
     const selo = el("p", `selo selo-${item.seloVariante}`);
-    selo.title = item.seloCurto;
-    selo.append(iconeSelo(item.seloVariante), el("span", "selo-curto", item.seloCurto));
+    selo.title = item.seloTexto;
+    const curto = el("span", "selo-curto", item.seloCurto);
+    curto.setAttribute("aria-hidden", "true");
+    selo.append(iconeSelo(item.seloVariante), el("span", "so-leitor", item.seloTexto), curto);
     etiqueta.append(preco, selo);
+    if (item.precoDe !== null) {
+      const anuncio = el("p", "anuncio");
+      anuncio.append("A loja anuncia de ", el("s", undefined, formatarPreco(item.precoDe)));
+      etiqueta.append(anuncio);
+    }
   } else {
     etiqueta.append(el("p", "esgotado", "Esgotado"), el("p", "ultimo", `Último preço registrado: ${formatarPreco(item.preco)}`));
   }

@@ -19,6 +19,8 @@ export const GET: APIRoute = () => {
       frete: o.frete,
       disponivel: o.disponivel,
       seloCurto: selo.curto,
+      seloTexto: selo.texto,
+      precoDe: selo.deInflado ? o.precoDe : null,
       seloVariante: selo.variante,
     };
   });

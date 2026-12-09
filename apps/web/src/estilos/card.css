@@ -220,11 +220,11 @@
   .card:hover .selo-bom::after { animation: brilho var(--dur-lenta) var(--suave) 1; }
 }
 @keyframes brilho { to { transform: translateX(120%); } }
-.icone { flex: none; margin-top: 0.05rem; }
+.selo .icone { flex: none; margin-top: 0.05rem; }
 .selo-bom { color: var(--desconto-real); }
 .selo-maquiado { color: var(--desconto-maquiado); }
 .selo-formacao, .selo-neutro { color: var(--texto-2); }
-.anuncio { margin: 0; color: var(--texto-2); font-size: var(--t-14); }
+.etiqueta .anuncio { margin: 0; color: var(--texto-2); font-size: var(--t-14); }
 
 /* ---- sem foto ---- */
 .sem-foto {

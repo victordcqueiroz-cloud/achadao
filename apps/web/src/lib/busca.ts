@@ -10,6 +10,10 @@ export type ItemBusca = {
   disponivel: boolean;
   /** Linha curta do selo (a mesma do card do servidor). */
   seloCurto: string;
+  /** Frase completa do selo (leitor de tela e title), da mesma função do Selo.astro. */
+  seloTexto: string;
+  /** Preço "de" da loja, só quando o selo é maquiado por "de" inflado (o card mostra "A loja anuncia de"); senão null. */
+  precoDe: number | null;
   /** Classe do selo: bom, neutro, maquiado ou formacao. */
   seloVariante: string;
 };

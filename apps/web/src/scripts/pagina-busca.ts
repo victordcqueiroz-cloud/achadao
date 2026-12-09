@@ -1,5 +1,6 @@
 import { buscar, type ItemBusca } from "../lib/busca";
 import { criarCardLeve } from "./card-leve";
+import { carregarIndice } from "./indice-busca";
 import { iniciarInclinacao } from "./animacoes";
 import { lerFavoritos, ligarFavoritos } from "./favoritos";
 import "./segurar"; // segurar o card para salvar também vale nos cards montados aqui
@@ -12,6 +13,7 @@ async function iniciar(): Promise<void> {
   const lista = document.querySelector<HTMLElement>("[data-busca-lista]");
   const vazio = document.querySelector<HTMLElement>("[data-busca-vazio]");
   const vazioTexto = document.querySelector<HTMLElement>("[data-busca-vazio-texto]");
+  const tentar = document.querySelector<HTMLAnchorElement>("[data-busca-tentar]");
   if (!titulo || !resumo || !lista || !vazio || !vazioTexto) return;
 
   // O texto vem da URL: só textContent e value, nunca innerHTML.
@@ -26,12 +28,18 @@ async function iniciar(): Promise<void> {
   }
   titulo.textContent = `Resultados para "${termo}"`;
 
-  let indice: ItemBusca[] = [];
+  let indice: ItemBusca[];
   try {
-    const r = await fetch("/busca.json");
-    if (r.ok) indice = (await r.json()) as ItemBusca[];
+    indice = await carregarIndice();
   } catch {
-    // sem o índice, cai no estado "nenhuma oferta"
+    // Falha de rede não é "nenhuma oferta": diz o que houve e oferece tentar de novo na mesma URL.
+    vazioTexto.textContent = "Não foi possível carregar as ofertas agora. Tente de novo.";
+    if (tentar) {
+      tentar.href = location.href;
+      tentar.hidden = false;
+    }
+    vazio.hidden = false;
+    return;
   }
 
   const achados = buscar(indice, termo);

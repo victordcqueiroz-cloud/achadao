@@ -153,3 +153,68 @@ test("localStorage bloqueado não quebra a busca", async ({ page }) => {
   await campo(page).press("Enter");
   await expect(page.locator("[data-busca-lista] .card").first()).toBeVisible();
 });
+
+test("Esc com o foco dentro do painel fecha e devolve o foco ao campo, sem reabrir", async ({ page }) => {
+  await abrir(page);
+  await campo(page).fill("mou");
+  await expect(painel(page).locator("a[href^='/oferta/']").first()).toBeVisible();
+  await campo(page).press("ArrowDown");
+  await expect(painel(page).locator("a").first()).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(painel(page)).toBeHidden();
+  await expect(campo(page)).toBeFocused();
+  await page.waitForTimeout(200);
+  await expect(painel(page)).toBeHidden();
+});
+
+test("Tab para fora do último item do painel fecha o painel", async ({ page }) => {
+  await abrir(page);
+  await campo(page).fill("mou");
+  await expect(painel(page).locator("a").last()).toBeVisible();
+  await painel(page).locator("a").last().focus();
+  await page.keyboard.press("Tab");
+  await expect(painel(page)).toBeHidden();
+});
+
+const itemInflado = {
+  slug: "fone-inflado",
+  titulo: "Fone Inflado",
+  categoria: "Áudio",
+  categoriaSlug: "audio",
+  loja: "Loja",
+  preco: 100,
+  imagem: null,
+  frete: 0,
+  disponivel: true,
+  seloCurto: "“De” inflado · real −4%",
+  seloTexto: "Preço “de” inflado: desconto real de 4%",
+  seloVariante: "maquiado",
+  precoDe: 189,
+};
+
+test("card da /busca mostra a frase completa do selo e \"A loja anuncia de\" para preço \"de\" inflado", async ({ page }) => {
+  await page.route("**/busca.json", (r) => r.fulfill({ json: [itemInflado] }));
+  await abrir(page, "/busca?q=fone");
+  const card = page.locator("[data-busca-lista] .card");
+  await expect(card).toHaveCount(1);
+  await expect(card.locator(".selo .so-leitor")).toHaveText("Preço “de” inflado: desconto real de 4%");
+  await expect(card.locator(".selo-curto")).toHaveAttribute("aria-hidden", "true");
+  await expect(card.locator(".anuncio")).toContainText("A loja anuncia de");
+  await expect(card.locator(".anuncio s")).toContainText("189,00");
+});
+
+test("falha de rede no /busca.json mostra erro com tentar de novo, e o painel tenta outra vez depois", async ({ page }) => {
+  let falhar = true;
+  await page.route("**/busca.json", (r) => (falhar ? r.abort() : r.continue()));
+  await abrir(page, "/busca?q=mouse");
+  await expect(page.locator("[data-busca-vazio-texto]")).toHaveText("Não foi possível carregar as ofertas agora. Tente de novo.");
+  await expect(page.getByRole("link", { name: "Tentar de novo" })).toHaveAttribute("href", /\/busca\?q=mouse$/);
+  await expect(page.getByText("Nenhuma oferta para")).toHaveCount(0);
+  // Sem rede: o painel não mostra caixa vazia; com a rede de volta, a próxima abertura carrega.
+  await campo(page).fill("mou");
+  await page.waitForTimeout(200);
+  await expect(painel(page)).toBeHidden();
+  falhar = false;
+  await campo(page).fill("mouse");
+  await expect(painel(page).locator("a[href^='/oferta/']").first()).toBeVisible();
+});

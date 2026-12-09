@@ -2,6 +2,7 @@ import { buscar, emAlta, marcarTrecho, sugerirCategorias, type ItemBusca } from 
 import { formatarPreco } from "../lib/formato";
 import { ICONES, type NomeIcone } from "../lib/icones";
 import { adicionarRecente } from "../lib/recentes";
+import { carregarIndice } from "./indice-busca";
 
 const CHAVE_RECENTES = "achadao:recentes";
 const MAX_OFERTAS = 6;
@@ -69,13 +70,8 @@ function iniciar(): void {
 
   form.dataset["pronta"] = ""; // sinal de que o JavaScript da busca já rodou (usado pelos testes)
 
-  let indice: Promise<ItemBusca[]> | null = null;
-  const carregar = (): Promise<ItemBusca[]> => {
-    indice ??= fetch("/busca.json")
-      .then((r) => (r.ok ? (r.json() as Promise<ItemBusca[]>) : []))
-      .catch(() => []);
-    return indice;
-  };
+  /** O índice só vem uma vez e, se a rede falhar, o painel segue sem ele (e tenta de novo na próxima abertura). */
+  const carregar = (): Promise<ItemBusca[] | null> => carregarIndice().catch(() => null);
 
   const topo = form.closest("header");
   const celular = matchMedia("(max-width: 63.999rem)");
@@ -87,11 +83,15 @@ function iniciar(): void {
 
   let versao = 0;
 
+  /** Mostra o painel só quando há o que mostrar (nada de caixa vazia com borda). */
+  const exibir = (): void => {
+    painel.hidden = painel.childElementCount === 0;
+    medir();
+  };
+
   const desenhar = async (): Promise<void> => {
     const minha = ++versao;
     const termo = campo.value.trim();
-    painel.hidden = false;
-    medir();
     const filhos: Node[] = [];
 
     if (termo === "") {
@@ -108,8 +108,9 @@ function iniciar(): void {
         filhos.push(cab, lista);
       }
       painel.replaceChildren(...filhos);
+      exibir();
       const dados = await carregar();
-      if (minha !== versao) return;
+      if (minha !== versao || !dados) return;
       const alta = emAlta(dados);
       if (alta.length === 0) return;
       const chips = el("div", "sug-chips");
@@ -119,11 +120,17 @@ function iniciar(): void {
         chips.append(a);
       }
       painel.append(titulo("Em alta"), chips);
+      exibir();
       return;
     }
 
     const dados = await carregar();
     if (minha !== versao) return;
+    if (!dados) {
+      painel.replaceChildren();
+      exibir();
+      return;
+    }
     const achados = buscar(dados, termo);
     status.textContent = achados.length === 0 ? "Nenhuma oferta encontrada" : `${achados.length} ${achados.length === 1 ? "resultado" : "resultados"}`;
 
@@ -147,6 +154,15 @@ function iniciar(): void {
       filhos.push(lista, titulo("Ofertas"), ofertas, todos);
     }
     painel.replaceChildren(...filhos);
+    exibir();
+  };
+
+  /** Devolve o foco ao campo sem reabrir o painel (o foco por código não é "a pessoa focou"). */
+  let focoPorCodigo = false;
+  const focarCampo = (): void => {
+    focoPorCodigo = true;
+    campo.focus();
+    focoPorCodigo = false;
   };
 
   const fechar = (): void => {
@@ -154,7 +170,9 @@ function iniciar(): void {
     painel.hidden = true;
   };
 
-  campo.addEventListener("focus", () => void desenhar());
+  campo.addEventListener("focus", () => {
+    if (!focoPorCodigo) void desenhar();
+  });
   campo.addEventListener("input", () => void desenhar());
   campo.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && !painel.hidden) {
@@ -169,10 +187,10 @@ function iniciar(): void {
     const i = itens.indexOf(document.activeElement as HTMLElement);
     if (e.key === "Escape") {
       fechar();
-      campo.focus();
+      focarCampo();
     } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
-      if (e.key === "ArrowUp" && i <= 0) campo.focus();
+      if (e.key === "ArrowUp" && i <= 0) focarCampo();
       else itens[e.key === "ArrowDown" ? Math.min(i + 1, itens.length - 1) : i - 1]?.focus();
     }
   });
@@ -181,7 +199,7 @@ function iniciar(): void {
     if (alvo?.closest("[data-limpar]")) {
       gravarRecentes([]);
       void desenhar();
-      campo.focus();
+      focarCampo();
       return;
     }
     const link = alvo?.closest<HTMLAnchorElement>("a.sug-linha");

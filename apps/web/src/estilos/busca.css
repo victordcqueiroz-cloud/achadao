@@ -88,6 +88,7 @@
 .resultados-busca { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--espaco-2); grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); }
 .busca-vazio { display: grid; gap: 0.5rem; justify-items: start; margin-top: var(--espaco-2); color: var(--texto-2); }
 .busca-vazio p { margin: 0; }
+.busca-vazio a[hidden] { display: none; }
 .busca-vazio a {
   display: inline-flex;
   align-items: center;
