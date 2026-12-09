@@ -70,7 +70,7 @@
 
 ---
 
-### Tarefa 1: Casca do site — largura, cabeçalho, barra de baixo, tema e rodapé
+### Task 1 (Tarefa 1): Casca do site — largura, cabeçalho, barra de baixo, tema e rodapé
 
 **Files:**
 - Modify: `apps/web/src/estilos/tokens.css` (`--largura: 120rem`; tokens novos para as cores das categorias se precisar)
@@ -109,7 +109,7 @@
 - [ ] **Step 5: Rodar toda a verificação** (os comandos dos Global Constraints). Esperado: tudo PASS.
 - [ ] **Step 6: Commit** `feat(web): casca nova — barra de baixo, cabeçalho com busca fixa, tema, rodapé e largura 120rem`.
 
-### Tarefa 2: Gráfico de preço com eixos, datas e balão
+### Task 2 (Tarefa 2): Gráfico de preço com eixos, datas e balão
 
 **Files:**
 - Modify: `apps/web/src/lib/grafico.ts`, `apps/web/src/componentes/GraficoHistorico.astro`
@@ -157,7 +157,7 @@
 - [ ] **Step 5:** verificação completa. Esperado: PASS.
 - [ ] **Step 6: Commit** `feat(web): gráfico com eixo de preço, datas, um ponto por dia, menor preço e balão`.
 
-### Tarefa 3: Cards — inclinação corrigida, segurar para salvar com água, aviso com desfazer
+### Task 3 (Tarefa 3): Cards — inclinação corrigida, segurar para salvar com água, aviso com desfazer
 
 **Files:**
 - Modify: `apps/web/src/lib/animacao.ts`, `apps/web/src/scripts/animacoes.ts`, `apps/web/src/componentes/CardOferta.astro`, `apps/web/src/scripts/favoritos.ts`
@@ -209,7 +209,7 @@
 - [ ] **Step 4:** ver PASS e rodar a verificação completa.
 - [ ] **Step 5: Commit** `feat(web): segurar o card enche de água e salva; inclinação sobe na direção do ponteiro; aviso com desfazer`.
 
-### Tarefa 4: Busca com sugestões e página /busca
+### Task 4 (Tarefa 4): Busca com sugestões e página /busca
 
 **Files:**
 - Modify: `apps/web/src/lib/busca.ts`, `apps/web/src/pages/busca.json.ts`, `apps/web/src/scripts/busca.ts`, `apps/web/src/scripts/favoritos.ts` (se faltar `ligarFavoritos`)
@@ -258,7 +258,7 @@
 - [ ] **Step 4:** ver PASS e rodar a verificação completa.
 - [ ] **Step 5: Commit** `feat(web): busca com sugestões (recentes, em alta, categorias, trecho marcado) e página /busca`.
 
-### Tarefa 5: Páginas Categorias, Salvos e Mais (vistos, selos, tema)
+### Task 5 (Tarefa 5): Páginas Categorias, Salvos e Mais (vistos, selos, tema)
 
 **Files:**
 - Create: `apps/web/src/pages/categorias.astro`, `apps/web/src/pages/salvos.astro`, `apps/web/src/pages/mais.astro`, `apps/web/src/scripts/salvos.ts`, `apps/web/src/scripts/mais.ts`, `apps/web/src/scripts/vistos.ts`, `apps/web/src/lib/vistos.ts`
@@ -293,7 +293,7 @@
 - [ ] **Step 4:** ver PASS e rodar a verificação completa.
 - [ ] **Step 5: Commit** `feat(web): páginas Categorias, Salvos e Mais (vistos recentes, selos, tema)`.
 
-### Tarefa 6: Início — abertura, destaque, trilhos com setas e bloco gamer
+### Task 6 (Tarefa 6): Início — abertura, destaque, trilhos com setas e bloco gamer
 
 **Files:**
 - Modify: `apps/web/src/pages/index.astro`, `apps/web/src/componentes/Vitrine.astro`, `apps/web/src/componentes/Etiqueta.astro` (se o destaque usar)
@@ -327,7 +327,7 @@
 - [ ] **Step 4:** ver PASS e rodar a verificação completa.
 - [ ] **Step 5: Commit** `feat(web): início com abertura "Achados de hoje", destaque com economia, trilhos com setas e bloco gamer`.
 
-### Tarefa 7: Filtros — barra fixa, gaveta no celular e lateral no PC
+### Task 7 (Tarefa 7): Filtros — barra fixa, gaveta no celular e lateral no PC
 
 **Files:**
 - Modify: `apps/web/src/lib/filtrar.ts`, `apps/web/src/componentes/Filtros.astro`, `apps/web/src/componentes/ListaOfertas.astro`, `apps/web/src/componentes/ComBarra.astro`, `apps/web/src/scripts/filtros.ts`
@@ -365,7 +365,7 @@
 - [ ] **Step 4:** ver PASS e rodar a verificação completa.
 - [ ] **Step 5: Commit** `feat(web): filtros em barra compacta, gaveta com contagem ao vivo no celular e lateral no PC`.
 
-### Tarefa 8: Ficha rápida da oferta e página da oferta
+### Task 8 (Tarefa 8): Ficha rápida da oferta e página da oferta
 
 **Files:**
 - Modify: `apps/web/src/pages/oferta/[slug].astro`
@@ -405,7 +405,7 @@
 - [ ] **Step 4:** ver PASS e rodar a verificação completa.
 - [ ] **Step 5: Commit** `feat(web): ficha rápida da oferta (gaveta no celular, janela no PC), economia e compartilhar`.
 
-### Tarefa 9: Cupons e Como funciona mais ricos, e acabamento
+### Task 9 (Tarefa 9): Cupons e Como funciona mais ricos, e acabamento
 
 **Files:**
 - Modify: `apps/web/src/pages/cupons.astro`, `apps/web/src/pages/como-funciona.astro`
