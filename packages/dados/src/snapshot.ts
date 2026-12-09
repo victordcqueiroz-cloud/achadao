@@ -3,7 +3,7 @@ import type { RepositorioOfertas } from "./repositorio";
 
 const DIA_MS = 24 * 60 * 60 * 1000;
 const DIAS_HISTORICO = 60;
-const OBSOLETA_MS = DIA_MS;
+const OBSOLETA_MS = 3 * DIA_MS;
 const MAX_QUEDAS = 12;
 const QUEDA_MINIMA = 5;
 const SELOS_DE_QUEDA: ReadonlySet<Selo> = new Set<Selo>(["menor_preco", "normal"]);
@@ -53,17 +53,31 @@ export async function exportarSnapshot(
   const corte = agora.getTime() - DIAS_HISTORICO * DIA_MS;
   const todasBrutas = await repo.listarPublicas();
 
-  // Nunca misturar demonstração com ofertas reais: havendo qualquer oferta real, as de exemplo ficam de fora.
-  const haReal = todasBrutas.some((o) => o.loja !== "exemplo");
-  const exemplosFora = haReal ? todasBrutas.filter((o) => o.loja === "exemplo").length : 0;
-  if (exemplosFora > 0) avisar(`Snapshot: ${plural(exemplosFora, "oferta de exemplo deixada", "ofertas de exemplo deixadas")} de fora (há ofertas reais).`);
-  const semExemplo = haReal ? todasBrutas.filter((o) => o.loja !== "exemplo") : todasBrutas;
+  // Oferta não conferida há mais de 72 h (contadas a partir da conferência mais recente que existe, não do
+  // relógio: se a coleta parar, o site não esvazia sozinho) pode ter mudado de preço ou saído do ar.
+  // Piso: se o filtro tirasse tudo ou mais da metade, algo está errado na coleta, não nas ofertas: mantém
+  // tudo e avisa alto.
+  let frescas = todasBrutas;
+  if (todasBrutas.length > 0) {
+    const maisRecente = Math.max(...todasBrutas.map((o) => o.ultimaConferencia.getTime()));
+    const conferidas = todasBrutas.filter((o) => o.ultimaConferencia.getTime() >= maisRecente - OBSOLETA_MS);
+    const tiradas = todasBrutas.length - conferidas.length;
+    if (tiradas * 2 > todasBrutas.length) {
+      avisar(
+        `ATENÇÃO: Snapshot: ${plural(tiradas, "oferta passaria", "ofertas passariam")} de ${todasBrutas.length} como obsoleta (mais de 72 h sem conferência); ` +
+          "mantendo todas. Verifique a coleta.",
+      );
+    } else {
+      frescas = conferidas;
+      if (tiradas > 0) avisar(`Snapshot: ${plural(tiradas, "oferta deixada", "ofertas deixadas")} de fora por não ser conferida há mais de 72 h.`);
+    }
+  }
 
-  // Oferta não conferida há mais de 24 h pode ter mudado de preço ou saído do ar: não vai para o site.
-  const limiteConferencia = agora.getTime() - OBSOLETA_MS;
-  const todas = semExemplo.filter((o) => o.ultimaConferencia.getTime() >= limiteConferencia);
-  const obsoletas = semExemplo.length - todas.length;
-  if (obsoletas > 0) avisar(`Snapshot: ${plural(obsoletas, "oferta deixada", "ofertas deixadas")} de fora por não ser conferida há mais de 24 h.`);
+  // Nunca misturar demonstração com ofertas reais: havendo oferta real (entre as frescas), as de exemplo ficam de fora.
+  const haReal = frescas.some((o) => o.loja !== "exemplo");
+  const exemplosFora = haReal ? frescas.filter((o) => o.loja === "exemplo").length : 0;
+  if (exemplosFora > 0) avisar(`Snapshot: ${plural(exemplosFora, "oferta de exemplo deixada", "ofertas de exemplo deixadas")} de fora (há ofertas reais).`);
+  const todas = haReal ? frescas.filter((o) => o.loja !== "exemplo") : frescas;
 
   // O banco não é confiável por si: o que não passaria na coleta não vai para o site.
   let linkInvalido = 0;

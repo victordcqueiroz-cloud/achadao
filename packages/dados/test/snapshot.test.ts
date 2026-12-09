@@ -55,15 +55,60 @@ describe("exportarSnapshot: frete, mistura e obsolescência", () => {
     expect(s.ofertas).toHaveLength(1);
   });
 
-  it("deixa de fora oferta não conferida há mais de 24 h e registra a contagem", async () => {
-    const avisos: string[] = [];
+  const h = (n: number) => new Date(AGORA.getTime() - n * 3600_000);
+  const avisos = () => {
+    const l: string[] = [];
+    return { l, avisar: (m: string) => l.push(m) };
+  };
+
+  it("deixa de fora oferta com mais de 72 h de diferença da conferência mais recente e registra a contagem", async () => {
+    const a = avisos();
     const repo = await repoCom(
-      real({ ultimaConferencia: new Date(AGORA.getTime() - 23 * 3600_000) }),
-      real({ id: "r2", slug: "real-2", idNaLoja: "shopee:1:2", ultimaConferencia: new Date(AGORA.getTime() - 25 * 3600_000) }),
+      real(),
+      real({ id: "r2", slug: "real-2", idNaLoja: "shopee:1:2", ultimaConferencia: h(71) }),
+      real({ id: "r3", slug: "real-3", idNaLoja: "shopee:1:3", ultimaConferencia: h(73) }),
+      real({ id: "r4", slug: "real-4", idNaLoja: "shopee:1:4" }),
     );
-    const s = await exportarSnapshot(repo, AGORA, { avisar: (m) => avisos.push(m) });
-    expect(s.ofertas.map((o) => o.slug)).toEqual(["real-1"]);
-    expect(avisos.some((m) => /1 oferta.*24/.test(m))).toBe(true);
+    const s = await exportarSnapshot(repo, AGORA, { avisar: a.avisar });
+    expect(s.ofertas.map((o) => o.slug).sort()).toEqual(["real-1", "real-2", "real-4"]);
+    expect(a.l.some((m) => /1 oferta.*72/.test(m))).toBe(true);
+  });
+
+  it("mede pela conferência mais recente dos dados, não pelo relógio: coleta parada não esvazia o site", async () => {
+    const tarde = new Date(AGORA.getTime() + 30 * 24 * 3600_000);
+    const s = await exportarSnapshot(await repoCom(real({ ultimaConferencia: h(1) }), real({ id: "r2", slug: "real-2", idNaLoja: "shopee:1:2", ultimaConferencia: h(2) })), tarde);
+    expect(s.ofertas).toHaveLength(2);
+  });
+
+  it("piso: se o filtro tiraria mais de 50%, mantém tudo e avisa alto", async () => {
+    const a = avisos();
+    const repo = await repoCom(
+      real(),
+      real({ id: "r2", slug: "real-2", idNaLoja: "shopee:1:2", ultimaConferencia: h(100) }),
+      real({ id: "r3", slug: "real-3", idNaLoja: "shopee:1:3", ultimaConferencia: h(200) }),
+    );
+    const s = await exportarSnapshot(repo, AGORA, { avisar: a.avisar });
+    expect(s.ofertas).toHaveLength(3);
+    expect(a.l.some((m) => m.includes("ATENÇÃO"))).toBe(true);
+  });
+
+  it("piso: exatamente 50% ainda é filtrado", async () => {
+    const repo = await repoCom(real(), real({ id: "r2", slug: "real-2", idNaLoja: "shopee:1:2", ultimaConferencia: h(100) }));
+    expect((await exportarSnapshot(repo, AGORA)).ofertas.map((o) => o.slug)).toEqual(["real-1"]);
+  });
+
+  it("nunca esvazia: todas obsoletas entre si não zera o catálogo", async () => {
+    const s = await exportarSnapshot(await repoCom(real({ ultimaConferencia: h(500) })), AGORA);
+    expect(s.ofertas).toHaveLength(1);
+  });
+
+  it("haReal vale só para as frescas: oferta real obsoleta não esconde o exemplo fresco", async () => {
+    const repo = await repoCom(
+      real({ ultimaConferencia: h(100) }),
+      oferta({ id: "e1", slug: "ex-1" }),
+    );
+    const s = await exportarSnapshot(repo, AGORA);
+    expect(s.ofertas.map((o) => o.loja)).toEqual(["exemplo"]);
   });
 });
 
