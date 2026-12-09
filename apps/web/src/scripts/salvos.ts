@@ -33,7 +33,6 @@ async function iniciar(): Promise<void> {
     return;
   }
   const porSlug = new Map(indice.map((i) => [i.slug, i]));
-  let primeira = true;
 
   const desenhar = (): void => {
     // O Set guarda na ordem em que foram salvos: o mais recente aparece primeiro.
@@ -53,8 +52,7 @@ async function iniciar(): Promise<void> {
     lista.replaceChildren(...itens.map((item) => criarCardLeve(item, { favorito: favoritos.has(item.slug) })));
     ligarFavoritos(lista);
     resumo.textContent = `${itens.length} ${itens.length === 1 ? "oferta salva" : "ofertas salvas"}.`;
-    if (primeira) iniciarInclinacao();
-    primeira = false;
+    iniciarInclinacao();
 
     if (posicao >= 0) {
       const alvo = lista.children[Math.min(posicao, lista.children.length - 1)]?.querySelector<HTMLElement>("button[data-favorito]");

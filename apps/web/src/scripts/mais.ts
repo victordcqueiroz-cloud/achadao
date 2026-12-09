@@ -108,9 +108,12 @@ async function iniciarVistos(): Promise<void> {
     erro.hidden = false;
     return;
   }
+  // "Limpar" pode ter sido apertado enquanto o índice carregava: confere de novo antes de desenhar.
+  const atuais = lerVistos();
+  if (atuais.length === 0) return;
   const porSlug = new Map(indice.map((i) => [i.slug, i]));
   // Ofertas que saíram do site ficam de fora da lista; o histórico guarda só o endereço.
-  lista.replaceChildren(...slugs.flatMap((s) => porSlug.get(s) ?? []).map(linhaVisto));
+  lista.replaceChildren(...atuais.flatMap((s) => porSlug.get(s) ?? []).map(linhaVisto));
   if (lista.children.length === 0) {
     limpar.hidden = true;
     vazio.hidden = false;

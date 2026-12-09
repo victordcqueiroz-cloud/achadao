@@ -62,9 +62,14 @@ export function sobreControle(card: HTMLElement, e: PointerEvent | MouseEvent): 
  * O retângulo é lido uma vez na entrada (o card já inclinado devolveria um retângulo deformado) e acompanha a
  * rolagem da página: a cada scroll ele é recalculado somando o quanto a página andou, sem medir o card inclinado.
  */
+const inclinados = new WeakSet<HTMLElement>();
+
 export function iniciarInclinacao(): void {
   if (!movimentoPermitido() || !matchMedia("(hover: hover) and (pointer: fine)").matches) return;
   document.querySelectorAll<HTMLElement>(".card").forEach((card) => {
+    // Pode ser chamada de novo (cards montados depois): cada card é ligado uma vez só.
+    if (inclinados.has(card)) return;
+    inclinados.add(card);
     let r: DOMRect | null = null;
     let rolagemX = 0;
     let rolagemY = 0;

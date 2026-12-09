@@ -110,3 +110,81 @@ test("/salvos: falha ao carregar as ofertas mostra mensagem honesta com link par
   await expect(page.getByText("Não foi possível carregar as ofertas agora.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Tentar de novo" })).toBeVisible();
 });
+
+test.describe("ícones animados em /categorias", () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+  const card = (page: Page) => page.locator('[data-categorias] a[href="/categoria/casa"]');
+  const teto = (page: Page) => card(page).locator(".teto");
+  const transform = (page: Page) => teto(page).evaluate((el) => getComputedStyle(el).transform);
+
+  test("com o mouse em cima o telhado da casa entra; ao sair volta", async ({ page }) => {
+    await page.goto("/categorias");
+    await expect(teto(page)).toHaveCSS("opacity", "0");
+    const antes = await transform(page);
+    expect(antes).not.toBe("none");
+    await card(page).hover();
+    await expect.poll(() => transform(page)).toBe("none");
+    await expect(teto(page)).toHaveCSS("opacity", "1");
+    await page.mouse.move(5, 5);
+    await expect.poll(() => transform(page)).toBe(antes);
+  });
+
+  test("o foco do teclado também anima, e o cartão mantém a cor de fundo", async ({ page }) => {
+    await page.goto("/categorias");
+    const cor = await card(page).evaluate((el) => getComputedStyle(el).backgroundColor);
+    await card(page).focus();
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Tab");
+    await expect(card(page)).toBeFocused();
+    await expect(teto(page)).toHaveCSS("opacity", "1");
+    expect(await card(page).evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(cor);
+  });
+
+  test("com movimento reduzido mostra a pose final, sem animação", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/categorias");
+    await expect(teto(page)).toHaveCSS("opacity", "1");
+    await expect(teto(page)).toHaveCSS("transform", "none");
+  });
+});
+
+test("/salvos: card recriado depois de remover outro continua inclinando com o mouse", async ({ page }) => {
+  await page.addInitScript(([chave, a, b]) => {
+    if (!sessionStorage.getItem("semeado")) {
+      localStorage.setItem(chave as string, JSON.stringify([a, b]));
+      sessionStorage.setItem("semeado", "1");
+    }
+  }, [FAVORITOS, slugs[0], slugs[1]]);
+  await page.goto("/salvos");
+  const cards = page.locator("[data-salvos-lista] .card");
+  await expect(cards).toHaveCount(2);
+  await cards.first().locator("button[data-favorito]").click();
+  await expect(cards).toHaveCount(1);
+  const unico = cards.first();
+  const caixa = (await unico.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+  await page.mouse.move(caixa.x + caixa.width * 0.2, caixa.y + caixa.height * 0.2);
+  await page.mouse.move(caixa.x + caixa.width * 0.25, caixa.y + caixa.height * 0.22);
+  await expect.poll(() => unico.evaluate((el) => el.style.getPropertyValue("--ry"))).not.toBe("");
+});
+
+test("/mais: Limpar durante o carregamento não repovoa a lista", async ({ page }) => {
+  await page.addInitScript(([a]) => {
+    if (!sessionStorage.getItem("semeado")) {
+      localStorage.setItem("achadao:vistos", JSON.stringify([a]));
+      sessionStorage.setItem("semeado", "1");
+    }
+  }, [slugs[0]]);
+  let liberar: () => void = () => {};
+  const segurado = new Promise<void>((r) => (liberar = r));
+  await page.route("**/busca.json", async (rota) => {
+    await segurado;
+    await rota.continue();
+  });
+  await page.goto("/mais");
+  await page.getByRole("button", { name: "Limpar vistos" }).click();
+  await expect(page.getByText("Nada visto ainda")).toBeVisible();
+  liberar();
+  await page.waitForTimeout(500);
+  await expect(page.locator("[data-vistos-lista] a")).toHaveCount(0);
+  await expect(page.getByText("Nada visto ainda")).toBeVisible();
+});
