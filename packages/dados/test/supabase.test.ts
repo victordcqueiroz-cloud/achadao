@@ -36,6 +36,16 @@ describe("RepositorioSupabase.listarPublicas (B1)", () => {
   });
 });
 
+describe("frete nulo (desconhecido)", () => {
+  it("grava e lê null sem virar 0", async () => {
+    const banco = new BancoFalso();
+    const repo = new RepositorioSupabase(banco as unknown as SupabaseClient);
+    await repo.salvar({ ...oferta, frete: null });
+    const [lida] = await repo.listarPublicas();
+    expect(lida!.frete).toBeNull();
+  });
+});
+
 // Contra um banco Supabase de teste de verdade (com as migrações aplicadas). Nunca use o de produção.
 const url = process.env["SUPABASE_TESTE_URL"];
 const anon = process.env["SUPABASE_TESTE_ANON_KEY"];

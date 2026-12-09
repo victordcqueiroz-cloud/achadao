@@ -32,6 +32,41 @@ async function repoCom(...ofertas: OfertaSalva[]) {
   return repo;
 }
 
+describe("exportarSnapshot: frete, mistura e obsolescência", () => {
+  const real = (p: Partial<OfertaSalva> = {}) =>
+    oferta({ id: "r1", slug: "real-1", loja: "shopee", idNaLoja: "shopee:1:1", link: "https://s.shopee.com.br/a", ...p });
+
+  it("mantém frete null no snapshot", async () => {
+    const s = await exportarSnapshot(await repoCom(real({ frete: null })), AGORA);
+    expect(s.ofertas[0]!.frete).toBeNull();
+  });
+
+  it("havendo oferta real, deixa as de exemplo de fora e registra uma linha com a contagem", async () => {
+    const avisos: string[] = [];
+    const repo = await repoCom(real(), oferta({ id: "e1", slug: "ex-1" }), oferta({ id: "e2", slug: "ex-2", idNaLoja: "x2" }));
+    const s = await exportarSnapshot(repo, AGORA, { avisar: (m) => avisos.push(m) });
+    expect(s.ofertas.map((o) => o.loja)).toEqual(["shopee"]);
+    expect(avisos.filter((m) => m.includes("exemplo"))).toHaveLength(1);
+    expect(avisos.join("\n")).toContain("2");
+  });
+
+  it("só com ofertas de exemplo, mantém todas (demonstração)", async () => {
+    const s = await exportarSnapshot(await repoCom(oferta()), AGORA);
+    expect(s.ofertas).toHaveLength(1);
+  });
+
+  it("deixa de fora oferta não conferida há mais de 24 h e registra a contagem", async () => {
+    const avisos: string[] = [];
+    const repo = await repoCom(
+      real({ ultimaConferencia: new Date(AGORA.getTime() - 23 * 3600_000) }),
+      real({ id: "r2", slug: "real-2", idNaLoja: "shopee:1:2", ultimaConferencia: new Date(AGORA.getTime() - 25 * 3600_000) }),
+    );
+    const s = await exportarSnapshot(repo, AGORA, { avisar: (m) => avisos.push(m) });
+    expect(s.ofertas.map((o) => o.slug)).toEqual(["real-1"]);
+    expect(avisos.some((m) => /1 oferta.*24/.test(m))).toBe(true);
+  });
+});
+
 describe("exportarSnapshot", () => {
   it("catálogo vazio gera snapshot válido", async () => {
     const s = await exportarSnapshot(new RepositorioMemoria(), AGORA);

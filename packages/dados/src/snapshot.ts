@@ -3,6 +3,7 @@ import type { RepositorioOfertas } from "./repositorio";
 
 const DIA_MS = 24 * 60 * 60 * 1000;
 const DIAS_HISTORICO = 60;
+const OBSOLETA_MS = DIA_MS;
 const MAX_QUEDAS = 12;
 const QUEDA_MINIMA = 5;
 const SELOS_DE_QUEDA: ReadonlySet<Selo> = new Set<Selo>(["menor_preco", "normal"]);
@@ -19,7 +20,7 @@ export type OfertaPublica = {
   loja: string;
   preco: number;
   precoDe: number | null;
-  frete: number;
+  frete: number | null;
   imagem: string | null;
   link: string;
   disponivel: boolean;
@@ -50,7 +51,19 @@ export async function exportarSnapshot(
 ): Promise<Snapshot> {
   const avisar = opcoes.avisar ?? ((m: string) => console.warn(m));
   const corte = agora.getTime() - DIAS_HISTORICO * DIA_MS;
-  const todas = await repo.listarPublicas();
+  const todasBrutas = await repo.listarPublicas();
+
+  // Nunca misturar demonstração com ofertas reais: havendo qualquer oferta real, as de exemplo ficam de fora.
+  const haReal = todasBrutas.some((o) => o.loja !== "exemplo");
+  const exemplosFora = haReal ? todasBrutas.filter((o) => o.loja === "exemplo").length : 0;
+  if (exemplosFora > 0) avisar(`Snapshot: ${plural(exemplosFora, "oferta de exemplo deixada", "ofertas de exemplo deixadas")} de fora (há ofertas reais).`);
+  const semExemplo = haReal ? todasBrutas.filter((o) => o.loja !== "exemplo") : todasBrutas;
+
+  // Oferta não conferida há mais de 24 h pode ter mudado de preço ou saído do ar: não vai para o site.
+  const limiteConferencia = agora.getTime() - OBSOLETA_MS;
+  const todas = semExemplo.filter((o) => o.ultimaConferencia.getTime() >= limiteConferencia);
+  const obsoletas = semExemplo.length - todas.length;
+  if (obsoletas > 0) avisar(`Snapshot: ${plural(obsoletas, "oferta deixada", "ofertas deixadas")} de fora por não ser conferida há mais de 24 h.`);
 
   // O banco não é confiável por si: o que não passaria na coleta não vai para o site.
   let linkInvalido = 0;

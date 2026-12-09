@@ -1,8 +1,14 @@
 import type { Loja } from "./tipos";
 
+/**
+ * Lojas cujos links só valem com o host exato da lista (sem subdomínios): um subdomínio com redirecionamento
+ * aberto não vira link "permitido" (B6 da revisão de segurança).
+ */
+export const LOJAS_COM_HOST_EXATO: ReadonlySet<Loja> = new Set<Loja>(["shopee"]);
+
 /** Hosts aceitos nos links de afiliado (o host ou qualquer subdomínio dele). */
 export const DOMINIOS_PERMITIDOS: Record<Loja, string[]> = {
-  shopee: ["shopee.com.br", "s.shopee.com.br", "shope.ee"],
+  shopee: ["shopee.com.br", "s.shopee.com.br", "shope.ee"], // hosts exatos (LOJAS_COM_HOST_EXATO)
   mercadolivre: ["mercadolivre.com.br", "mercadolivre.com"],
   exemplo: ["example.com"],
 };

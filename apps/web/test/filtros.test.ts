@@ -24,6 +24,16 @@ const sel = (descontoReal: number | null) => ({ selo: "normal" as const, descont
 const base: FiltrosOfertas = { freteGratis: false, oficial: false, esconderEsgotados: false, ordem: "real" };
 const slugs = (l: OfertaPublica[]) => l.map((x) => x.slug);
 
+describe("frete desconhecido (null)", () => {
+  const nulo = o("n", { preco: 40, frete: null });
+  it("não é frete grátis", () => {
+    expect(slugs(filtrarOrdenar([nulo, o("g", { frete: 0 })], { ...base, freteGratis: true }))).toEqual(["g"]);
+  });
+  it("na ordem menor conta como 0 de frete, sem NaN", () => {
+    expect(slugs(filtrarOrdenar([o("a", { preco: 50, frete: 0 }), nulo, o("b", { preco: 30, frete: 20 })], { ...base, ordem: "menor" }))).toEqual(["n", "a", "b"]);
+  });
+});
+
 const lista = [
   o("a", { preco: 100, frete: 20, selo: sel(10), ultimaConferencia: "2026-12-01T00:00:00.000Z" }),
   o("b", { preco: 90, frete: 0, selo: sel(30), vendedorOficial: true, ultimaConferencia: "2026-12-03T00:00:00.000Z" }),
