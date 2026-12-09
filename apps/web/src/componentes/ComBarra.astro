@@ -9,7 +9,11 @@ const { categorias, atual } = Astro.props;
 ---
 
 <div class:list={["contido", "com-barra", { "sem-barra": categorias.length === 0 }]}>
-  <BarraCategorias categorias={categorias} atual={atual} />
+  <aside class="com-barra-lado">
+    <BarraCategorias categorias={categorias} atual={atual} />
+    {/* Os filtros entram aqui (de 64rem em diante): scripts/filtros.ts move o formulário para o elemento [data-lateral]. */}
+    <slot name="lateral" />
+  </aside>
   <div class="com-barra-conteudo">
     <slot />
   </div>
@@ -18,7 +22,23 @@ const { categorias, atual } = Astro.props;
 <style>
   .com-barra { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espaco-2); }
   .com-barra-conteudo { min-width: 0; }
+  .com-barra-lado { min-width: 0; }
   @media (min-width: 64rem) {
     .com-barra:not(.sem-barra) { grid-template-columns: 250px minmax(0, 1fr); gap: var(--espaco-3); align-items: start; }
+    /* A coluna toda fica presa abaixo do cabeçalho e rola sozinha se categorias + filtros passarem da tela. */
+    .com-barra-lado {
+      position: sticky;
+      top: calc(var(--topo-fixo) + var(--espaco-2));
+      max-height: calc(100vh - var(--topo-fixo) - 2 * var(--espaco-2));
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      display: grid;
+      gap: var(--espaco-2);
+      align-content: start;
+      padding: 4px; /* respiro para o anel de foco não ser cortado pelo overflow */
+      margin: -4px;
+    }
+    .com-barra-lado :global(.cat-barra) { position: static; max-height: none; overflow: visible; }
+    .com-barra-lado :global(.lateral-filtros:empty) { display: none; }
   }
 </style>

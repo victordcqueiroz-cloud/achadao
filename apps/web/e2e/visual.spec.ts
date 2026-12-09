@@ -256,56 +256,6 @@ test("clicar no coração solta confete que some depois", async ({ page }) => {
   expect(await page.locator(".confete").count()).toBe(0);
 });
 
-test("o indicador da ordem desliza até o rótulo marcado, também depois de redimensionar", async ({ page }) => {
-  await page.goto("/");
-  const indicador = page.locator(".ordem .indicador");
-  const rotulo = page.locator(".ordem label", { hasText: "Menor preço final" });
-  await page.getByRole("radio", { name: "Menor preço final" }).check();
-  // espera --dur-media (.35s) e a mola assentar
-  await page.waitForTimeout(900);
-  const perto = async () => {
-    const i = await indicador.boundingBox();
-    const r = await rotulo.boundingBox();
-    return Math.abs((i?.x ?? -999) - (r?.x ?? 999));
-  };
-  expect(await perto()).toBeLessThan(4);
-
-  await page.setViewportSize({ width: 700, height: 800 });
-  await page.waitForTimeout(900);
-  expect(await perto()).toBeLessThan(4);
-});
-
-test("a 375px os rótulos da ordem quebram e ficam em pílulas estáticas, sem trilha única", async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 800 });
-  await page.goto("/");
-  const opcoes = page.locator(".ordem .opcoes");
-  await page.getByRole("radio", { name: "Menor preço final" }).check();
-  await page.waitForTimeout(600);
-  await expect(opcoes).not.toHaveClass(/com-indicador/);
-  expect((await opcoes.boundingBox())?.height ?? 0).toBeGreaterThan(50); // várias linhas, cada uma sua pílula
-  const rotulo = page.locator(".ordem label", { hasText: "Menor preço final" });
-  const esperado = await page.evaluate(() => {
-    const sonda = document.createElement("span");
-    sonda.style.backgroundColor = "var(--destaque)";
-    document.body.append(sonda);
-    const cor = getComputedStyle(sonda).backgroundColor;
-    sonda.remove();
-    return cor;
-  });
-  await expect(rotulo).toHaveCSS("background-color", esperado);
-  expect((await rotulo.boundingBox())?.height ?? 999).toBeLessThan(50);
-  // Cresce a tela até caberem numa linha: o indicador volta e acompanha o marcado.
-  await page.setViewportSize({ width: 900, height: 800 });
-  await expect(opcoes).toHaveClass(/com-indicador/);
-  await page.waitForTimeout(600);
-  const i = await page.locator(".ordem .indicador").boundingBox();
-  const r = await rotulo.boundingBox();
-  expect(Math.abs((i?.x ?? -999) - (r?.x ?? 999))).toBeLessThan(4);
-  // E encolhe de novo: some a trilha.
-  await page.setViewportSize({ width: 375, height: 800 });
-  await expect(opcoes).not.toHaveClass(/com-indicador/);
-});
-
 test("filtrar não repete a entrada (card-pop) dos cards", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("form[data-filtros]")).toBeVisible();
@@ -323,10 +273,20 @@ test("filtrar não repete a entrada (card-pop) dos cards", async ({ page }) => {
   expect(await rodando()).toBe(0);
 });
 
+test("a ordem marcada vira pílula amarela e trocar a ordem passa o amarelo para a nova (sem indicador deslizante)", async ({ page }) => {
+  await page.goto("/");
+  const cor = (texto: string) => page.locator("label.op", { hasText: texto }).evaluate((el) => getComputedStyle(el).backgroundColor);
+  const amarelo = await cor("Maior desconto real");
+  expect(await cor("Menor preço final")).not.toBe(amarelo);
+  await page.getByRole("radio", { name: "Menor preço final" }).check();
+  await expect.poll(() => cor("Menor preço final")).toBe(amarelo);
+  await expect.poll(() => cor("Maior desconto real")).not.toBe(amarelo);
+});
+
 test("filtro marcado vira pílula amarela (--destaque)", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("checkbox", { name: "Frete grátis" }).check();
-  const pilula = page.locator("label.pilula", { hasText: "Frete grátis" });
+  const pilula = page.locator("label.op", { hasText: "Frete grátis" });
   await page.waitForTimeout(600);
   const esperado = await page.evaluate(() => {
     const sonda = document.createElement("span");
@@ -343,7 +303,7 @@ test("filtro marcado vira pílula amarela (--destaque)", async ({ page }) => {
 test("filtro marcado mostra uma marca além da cor; o desmarcado não", async ({ page }) => {
   await page.goto("/");
   const marca = (texto: string) =>
-    page.locator("label.pilula", { hasText: texto }).evaluate((el) => getComputedStyle(el, "::before").content);
+    page.locator("label.op", { hasText: texto }).evaluate((el) => getComputedStyle(el, "::before").content);
   expect(await marca("Frete grátis")).toBe("none");
   await page.getByRole("checkbox", { name: "Frete grátis" }).check();
   expect(await marca("Frete grátis")).toContain("✓");

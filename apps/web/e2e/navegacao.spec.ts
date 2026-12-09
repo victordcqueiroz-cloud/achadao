@@ -131,7 +131,7 @@ test.describe("filtros, busca e favoritos", () => {
     await page.reload();
     await expect(page.locator(`[data-lista] button[data-favorito="${slug}"]`)).toHaveAttribute("aria-pressed", "true");
 
-    await page.getByLabel("Só favoritos").check();
+    await page.getByRole("checkbox", { name: "Só favoritos" }).check();
     await expect(page.locator("[data-lista] > li:not([hidden])")).toHaveCount(1);
   });
 
@@ -154,7 +154,7 @@ test.describe("filtros, busca e favoritos", () => {
     await page.goto("/");
     const visiveis = page.locator("[data-lista] > li:not([hidden])");
     const antes = await visiveis.count();
-    await page.getByLabel("Frete grátis").check();
+    await page.getByRole("checkbox", { name: "Frete grátis" }).check();
     const depois = await visiveis.count();
     expect(depois).toBeLessThanOrEqual(antes);
     for (const li of await visiveis.all()) await expect(li).toHaveAttribute("data-frete", "0");

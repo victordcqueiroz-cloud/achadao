@@ -20,8 +20,8 @@ const o = (slug: string, p: Partial<OfertaPublica> = {}): OfertaPublica => ({
   historico: [],
   ...p,
 });
-const sel = (descontoReal: number | null) => ({ selo: "normal" as const, descontoReal, precoTipico: 100 });
-const base: FiltrosOfertas = { freteGratis: false, oficial: false, esconderEsgotados: false, ordem: "real" };
+const sel = (descontoReal: number | null, selo: "normal" | "menor_preco" = "normal") => ({ selo, descontoReal, precoTipico: 100 });
+const base: FiltrosOfertas = { freteGratis: false, oficial: false, esconderEsgotados: false, menor60: false, lojas: new Set(), ordem: "real" };
 const slugs = (l: OfertaPublica[]) => l.map((x) => x.slug);
 
 describe("frete desconhecido (null)", () => {
@@ -62,6 +62,16 @@ describe("filtrarOrdenar", () => {
   });
   it("combina filtros", () => {
     expect(slugs(filtrarOrdenar(lista, { ...base, freteGratis: true, esconderEsgotados: true }))).toEqual(["b"]);
+  });
+  it("menor60 deixa só selo menor_preco", () => {
+    const l = [o("a", { selo: sel(10, "menor_preco") }), o("b", { selo: sel(20) }), o("c", { selo: sel(5, "menor_preco") })];
+    expect(slugs(filtrarOrdenar(l, { ...base, menor60: true }))).toEqual(["a", "c"]);
+  });
+  it("lojas filtra por loja e vazio = todas", () => {
+    const l = [o("a", { loja: "shopee" }), o("b", { loja: "mercadolivre" }), o("c", { loja: "shopee" })];
+    expect(slugs(filtrarOrdenar(l, base))).toEqual(["a", "b", "c"]);
+    expect(slugs(filtrarOrdenar(l, { ...base, lojas: new Set(["shopee"]) }))).toEqual(["a", "c"]);
+    expect(slugs(filtrarOrdenar(l, { ...base, lojas: new Set(["shopee", "mercadolivre"]) }))).toEqual(["a", "b", "c"]);
   });
   it("indisponível fica no fim em todas as ordens", () => {
     for (const ordem of ["real", "menor", "recente"] as const) {

@@ -23,6 +23,7 @@ const slugsQuedas = new Set(snapshot.quedas.filter((q) => q.queda > 0).map((q) =
 
 <Base titulo={nome} secao="categorias" descricao={`Ofertas de ${nome} com histórico de preço e selo de desconto real.`}>
   <ComBarra categorias={snapshot.categorias} atual={slug}>
+  {ofertas.length > 1 && <div slot="lateral" class="lateral-filtros" data-lateral></div>}
   <div class="pagina">
     <p class="voltar"><a href="/">Voltar para o início</a></p>
     <h1>{nome}</h1>

@@ -9,7 +9,7 @@ const transform = (page: Page, seletor: string) => page.locator(seletor).first()
 test.describe("barra lateral a 1280px", () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test("fica à esquerda dos cards, colada (sticky) e com o item gamer primeiro", async ({ page }) => {
+  test("fica à esquerda dos cards, coluna colada (sticky) e com o item gamer primeiro", async ({ page }) => {
     await page.goto("/");
     const caixaBarra = await barra(page).boundingBox();
     const primeiroCard = await page.locator("[data-lista] > li").first().boundingBox();
@@ -18,7 +18,8 @@ test.describe("barra lateral a 1280px", () => {
     expect(caixaBarra!.x + caixaBarra!.width).toBeLessThanOrEqual(primeiroCard!.x);
     expect(caixaBarra!.width).toBeGreaterThan(220);
     expect(caixaBarra!.width).toBeLessThan(290);
-    await expect(barra(page)).toHaveCSS("position", "sticky");
+    // A coluna toda (categorias + filtros) é que fica presa: o aside, não só a lista de categorias.
+    await expect(page.locator("aside.com-barra-lado")).toHaveCSS("position", "sticky");
 
     const primeiro = barra(page).getByRole("link").first();
     await expect(primeiro).toContainText("Achados gamer");

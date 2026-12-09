@@ -3,6 +3,7 @@ import type { OfertaPublica } from "@achadao/dados";
 import CardOferta from "./CardOferta.astro";
 import Filtros from "./Filtros.astro";
 import { filtrarOrdenar } from "../lib/filtrar";
+import { nomeLoja } from "@achadao/core";
 
 interface Props {
   ofertas: OfertaPublica[];
@@ -13,10 +14,12 @@ interface Props {
 }
 const { filtros = true, quedas } = Astro.props;
 // Ordem padrão já no servidor: sem JavaScript, esgotadas também ficam no fim.
-const ofertas = filtrarOrdenar(Astro.props.ofertas, { freteGratis: false, oficial: false, esconderEsgotados: false, ordem: "real" });
+const ofertas = filtrarOrdenar(Astro.props.ofertas, { freteGratis: false, oficial: false, esconderEsgotados: false, menor60: false, lojas: new Set(), ordem: "real" });
+// Lojas que aparecem nesta lista, na ordem em que surgem: viram as opções do filtro "Loja".
+const lojas = [...new Set(ofertas.map((o) => o.loja))].map((slug) => ({ slug, nome: nomeLoja(slug) }));
 ---
 
-{filtros && ofertas.length > 1 && <Filtros />}
+{filtros && ofertas.length > 1 && <Filtros lojas={lojas} total={ofertas.length} />}
 <ul class="grade" data-lista>
   {ofertas.map((o) => (
     <li
@@ -24,6 +27,8 @@ const ofertas = filtrarOrdenar(Astro.props.ofertas, { freteGratis: false, oficia
       data-preco={o.preco}
       data-frete={o.frete ?? undefined}
       data-disponivel={String(o.disponivel)}
+      data-loja={o.loja}
+      data-selo={o.selo.selo}
       data-oficial={String(o.vendedorOficial)}
       data-desconto-real={o.selo.descontoReal ?? ""}
       data-ultima-conferencia={o.ultimaConferencia}

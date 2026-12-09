@@ -51,6 +51,7 @@ const menorPreco = ofertas
 <Base titulo={SITE.nome} secao="inicio">
   <FaixaQuedas slot="faixa" quedas={quedas} />
   <ComBarra categorias={categorias}>
+  {ofertas.length > 1 && <div slot="lateral" class="lateral-filtros" data-lateral></div>}
   <div class="pagina">
     <header class="abertura">
       <h1>Achados de hoje</h1>

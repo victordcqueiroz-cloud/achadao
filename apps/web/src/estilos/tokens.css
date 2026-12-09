@@ -42,6 +42,11 @@
   --largura: 120rem;
   /* Altura da barra de navegação de baixo (celular), sem a área segura. O body reserva esse espaço. */
   --altura-barra: 4.375rem;
+  /* Altura do que fica preso no topo ao rolar: celular, só a busca (a linha do logo sai de cena); PC, o cabeçalho de uma linha. */
+  --topo-fixo: 3.3125rem;
+}
+@media (min-width: 64rem) {
+  :root { --topo-fixo: 4.3125rem; }
 }
 
 :root[data-tema="claro"] { color-scheme: light; }
