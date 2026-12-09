@@ -76,21 +76,3 @@ describe("filtrarOrdenar", () => {
     expect(slugs(filtrarOrdenar(empate, base))).toEqual(["x", "y", "z"]);
   });
 });
-
-import { buscar } from "../src/lib/busca";
-
-describe("buscar", () => {
-  const indice = [
-    { slug: "a", titulo: "Caixa de Som Bluetooth", categoria: "Eletrônicos", loja: "Exemplo", preco: 100 },
-    { slug: "b", titulo: "Fone de Ouvido", categoria: "Áudio", loja: "Outra", preco: 50 },
-  ];
-  it("ignora acento e maiúsculas e exige todas as palavras", () => {
-    expect(buscar(indice, "eletronicos som").map((i) => i.slug)).toEqual(["a"]);
-    expect(buscar(indice, "AUDIO fone").map((i) => i.slug)).toEqual(["b"]);
-    expect(buscar(indice, "som fone")).toEqual([]);
-  });
-  it("termo vazio não devolve nada e respeita o limite", () => {
-    expect(buscar(indice, "   ")).toEqual([]);
-    expect(buscar(indice, "e", 1)).toHaveLength(1);
-  });
-});

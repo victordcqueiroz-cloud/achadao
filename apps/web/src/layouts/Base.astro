@@ -3,6 +3,7 @@ import "@fontsource/anton/latin-400.css";
 import "@fontsource/archivo/latin-400.css";
 import "@fontsource/archivo/latin-600.css";
 import "../estilos/tokens.css";
+import "../estilos/busca.css";
 import { SITE } from "@achadao/core";
 import { demonstracao as snapshotDeExemplo } from "../dados";
 import { AVISO_DEMONSTRACAO } from "../lib/demonstracao";
@@ -85,10 +86,10 @@ const canonica = new URL(Astro.url.pathname, SITE.url).href;
         {/* Funciona sem JavaScript: enviar abre /busca?q=. Com JavaScript, o campo ganha sugestões. */}
         <form class="busca" action="/busca" method="get" role="search" data-busca>
           <label for="q" class="so-leitor">Buscar ofertas</label>
-          <input id="q" name="q" type="search" placeholder="Buscar ofertas" data-exemplos={JSON.stringify(EXEMPLOS_BUSCA)} autocomplete="off" enterkeyhint="search" aria-controls="busca-resultados" />
+          <input id="q" name="q" type="search" placeholder="Buscar ofertas" data-exemplos={JSON.stringify(EXEMPLOS_BUSCA)} autocomplete="off" enterkeyhint="search" aria-controls="busca-sugestoes" />
           <button type="submit" aria-label="Buscar"><Icone nome="buscar" tamanho={20} /></button>
           <p class="so-leitor" data-busca-status role="status"></p>
-          <ul id="busca-resultados" data-resultados hidden></ul>
+          <div id="busca-sugestoes" class="sugestoes" data-sugestoes role="region" aria-label="Sugestões de busca" hidden></div>
         </form>
         <NavPrincipal secao={secao} />
       </div>
@@ -265,22 +266,6 @@ const canonica = new URL(Astro.url.pathname, SITE.url).href;
     transition: transform var(--dur-rapida) var(--mola);
   }
   .busca button:active { transform: scale(0.92); }
-  #busca-resultados {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 100%;
-    z-index: 5;
-    margin: 0.25rem 0 0;
-    padding: 0.25rem;
-    list-style: none;
-    background: var(--fundo);
-    border: 1px solid var(--texto-2);
-    border-radius: var(--raio);
-  }
-  #busca-resultados[hidden] { display: none; }
-  #busca-resultados a { display: flex; align-items: center; min-height: 44px; padding: 0 0.5rem; text-decoration: none; }
-  #busca-resultados a:hover { background: var(--superficie); }
   main { min-height: 60vh; padding-block: var(--espaco-3) var(--espaco-4); }
   main:focus { outline: none; }
   .rodape { border-top: 1px solid var(--linha); padding-block: var(--espaco-3); color: var(--texto-2); font-size: var(--t-14); }

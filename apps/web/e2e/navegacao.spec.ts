@@ -174,7 +174,7 @@ test.describe("filtros, busca e favoritos", () => {
     await campo.focus();
     await expect.poll(() => pedidos.some((u) => u.endsWith("/busca.json"))).toBe(true);
     await campo.fill("a");
-    await expect(page.locator("[data-resultados] a").first()).toBeVisible();
+    await expect(page.locator("[data-sugestoes] a[href^='/oferta/']").first()).toBeVisible();
   });
 });
 

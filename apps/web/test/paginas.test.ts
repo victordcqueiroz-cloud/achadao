@@ -47,7 +47,11 @@ describe("páginas", () => {
   it("busca.json traz só os campos do índice", async () => {
     const dados = (await (GET({} as never) as Response).json()) as Record<string, unknown>[];
     expect(dados).toHaveLength(snapshot.ofertas.length);
-    expect(Object.keys(dados[0]!).sort()).toEqual(["categoria", "loja", "preco", "slug", "titulo"]);
+    expect(Object.keys(dados[0]!).sort()).toEqual(
+      ["categoria", "categoriaSlug", "disponivel", "frete", "imagem", "loja", "preco", "seloCurto", "seloVariante", "slug", "titulo"].sort(),
+    );
+    expect(dados[0]!["seloCurto"]).toEqual(expect.any(String));
+    expect(["bom", "neutro", "maquiado", "formacao"]).toContain(dados[0]!["seloVariante"]);
     // nome de exibição da loja, nunca o id cru
     expect(new Set(dados.map((d) => d["loja"]))).toEqual(new Set(["Loja de exemplo"]));
   });

@@ -1,0 +1,242 @@
+/*
+ * Estilos do card de oferta, da etiqueta de preço, do selo e do "sem foto".
+ * Ficam num CSS global porque o mesmo card também é montado no navegador (scripts/card-leve.ts, usado na /busca),
+ * e o CSS escopado do Astro não alcança o que o JavaScript cria. Importado pelos componentes que usam essas peças.
+ */
+/* ---- card ---- */
+.card {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  background: var(--superficie);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-card);
+  overflow: hidden;
+  transform-origin: center;
+  /* Segurar o card salva: sem menu de toque longo nem seleção de texto no meio do gesto. */
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  animation: card-pop var(--dur-lenta) var(--mola) backwards;
+  animation-delay: calc(var(--i, 0) * 60ms);
+  transition: transform var(--dur-media) var(--suave), box-shadow var(--dur-media) var(--suave);
+}
+/* filtros.ts marca o card depois da primeira entrada: ao filtrar/reordenar ele não "pula" de novo. */
+.card.entrou { animation: none; }
+.card:focus-within { outline: 3px solid var(--texto); outline-offset: 2px; }
+.card .foto {
+  aspect-ratio: 4 / 3;
+  max-height: 220px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--fundo);
+  border-bottom: 1px solid var(--linha);
+}
+.card .foto.vazia { aspect-ratio: auto; max-height: none; }
+.card .foto img { width: 100%; height: 100%; object-fit: contain; }
+.card .foto img, .card .foto .sem-foto svg { transition: transform var(--dur-media) var(--mola); }
+.card > .corpo { display: grid; gap: var(--espaco-1); padding: var(--espaco-2); align-content: start; }
+.card .titulo { margin: 0; font-size: var(--t-16); font-weight: 600; line-height: 1.3; }
+.card .titulo a { text-decoration: none; display: block; min-height: 44px; }
+.card .titulo a:focus-visible { outline: none; }
+/* z-index 1: o link cobre o card inteiro, inclusive a pílula decorativa "Ver oferta", e fica abaixo do .fav (2). */
+.card .titulo a::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.card .fav {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--fundo);
+  color: var(--texto);
+  cursor: pointer;
+}
+.card .fav[hidden] { display: none; }
+.card .fav svg { fill: none; }
+.card .fav[aria-pressed="true"] { color: var(--preco); }
+.card .fav[aria-pressed="true"] svg { fill: currentColor; }
+.card .fav.bateu svg { animation: bater var(--dur-media) var(--mola); }
+/* O confete é criado por JS (animacoes.ts) dentro do botão, então não tem o atributo de escopo do Astro. */
+.card .fav .confete {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  border-radius: 2px;
+  pointer-events: none;
+  animation: confete 650ms var(--suave) forwards;
+}
+.card .meta { margin: 0; color: var(--texto-2); font-size: var(--t-14); }
+
+.card .preco { transform-origin: left center; transition: transform var(--dur-media) var(--mola); }
+
+.card .caiu {
+  position: absolute;
+  top: var(--espaco-1);
+  left: var(--espaco-1);
+  z-index: 1;
+  margin: 0;
+  padding: 0.2rem 0.7rem;
+  border-radius: var(--raio-pilula);
+  background: var(--preco);
+  color: var(--texto-sobre-preco);
+  font-size: var(--t-14);
+  font-weight: 700;
+  pointer-events: none;
+  animation: caiu-pulso var(--dur-lenta) var(--suave) 3;
+}
+
+.card .ver {
+  position: relative;
+  overflow: hidden;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.5rem;
+  margin-top: var(--espaco-1);
+  padding: 0 var(--espaco-2);
+  border-radius: var(--raio-pilula);
+  background: var(--texto);
+  color: var(--fundo);
+  font-size: var(--t-14);
+  font-weight: 700;
+  transition: background-color var(--dur-media) var(--suave), color var(--dur-media) var(--suave);
+}
+.card .seta { display: inline-block; transition: transform var(--dur-media) var(--mola); }
+/* A onda é criada por JS (animacoes.ts) dentro de .ver, então não tem o atributo de escopo do Astro. */
+.card .ver .onda {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.35;
+  pointer-events: none;
+  animation: onda 650ms var(--suave) forwards;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .card:hover {
+    transition-duration: var(--dur-rapida), var(--dur-media);
+    transform: perspective(800px) translateY(-6px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    box-shadow: 0 12px 28px -12px rgb(0 0 0 / 0.35);
+  }
+  .card:hover .foto img, .card:hover .foto .sem-foto svg { transform: scale(1.25) rotate(-8deg); }
+  .card:hover .preco { transform: scale(1.12) rotate(-2deg); }
+  .card:hover .ver { background: var(--preco); color: var(--texto-sobre-preco); }
+  .card:hover .seta { transform: translateX(5px); }
+}
+@media (hover: hover) and (prefers-reduced-motion: reduce) {
+  .card:hover .ver { background: var(--preco); color: var(--texto-sobre-preco); }
+}
+/* Com o ponteiro sobre um botão o card fica reto (animacoes.ts põe a classe e tira --rx/--ry). */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .card.reto:hover { transform: perspective(800px) translateY(-6px); }
+}
+/* Segurando: o card afunda um pouco, e o coração fica acima da água para o confete aparecer. */
+.card.segurando { transform: scale(0.97); }
+.card.segurando .fav { z-index: 5; }
+
+@keyframes card-pop {
+  from { transform: translateY(24px) scale(0.9); }
+  to { transform: none; }
+}
+@keyframes caiu-pulso {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.12); }
+}
+@keyframes bater {
+  from { transform: scale(1.6); }
+  to { transform: scale(1); }
+}
+@keyframes confete {
+  from { transform: translate(0, 0) scale(1); opacity: 1; }
+  to { transform: translate(var(--x), var(--y)) scale(0.4); opacity: 0; }
+}
+@keyframes onda {
+  to { transform: scale(24); opacity: 0; }
+}
+
+/* ---- etiqueta de preço ---- */
+.etiqueta { display: grid; gap: 0.35rem; }
+.etiqueta .preco {
+  margin: 0;
+  font-family: var(--fonte-titulo);
+  font-weight: 400;
+  font-size: var(--t-28);
+  line-height: 1.1;
+  color: var(--preco);
+}
+.etiqueta.grande .preco { font-size: var(--t-40); }
+/* A contagem troca o texto (animacoes.ts). Dígitos tabulares + largura reservada por uma cópia invisível
+   (altura 0) do valor final com todos os dígitos em "0": no Anton o "1" segue mais estreito mesmo em
+   tnum, então a reserva usa o dígito mais largo e a grade ao redor não mexe enquanto conta. */
+.etiqueta .numero { display: inline-block; vertical-align: top; font-variant-numeric: tabular-nums; }
+.etiqueta .numero::after { content: attr(data-reserva); display: block; height: 0; overflow: hidden; visibility: hidden; }
+.etiqueta .esgotado {
+  margin: 0;
+  font-family: var(--fonte-titulo);
+  font-weight: 400;
+  font-size: var(--t-28);
+  line-height: 1.1;
+  color: var(--texto-2);
+}
+.etiqueta.grande .esgotado { font-size: var(--t-40); }
+.etiqueta .ultimo { margin: 0; color: var(--texto-2); font-size: var(--t-14); }
+
+/* ---- selo ---- */
+.selo {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  position: relative;
+  margin: 0;
+  font-size: var(--t-14);
+  font-weight: 600;
+  line-height: 1.35;
+}
+.selo-bom { position: relative; overflow: hidden; }
+/* Brilho que atravessa o selo uma vez a cada hover do card. */
+.selo-bom::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--desconto-real) 35%, transparent) 50%, transparent 70%);
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .card:hover .selo-bom::after { animation: brilho var(--dur-lenta) var(--suave) 1; }
+}
+@keyframes brilho { to { transform: translateX(120%); } }
+.icone { flex: none; margin-top: 0.05rem; }
+.selo-bom { color: var(--desconto-real); }
+.selo-maquiado { color: var(--desconto-maquiado); }
+.selo-formacao, .selo-neutro { color: var(--texto-2); }
+.anuncio { margin: 0; color: var(--texto-2); font-size: var(--t-14); }
+
+/* ---- sem foto ---- */
+.sem-foto {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  height: 100px;
+  padding: var(--espaco-1);
+  color: var(--texto-2);
+  font-size: var(--t-14);
+  text-align: center;
+}
+.sem-foto.grande { height: auto; min-height: 140px; max-height: 200px; font-size: var(--t-16); }
