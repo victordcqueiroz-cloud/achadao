@@ -34,6 +34,10 @@ const canonica = new URL(Astro.url.pathname, SITE.url).href;
     <meta name="description" content={descricao} />
     <title>{tituloCompleto}</title>
     <link rel="canonical" href={canonica} />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#FFD400" />
     {(semIndice || demonstracao) && <meta name="robots" content="noindex" />}
     <meta property="og:site_name" content={SITE.nome} />
     <meta property="og:locale" content="pt_BR" />
@@ -59,9 +63,14 @@ const canonica = new URL(Astro.url.pathname, SITE.url).href;
       <div class="faixa" aria-hidden="true"></div>
       <div class="contido barra">
         <a class="marca" href="/">
-          <svg class="marca-icone" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false">
-            <path d="M3 12V4h8l10 10-8 8L3 12Z" fill="var(--destaque)" stroke="var(--texto)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-            <path d="M7.5 8h.01" stroke="var(--texto)" stroke-width="2" stroke-linecap="round" />
+          {/* Logo "Etiqueta A" (docs/marca/logo-etiqueta.svg): cores fixas, igual no claro e no escuro. */}
+          <svg class="marca-icone" viewBox="0 0 100 100" width="32" height="32" aria-hidden="true" focusable="false">
+            <rect width="100" height="100" rx="22" fill="#FFD400" />
+            <g transform="rotate(-12 50 50)">
+              <path d="M34 22H80a8 8 0 0 1 8 8v40a8 8 0 0 1-8 8H34L14 50Z" fill="#fff" stroke="#1a1b1e" stroke-width="6" stroke-linejoin="round" />
+              <circle cx="29" cy="50" r="4.5" fill="#1a1b1e" />
+              <path d="M45 69 58 33 71 69M50 57h16" fill="none" stroke="#1a1b1e" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+            </g>
           </svg>
           <span>{SITE.nome}</span>
         </a>
