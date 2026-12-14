@@ -25,5 +25,16 @@
   {"categoria": "Games", "palavra": "teclado mecânico gamer", "limite": 15},
   {"categoria": "Games", "palavra": "controle sem fio", "limite": 15},
   {"categoria": "Games", "palavra": "cadeira gamer", "limite": 15},
-  {"categoria": "Games", "palavra": "monitor gamer", "limite": 15}
+  {"categoria": "Games", "palavra": "monitor gamer", "limite": 15},
+  {"categoria": "Escritório", "palavra": "cadeira ergonômica", "limite": 15},
+  {"categoria": "Escritório", "palavra": "mesa de escritório", "limite": 15},
+  {"categoria": "Escritório", "palavra": "suporte para notebook", "limite": 15},
+  {"categoria": "Escritório", "palavra": "luminária de mesa", "limite": 15},
+  {"categoria": "Livros", "palavra": "livros mais vendidos", "limite": 15},
+  {"categoria": "Livros", "palavra": "livro de programação", "limite": 15},
+  {"categoria": "Livros", "palavra": "livro de ficção", "limite": 15},
+  {"categoria": "Livros", "palavra": "livro de desenvolvimento pessoal", "limite": 15},
+  {"categoria": "Cozinha", "palavra": "cafeteira", "limite": 15},
+  {"categoria": "Cozinha", "palavra": "liquidificador", "limite": 15},
+  {"categoria": "Cozinha", "palavra": "garrafa térmica", "limite": 15}
 ]
