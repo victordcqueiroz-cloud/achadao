@@ -5,6 +5,10 @@ export const URL_API = "https://open-api.affiliate.shopee.com.br/graphql";
 const TIMEOUT_MS = 15_000;
 const NOVAS_TENTATIVAS = 2;
 const ESPERA_BASE_MS = 1_000;
+/** "System Error" (10000) da Shopee costuma ser passageiro: espera 3 s e 6 s antes de desistir. */
+const ESPERA_ERRO_SISTEMA_MS = 3_000;
+const TENTATIVAS_ERRO_SISTEMA = 3;
+const MENSAGEM_ERRO_SISTEMA = /\[10000\]|system error/i;
 const MENSAGEM_MAX = 200;
 
 /** Nó de `productOfferV2`. Preços e ids podem vir como texto ou número; os campos opcionais podem faltar. */
@@ -121,6 +125,20 @@ async function comNovasTentativas(p: ParamsBusca, corpo: string): Promise<unknow
   }
 }
 
+/** Consulta completa (HTTP + leitura dos nós). Só o "System Error" da Shopee é repetido; os demais erros GraphQL não. */
+async function consultarNos(p: ParamsBusca, corpo: string): Promise<NoOferta[]> {
+  const esperar = p.esperar ?? esperarDeVerdade;
+  for (let tentativa = 1; ; tentativa++) {
+    try {
+      return extrairNos(await comNovasTentativas(p, corpo));
+    } catch (e) {
+      const passageiro = e instanceof ErroGraphql && !e.fatal && MENSAGEM_ERRO_SISTEMA.test(e.message);
+      if (!passageiro || tentativa >= TENTATIVAS_ERRO_SISTEMA) throw e;
+      await esperar(ESPERA_ERRO_SISTEMA_MS * 2 ** (tentativa - 1)); // 3 s, 6 s
+    }
+  }
+}
+
 function extrairNos(json: unknown): NoOferta[] {
   const raiz = (json ?? {}) as { errors?: unknown; data?: { productOfferV2?: { nodes?: unknown } } };
   if (Array.isArray(raiz.errors) && raiz.errors.length > 0) {
@@ -149,12 +167,12 @@ export async function buscarOfertas(p: ParamsBusca): Promise<NoOferta[]> {
   try {
     const opcionais = (p.incluirOpcionais ?? true) && !estado.semOpcionais;
     try {
-      return extrairNos(await comNovasTentativas(p, montar(opcionais)));
+      return await consultarNos(p, montar(opcionais));
     } catch (e) {
       // Os campos opcionais são palpite sobre o schema: só uma recusa de campo inexistente justifica tentar sem eles.
       if (!(e instanceof ErroGraphql) || !opcionais || !MENSAGEM_DE_CAMPO_INEXISTENTE.test(e.message)) throw e;
       estado.semOpcionais = true;
-      return extrairNos(await comNovasTentativas(p, montar(false)));
+      return await consultarNos(p, montar(false));
     }
   } catch (e) {
     const texto = e instanceof Error ? e.message : String(e);
