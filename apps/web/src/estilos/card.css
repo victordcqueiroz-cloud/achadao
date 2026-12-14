@@ -35,7 +35,6 @@
 }
 .card .foto.vazia { aspect-ratio: auto; max-height: none; }
 .card .foto img { width: 100%; height: 100%; object-fit: contain; }
-.card .foto img, .card .foto .sem-foto svg { transition: transform var(--dur-media) var(--mola); }
 .card > .corpo { display: grid; gap: var(--espaco-1); padding: var(--espaco-2); align-content: start; }
 .card .titulo { margin: 0; font-size: var(--t-16); font-weight: 600; line-height: 1.3; }
 .card .titulo a { text-decoration: none; display: block; min-height: 44px; }
@@ -132,7 +131,6 @@
     transform: perspective(800px) translateY(-6px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
     box-shadow: 0 12px 28px -12px rgb(0 0 0 / 0.35);
   }
-  .card:hover .foto img, .card:hover .foto .sem-foto svg { transform: scale(1.25) rotate(-8deg); }
   .card:hover .preco { transform: scale(1.12) rotate(-2deg); }
   .card:hover .ver { background: var(--preco); color: var(--texto-sobre-preco); }
   .card:hover .seta { transform: translateX(5px); }
