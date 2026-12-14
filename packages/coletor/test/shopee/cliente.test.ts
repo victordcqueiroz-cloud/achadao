@@ -90,6 +90,23 @@ describe("buscarOfertas", () => {
     expect(fetchFalso).toHaveBeenCalledTimes(1);
   });
 
+  it('"System Error" (10000) é passageiro: espera mais e tenta de novo até dar certo', async () => {
+    const erro = () => respostaJson({ errors: [{ message: "error [10000]: System Error" }] });
+    const respostas = [erro(), erro(), respostaJson(respostaOk([noCompleto("1")]))];
+    const fetchFalso = vi.fn<typeof fetch>(async () => respostas.shift()!);
+    const esperas: number[] = [];
+    const nos = await buscarOfertas(base(fetchFalso, { esperar: async (ms: number) => void esperas.push(ms) }));
+    expect(nos).toHaveLength(1);
+    expect(fetchFalso).toHaveBeenCalledTimes(3);
+    expect(esperas).toEqual([3000, 6000]);
+  });
+
+  it('"System Error" que não passa: desiste depois de 3 tentativas e mantém a mensagem', async () => {
+    const fetchFalso = vi.fn<typeof fetch>(async () => respostaJson({ errors: [{ message: "error [10000]: System Error" }] }));
+    await expect(buscarOfertas(base(fetchFalso))).rejects.toThrow(/System Error/);
+    expect(fetchFalso).toHaveBeenCalledTimes(3);
+  });
+
   it("erro GraphQL com campos opcionais: tenta uma vez sem eles e usa o resultado", async () => {
     const respostas = [
       respostaJson({ errors: [{ message: 'Cannot query field "ratingStar"' }] }),
