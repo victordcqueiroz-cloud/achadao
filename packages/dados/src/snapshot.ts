@@ -102,7 +102,31 @@ export async function exportarSnapshot(
   if (slugInvalido > 0) avisar(`Snapshot: ${plural(slugInvalido, "oferta descartada", "ofertas descartadas")} por slug inválido.`);
   if (imagemInvalida > 0) avisar(`Snapshot: ${plural(imagemInvalida, "imagem inválida removida", "imagens inválidas removidas")} (oferta mantida sem foto).`);
 
-  const ofertas: OfertaPublica[] = salvas.map((o) => ({
+  // O mesmo produto costuma vir de vários vendedores (ids diferentes, mesmo título). Cada oferta vira uma
+  // página com o título como <title>: fica só a disponível de menor preço (empate: menor slug).
+  const porTitulo = new Map<string, (typeof salvas)[number]>();
+  let titulosRepetidos = 0;
+  for (const o of salvas) {
+    const chave = o.titulo.normalize("NFC").replace(/\s+/g, " ").trim().toLowerCase();
+    const atual = porTitulo.get(chave);
+    if (atual === undefined) {
+      porTitulo.set(chave, o);
+      continue;
+    }
+    titulosRepetidos++;
+    const melhor =
+      Number(o.disponivel) !== Number(atual.disponivel)
+        ? o.disponivel
+        : o.preco !== atual.preco
+          ? o.preco < atual.preco
+          : o.slug < atual.slug;
+    if (melhor) porTitulo.set(chave, o);
+  }
+  if (titulosRepetidos > 0)
+    avisar(`Snapshot: ${plural(titulosRepetidos, "oferta deixada", "ofertas deixadas")} de fora por repetir o mesmo título (fica a de menor preço).`);
+  const unicas = new Set(porTitulo.values());
+
+  const ofertas: OfertaPublica[] = salvas.filter((o) => unicas.has(o)).map((o) => ({
     slug: o.slug,
     titulo: o.titulo,
     categoria: o.categoria,

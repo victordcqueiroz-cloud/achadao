@@ -10,7 +10,7 @@ function oferta(p: Partial<OfertaSalva> = {}): OfertaSalva {
     slug: "fone-1",
     loja: "exemplo",
     idNaLoja: "id_na_loja_secreto",
-    titulo: "Fone",
+    titulo: `Fone ${p.slug ?? "fone-1"}`,
     categoria: "Eletrônicos",
     preco: 100,
     precoDe: 150,
@@ -31,6 +31,33 @@ async function repoCom(...ofertas: OfertaSalva[]) {
   for (const o of ofertas) await repo.salvar(o);
   return repo;
 }
+
+describe("exportarSnapshot: mesmo produto de vários vendedores", () => {
+  const shopee = (p: Partial<OfertaSalva>) =>
+    oferta({ loja: "shopee", link: "https://s.shopee.com.br/a", ...p });
+
+  it("com o mesmo título, mantém só a oferta disponível de menor preço e avisa", async () => {
+    const avisos: string[] = [];
+    const repo = await repoCom(
+      shopee({ id: "a", slug: "tenis-a", idNaLoja: "shopee:1:1", titulo: "Tênis  Esportivo", preco: 120 }),
+      shopee({ id: "b", slug: "tenis-b", idNaLoja: "shopee:2:2", titulo: "tênis esportivo", preco: 90 }),
+      shopee({ id: "c", slug: "tenis-c", idNaLoja: "shopee:3:3", titulo: "Tênis Esportivo", preco: 80, disponivel: false }),
+      shopee({ id: "d", slug: "outro", idNaLoja: "shopee:4:4", titulo: "Outro produto", preco: 50 }),
+    );
+    const s = await exportarSnapshot(repo, AGORA, { avisar: (m) => avisos.push(m) });
+    expect(s.ofertas.map((o) => o.slug).sort()).toEqual(["outro", "tenis-b"]);
+    expect(avisos.filter((m) => m.includes("mesmo título"))).toHaveLength(1);
+  });
+
+  it("empate de preço: fica sempre o mesmo (menor slug)", async () => {
+    const repo = await repoCom(
+      shopee({ id: "a", slug: "zeta", idNaLoja: "shopee:1:1", titulo: "Kit", preco: 10 }),
+      shopee({ id: "b", slug: "alfa", idNaLoja: "shopee:2:2", titulo: "Kit", preco: 10 }),
+    );
+    const s = await exportarSnapshot(repo, AGORA);
+    expect(s.ofertas.map((o) => o.slug)).toEqual(["alfa"]);
+  });
+});
 
 describe("exportarSnapshot: frete, mistura e obsolescência", () => {
   const real = (p: Partial<OfertaSalva> = {}) =>
@@ -212,7 +239,7 @@ describe("exportarSnapshot", () => {
       oferta({ id: "n", idNaLoja: "n", slug: "n", preco: 95, selo: { selo: "normal", descontoReal: 5, precoTipico: 100 } }),
       oferta({ id: "x", idNaLoja: "x", slug: "x", preco: 96, selo: { selo: "menor_preco", descontoReal: 4, precoTipico: 100 } }),
     );
-    expect((await exportarSnapshot(repo, AGORA)).quedas).toEqual([{ slug: "n", titulo: "Fone", preco: 95, queda: 5 }]);
+    expect((await exportarSnapshot(repo, AGORA)).quedas).toEqual([{ slug: "n", titulo: "Fone n", preco: 95, queda: 5 }]);
   });
 
   it("carrega o motivo do maquiado no selo", async () => {
