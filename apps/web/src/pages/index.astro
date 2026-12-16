@@ -11,6 +11,7 @@ import { snapshot } from "../dados";
 import { descreverFrete, formatarHoraSaoPaulo, formatarPreco } from "../lib/formato";
 import { economia } from "../lib/economia";
 import { ATALHOS_GAMER, pareceGamer } from "../lib/gamer";
+import { CAMINHO_RESTO, POR_PAGINA } from "../lib/pagina-inicio";
 import { SITE, nomeLoja } from "@achadao/core";
 import "../estilos/categorias.css"; // ícone animado do destaque (o mesmo da barra de categorias e de /categorias)
 
@@ -112,7 +113,7 @@ const menorPreco = ofertas
 
         <section aria-labelledby="h-ofertas">
           <h2 id="h-ofertas">Todas as ofertas</h2>
-          <ListaOfertas ofertas={ofertas} quedas={slugsQuedas} />
+          <ListaOfertas ofertas={ofertas} quedas={slugsQuedas} porPagina={POR_PAGINA} resto={CAMINHO_RESTO} />
         </section>
       </>
     )}

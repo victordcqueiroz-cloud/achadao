@@ -2,7 +2,8 @@
 import type { OfertaPublica } from "@achadao/dados";
 import CardOferta from "./CardOferta.astro";
 import Filtros from "./Filtros.astro";
-import { filtrarOrdenar, intercalarCategorias } from "../lib/filtrar";
+import { ordemPadrao } from "../lib/filtrar";
+import { atributosDoLi } from "../lib/pagina-inicio";
 import { nomeLoja } from "@achadao/core";
 
 interface Props {
@@ -11,32 +12,50 @@ interface Props {
   filtros?: boolean;
   /** Slugs das ofertas em queda: esses cards ganham "Caiu agora". */
   quedas?: ReadonlySet<string>;
+  /**
+   * Página inicial: manda só as primeiras `porPagina` no HTML; as outras vêm de `resto` (JSON) quando a pessoa
+   * toca em "Ver mais" ou mexe num filtro. Sem isso a lista vem inteira.
+   */
+  porPagina?: number;
+  resto?: string;
 }
-const { filtros = true, quedas } = Astro.props;
+const { filtros = true, quedas, porPagina, resto } = Astro.props;
 // Ordem padrão já no servidor: sem JavaScript, esgotadas também ficam no fim.
-const ofertas = filtrarOrdenar(intercalarCategorias(Astro.props.ofertas), { freteGratis: false, oficial: false, esconderEsgotados: false, menor60: false, lojas: new Set(), ordem: "real" });
+const ofertas = ordemPadrao(Astro.props.ofertas);
+const dividida = porPagina !== undefined && resto !== undefined && ofertas.length > porPagina;
+const noHtml = dividida ? ofertas.slice(0, porPagina) : ofertas;
 // Lojas que aparecem nesta lista, na ordem em que surgem: viram as opções do filtro "Loja".
 const lojas = [...new Set(ofertas.map((o) => o.loja))].map((slug) => ({ slug, nome: nomeLoja(slug) }));
 ---
 
 {filtros && ofertas.length > 1 && <Filtros lojas={lojas} total={ofertas.length} />}
-<ul class="grade" data-lista>
-  {ofertas.map((o) => (
+<ul class="grade" data-lista data-total={ofertas.length} data-por-pagina={dividida ? porPagina : undefined} data-resto={dividida ? resto : undefined}>
+  {noHtml.map((o) => (
     <li
-      data-oferta={o.slug}
-      data-preco={o.preco}
-      data-frete={o.frete ?? undefined}
-      data-disponivel={String(o.disponivel)}
-      data-loja={o.loja}
-      data-selo={o.selo.selo}
-      data-oficial={String(o.vendedorOficial)}
-      data-desconto-real={o.selo.descontoReal ?? ""}
-      data-ultima-conferencia={o.ultimaConferencia}
+      {...atributosDoLi({
+        slug: o.slug,
+        preco: o.preco,
+        frete: o.frete,
+        disponivel: o.disponivel,
+        loja: o.loja,
+        selo: o.selo.selo,
+        oficial: o.vendedorOficial,
+        descontoReal: o.selo.descontoReal,
+        ultimaConferencia: o.ultimaConferencia,
+      })}
     >
       <CardOferta oferta={o} caiu={quedas?.has(o.slug) ?? false} />
     </li>
   ))}
 </ul>
+{dividida && (
+  <div class="mais">
+    {/* Com JavaScript vira o botão; sem ele, o caminho para o resto é pelas categorias. */}
+    <button type="button" class="ver-mais" data-ver-mais hidden>Ver mais ofertas</button>
+    <a class="ver-mais" href="/categorias" data-ver-mais-sem-js>Ver mais ofertas por categoria</a>
+    <p class="erro-mais" data-erro-mais role="status"></p>
+  </div>
+)}
 <p class="vazio" data-sem-resultado hidden>Nenhuma oferta com esses filtros. Tente desmarcar algum deles.</p>
 
 <style>
@@ -50,4 +69,29 @@ const lojas = [...new Set(ofertas.map((o) => o.loja))].map((slug) => ({ slug, no
   }
   .grade > li[hidden] { display: none; }
   .vazio { margin: var(--espaco-2) 0 0; color: var(--texto-2); }
+  .mais { display: grid; justify-items: center; gap: 0.5rem; margin-top: var(--espaco-3); }
+  .mais[hidden], .ver-mais[hidden] { display: none; }
+  .ver-mais {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    padding: 0 1.5rem;
+    border: 2px solid var(--texto);
+    border-radius: var(--raio-pilula);
+    background: var(--superficie);
+    color: var(--texto);
+    font: inherit;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: 4px 4px 0 var(--texto);
+    transition: transform var(--dur-rapida), box-shadow var(--dur-rapida);
+  }
+  .ver-mais:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 var(--texto); }
+  .ver-mais:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--texto); }
+  .ver-mais:disabled { opacity: 0.6; cursor: progress; }
+  .erro-mais { margin: 0; color: var(--texto-2); font-size: var(--t-14); }
+  .erro-mais:empty { display: none; }
+  @media (prefers-reduced-motion: reduce) { .ver-mais { transition: none; } }
 </style>

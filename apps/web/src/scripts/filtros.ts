@@ -1,6 +1,9 @@
 import { filtrarOrdenar, type Filtravel, type FiltrosOfertas } from "../lib/filtrar";
 import { ICONES } from "../lib/icones";
-import { EVENTO, lerFavoritos } from "./favoritos";
+import { atributosDoLi, dadosDoItem, lerItensLista } from "../lib/pagina-inicio";
+import { iniciarInclinacao } from "./animacoes";
+import { criarCardLeve } from "./card-leve";
+import { EVENTO, lerFavoritos, ligarFavoritos } from "./favoritos";
 import { ligarGaveta } from "./gaveta";
 
 type Card = Filtravel & { li: HTMLElement; slug: string };
@@ -10,7 +13,7 @@ function iniciar(): void {
   const lista = document.querySelector<HTMLElement>("[data-lista]");
   if (!form || !lista) return;
 
-  const cards: Card[] = [...lista.querySelectorAll<HTMLElement>("li[data-oferta]")].map((li) => ({
+  const lerCard = (li: HTMLElement): Card => ({
     li,
     slug: li.dataset["oferta"] ?? "",
     preco: Number(li.dataset["preco"]),
@@ -23,16 +26,63 @@ function iniciar(): void {
       descontoReal: li.dataset["descontoReal"] === "" ? null : Number(li.dataset["descontoReal"]),
       selo: li.dataset["selo"] === "menor_preco" ? "menor_preco" : li.dataset["selo"] === "maquiado" ? "maquiado" : "normal",
     },
-  }));
+  });
 
   // A entrada (card-pop) roda uma vez: reordenar/esconder reanexa os <li> e a reiniciaria em todos.
   const jaEntrou = (c: Card): void => c.li.querySelector(".card")?.classList.add("entrou");
-  for (const c of cards) {
+  const ligarEntrada = (c: Card): void => {
     const el = c.li.querySelector<HTMLElement>(".card");
     el?.addEventListener("animationend", (e) => {
       if (e.target === el) jaEntrou(c);
     });
-  }
+  };
+  const cards: Card[] = [...lista.querySelectorAll<HTMLElement>("li[data-oferta]")].map(lerCard);
+  cards.forEach(ligarEntrada);
+
+  // Página inicial dividida: o HTML traz a primeira página e o resto vem do JSON na primeira vez que precisar.
+  const porPagina = Number(lista.dataset["porPagina"]) || Infinity;
+  const total = Number(lista.dataset["total"]) || cards.length;
+  const caminhoResto = lista.dataset["resto"];
+  let limite = porPagina;
+  let carregado = caminhoResto === undefined;
+  let carregando: Promise<void> | null = null;
+  const botaoMais = document.querySelector<HTMLButtonElement>("[data-ver-mais]");
+  const semJs = document.querySelector<HTMLElement>("[data-ver-mais-sem-js]");
+  const erroMais = document.querySelector<HTMLElement>("[data-erro-mais]");
+  const carregarResto = (): Promise<void> => {
+    if (carregado || !caminhoResto) return Promise.resolve();
+    carregando ??= fetch(caminhoResto)
+      .then((r) => {
+        if (!r.ok) throw new Error(`${caminhoResto}: ${r.status}`);
+        return r.json() as Promise<unknown>;
+      })
+      .then((json) => {
+        const favoritos = lerFavoritos();
+        const jaTem = new Set(cards.map((c) => c.slug));
+        for (const item of lerItensLista(json)) {
+          if (jaTem.has(item.slug)) continue;
+          const li = criarCardLeve(item, { favorito: favoritos.has(item.slug) });
+          for (const [k, v] of Object.entries(atributosDoLi(dadosDoItem(item)))) li.setAttribute(k, v);
+          li.hidden = true;
+          lista.append(li);
+          const c = lerCard(li);
+          ligarEntrada(c);
+          cards.push(c);
+        }
+        ligarFavoritos(lista);
+        iniciarInclinacao();
+        carregado = true;
+        if (erroMais) erroMais.textContent = "";
+      })
+      .catch(() => {
+        // Falha de rede: a lista continua com o que tem e a próxima tentativa baixa de novo.
+        if (erroMais) erroMais.textContent = "Não foi possível carregar mais ofertas agora. Tente de novo.";
+      })
+      .finally(() => {
+        carregando = null;
+      });
+    return carregando;
+  };
 
   const marcado = (nome: string) => form.querySelector<HTMLInputElement>(`input[name="${nome}"]`)?.checked ?? false;
   const status = form.querySelector<HTMLElement>("[data-status]");
@@ -125,11 +175,14 @@ function iniciar(): void {
       if (c.li.querySelector(".card")?.getAnimations().length === 0) jaEntrou(c);
     }
     const favoritos = marcado("favoritos") ? lerFavoritos() : null;
-    const visiveis = filtrarOrdenar(cards, f).filter((c) => !favoritos || favoritos.has(c.slug));
+    const filtradas = filtrarOrdenar(cards, f).filter((c) => !favoritos || favoritos.has(c.slug));
+    const visiveis = filtradas.slice(0, limite);
     const mostrar = new Set(visiveis);
     for (const c of cards) c.li.hidden = !mostrar.has(c);
     for (const c of visiveis) lista.append(c.li); // reordena os mesmos elementos, sem recriar nada
-    const n = visiveis.length;
+    // Antes de baixar o resto não há filtro ligado (mexer num filtro baixa primeiro): o total é o da lista inteira.
+    const n = carregado ? filtradas.length : total;
+    if (botaoMais) botaoMais.hidden = n <= visiveis.length;
     if (status) status.textContent = `${n} ${plural(n)}`;
     if (contagem) contagem.textContent = `${n} ${plural(n)}`;
     if (verN) verN.textContent = String(n);
@@ -226,7 +279,27 @@ function iniciar(): void {
   });
   barra.hidden = false;
   form.hidden = false;
-  form.addEventListener("change", aplicar);
+  // Cada mudança de filtro volta para a primeira página; com a lista dividida, baixa o resto antes de filtrar.
+  form.addEventListener("change", () => {
+    limite = porPagina;
+    if (carregado) aplicar();
+    else void carregarResto().then(aplicar);
+  });
+  if (botaoMais) {
+    semJs?.setAttribute("hidden", "");
+    botaoMais.addEventListener("click", async () => {
+      const antes = [...lista.querySelectorAll<HTMLElement>("li[data-oferta]:not([hidden])")].length;
+      botaoMais.disabled = true;
+      await carregarResto();
+      botaoMais.disabled = false;
+      if (!carregado) return; // falhou: o aviso já diz, e o botão tenta de novo
+      limite += porPagina;
+      aplicar();
+      // O foco vai para o primeiro card novo, para o teclado e o leitor de tela seguirem dali.
+      const novo = lista.querySelectorAll<HTMLElement>("li[data-oferta]:not([hidden])")[antes];
+      novo?.querySelector<HTMLAnchorElement>(".titulo a")?.focus();
+    });
+  }
   form.addEventListener("submit", (e) => e.preventDefault());
   document.addEventListener(EVENTO, () => {
     if (marcado("favoritos")) aplicar();

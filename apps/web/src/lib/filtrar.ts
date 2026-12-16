@@ -58,3 +58,11 @@ export function intercalarCategorias<T extends { categoriaSlug: string }>(oferta
   }
   return resultado;
 }
+
+/** Sem filtro e na ordem "desconto real": é como a lista chega do servidor. */
+export const SEM_FILTRO: FiltrosOfertas = { freteGratis: false, oficial: false, esconderEsgotados: false, menor60: false, lojas: new Set(), ordem: "real" };
+
+/** A ordem da lista sem filtro: categorias intercaladas e, por cima, o desconto real (a ordenação é estável). */
+export function ordemPadrao<T extends Filtravel & { categoriaSlug: string }>(ofertas: readonly T[]): T[] {
+  return filtrarOrdenar(intercalarCategorias(ofertas), SEM_FILTRO);
+}
