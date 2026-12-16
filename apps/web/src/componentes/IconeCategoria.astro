@@ -4,7 +4,7 @@
  * Formas e cores vêm do protótipo aprovado (docs/superpowers/specs/assets/icones-categorias-v3.html).
  * As animações ficam em estilos/categorias.css e disparam com hover ou foco da linha (.cat-item).
  */
-const ICONES_CONHECIDOS = ["games", "casa", "celular", "eletronicos", "informatica", "esporte", "moda", "beleza"] as const;
+const ICONES_CONHECIDOS = ["games", "casa", "celular", "eletronicos", "informatica", "esporte", "moda", "beleza", "cozinha", "escritorio", "livros"] as const;
 type IconeConhecido = (typeof ICONES_CONHECIDOS)[number];
 
 interface Props {
@@ -118,6 +118,44 @@ const icone: IconeConhecido | "generico" = (ICONES_CONHECIDOS as readonly string
       <path class="br br1" d="M11 13l1.2 3 3 1.2-3 1.2-1.2 3-1.2-3-3-1.2 3-1.2z" fill="#FFB800" />
       <path class="br br2" d="M37 10l1 2.4 2.4 1-2.4 1-1 2.4-1-2.4-2.4-1 2.4-1z" fill="#FFB800" />
       <path class="br br3" d="M37.5 27l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" fill="#FFB800" />
+    </>
+  )}
+  {icone === "cozinha" && (
+    <>
+      <rect width="48" height="48" rx="12" fill="#FFF1C9" />
+      <path class="vapor" d="M19 14c-2-2.5 2-4 0-7" fill="none" stroke="#b8bcc4" stroke-width="2.2" stroke-linecap="round" />
+      <path class="vapor v2" d="M25.5 14c-2-2.5 2-4 0-7" fill="none" stroke="#b8bcc4" stroke-width="2.2" stroke-linecap="round" />
+      <path d="M33 22.5h2.5a4.5 4.5 0 0 1 0 9H33" fill="none" stroke="#1a1b1e" stroke-width="2.6" />
+      <path d="M11.5 19h22v12.5a6 6 0 0 1-6 6h-10a6 6 0 0 1-6-6z" fill="#E8833A" />
+      <path class="cafe" d="M13.5 21h18v3h-18z" fill="#6B3A1E" />
+      <rect x="9" y="38" width="28" height="2.6" rx="1.3" fill="#1a1b1e" />
+    </>
+  )}
+  {icone === "escritorio" && (
+    <>
+      <rect width="48" height="48" rx="12" fill="#E4E9FF" />
+      <path class="luzE" d="M27 20 17 37h22z" fill="#FFD400" />
+      <rect x="10" y="37" width="28" height="3" rx="1.5" fill="#1a1b1e" />
+      <path d="M15 37V28l9-12" fill="none" stroke="#1a1b1e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+      <circle cx="15" cy="28" r="2.2" fill="#1a1b1e" />
+      <g class="cupula">
+        <path d="M21 12.5 31.5 9l3.5 9.5-10.5 3.5z" fill="#4C5BD4" />
+        <circle cx="24" cy="16" r="2.2" fill="#1a1b1e" />
+      </g>
+    </>
+  )}
+  {icone === "livros" && (
+    <>
+      <rect width="48" height="48" rx="12" fill="#E2F4F1" />
+      <rect x="10" y="30" width="28" height="7" rx="1.5" fill="#1F8A70" />
+      <rect x="10" y="30" width="3" height="7" fill="#166652" />
+      <rect x="12" y="23" width="25" height="7" rx="1.5" fill="#E2552E" />
+      <rect x="12" y="23" width="3" height="7" fill="#A33B20" />
+      <g class="livroT">
+        <rect x="11" y="16" width="26" height="7" rx="1.5" fill="#4C5BD4" />
+        <rect x="11" y="16" width="3" height="7" fill="#2f3a99" />
+        <path d="M30 16v9l2-1.5 2 1.5v-9" fill="#FFD400" />
+      </g>
     </>
   )}
   {icone === "generico" && (

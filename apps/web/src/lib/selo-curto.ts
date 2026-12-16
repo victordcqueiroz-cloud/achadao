@@ -26,14 +26,14 @@ export function seloCurto(resultado: OfertaPublica["selo"], precoDe: number | nu
   const deInflado = selo === "maquiado" && motivo === "de_inflado" && precoDe !== null;
 
   let texto: string;
-  if (selo === "formacao") texto = "Histórico em formação";
+  if (selo === "formacao") texto = "Novo no Achadão: o histórico de preço ainda está em formação";
   else if (selo === "maquiado")
     texto = deInflado ? `Preço “de” inflado: ${real}` : motivo === "alta_previa" ? `Preço subiu antes da queda: ${real}` : `Desconto maquiado: ${real}`;
   else if (selo === "menor_preco") texto = pct > 0 ? `Menor preço em 60 dias, ${pct}% abaixo do típico` : "Menor preço em 60 dias";
   else texto = pct > 0 ? `${pct}% abaixo do preço típico` : "Preço normal, sem desconto real";
 
   let curto: string;
-  if (selo === "formacao") curto = "Histórico em formação";
+  if (selo === "formacao") curto = "Novo no Achadão";
   else if (selo === "maquiado") {
     const rotulo = motivo === "de_inflado" ? "“De” inflado" : motivo === "alta_previa" ? "Subiu antes da queda" : "Desconto maquiado";
     curto = pct > 0 ? `${rotulo} · real −${pct}%` : `${rotulo} · sem desconto real`;

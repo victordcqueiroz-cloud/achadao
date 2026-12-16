@@ -54,7 +54,7 @@ const completo: Snapshot = {
   quedas: [queda("d", 30), queda("q1", 20), queda("q2", 15), queda("q3", 10), queda("q4", 8), queda("q5", 7), queda("mq", 6)],
 } as Snapshot;
 
-const jogo = (slug: string, selo: OfertaPublica["selo"]): OfertaPublica => ({ ...oferta(slug, selo), categoria: "Games", categoriaSlug: "games" });
+const jogo = (slug: string, selo: OfertaPublica["selo"]): OfertaPublica => ({ ...oferta(slug, selo), titulo: `Headset gamer ${slug}`, categoria: "Games", categoriaSlug: "games" });
 const comGames: Snapshot = {
   ...completo,
   categorias: [...completo.categorias, { slug: "games", nome: "Games", total: 4 }],
@@ -158,6 +158,16 @@ describe("home quando Menor preço fica vazio depois da deduplicação", () => {
 });
 
 describe("home com bloco Achados gamer", () => {
+  it("só entra na vitrine o que o título mostra ser de jogo", async () => {
+    guarda.atual = {
+      ...comGames,
+      ofertas: [...comGames.ofertas, jogo("g3", menor(9)), { ...jogo("enfeite", menor(30)), titulo: "Enfeite de Natal Grinch" }],
+    } as Snapshot;
+    const html = await c.renderToString(Inicio);
+    expect(slugs(secao(html, "h-gamer"))).not.toContain("enfeite");
+    expect(secao(html, "h-gamer")).toContain("/busca?q=cadeira%20gamer");
+  });
+
   it("com 2 ou mais games livres mostra o bloco, sem repetir quem já saiu", async () => {
     guarda.atual = {
       ...comGames,
@@ -201,6 +211,7 @@ describe("home com muitas quedas", () => {
     const html = await c.renderToString(Inicio);
     expect(html).toContain("<h1");
     expect(html).toContain("Achados de hoje");
+    expect(html).toContain("caiu <span");
     expect(html).toContain("13 ofertas conferidas");
     expect(html).toContain("Atualizado às");
     expect(html).toContain(">09:00<"); // 12:00 UTC

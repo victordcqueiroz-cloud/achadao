@@ -21,7 +21,8 @@ const real = (o: Filtravel) => o.selo.descontoReal ?? -1;
 const quando = (o: Filtravel) => new Date(o.ultimaConferencia).getTime();
 
 const COMPARAR: Record<FiltrosOfertas["ordem"], (a: Filtravel, b: Filtravel) => number> = {
-  real: (a, b) => real(b) - real(a),
+  // Sem desconto real para comparar (ofertas novas), as conferidas mais recentemente vêm primeiro.
+  real: (a, b) => real(b) - real(a) || quando(b) - quando(a),
   menor: (a, b) => total(a) - total(b),
   recente: (a, b) => quando(b) - quando(a),
 };
@@ -34,4 +35,26 @@ export function filtrarOrdenar<T extends Filtravel>(ofertas: readonly T[], f: Fi
     .map((o, i) => ({ o, i }))
     .sort((a, b) => Number(!a.o.disponivel) - Number(!b.o.disponivel) || comparar(a.o, b.o) || a.i - b.i)
     .map(({ o }) => o);
+}
+
+/**
+ * Mistura as categorias (uma de cada, em rodízio), mantendo a ordem dentro de cada uma.
+ * Usada antes de ordenar: nos empates (ofertas ainda sem desconto real), a lista começa variada em vez de alfabética.
+ */
+export function intercalarCategorias<T extends { categoriaSlug: string }>(ofertas: readonly T[]): T[] {
+  const grupos = new Map<string, T[]>();
+  for (const o of ofertas) {
+    const grupo = grupos.get(o.categoriaSlug);
+    if (grupo) grupo.push(o);
+    else grupos.set(o.categoriaSlug, [o]);
+  }
+  const filas = [...grupos.values()];
+  const resultado: T[] = [];
+  for (let i = 0; resultado.length < ofertas.length; i++) {
+    for (const fila of filas) {
+      const o = fila[i];
+      if (o) resultado.push(o);
+    }
+  }
+  return resultado;
 }

@@ -18,6 +18,10 @@ describe("valorNaContagem", () => {
     expect(valorNaContagem(189.9, 0.5)).toBe(166);
     expect(valorNaContagem(189.9, 1.3)).toBe(189.9);
   });
+  it("parte de uma fração do preço, sem passar por zero", () => {
+    expect(valorNaContagem(200, 0, 0.75)).toBe(150);
+    expect(valorNaContagem(200, 1, 0.75)).toBe(200);
+  });
 });
 
 describe("proximoPlaceholder", () => {

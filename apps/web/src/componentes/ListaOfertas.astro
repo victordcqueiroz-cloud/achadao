@@ -2,7 +2,7 @@
 import type { OfertaPublica } from "@achadao/dados";
 import CardOferta from "./CardOferta.astro";
 import Filtros from "./Filtros.astro";
-import { filtrarOrdenar } from "../lib/filtrar";
+import { filtrarOrdenar, intercalarCategorias } from "../lib/filtrar";
 import { nomeLoja } from "@achadao/core";
 
 interface Props {
@@ -14,7 +14,7 @@ interface Props {
 }
 const { filtros = true, quedas } = Astro.props;
 // Ordem padrão já no servidor: sem JavaScript, esgotadas também ficam no fim.
-const ofertas = filtrarOrdenar(Astro.props.ofertas, { freteGratis: false, oficial: false, esconderEsgotados: false, menor60: false, lojas: new Set(), ordem: "real" });
+const ofertas = filtrarOrdenar(intercalarCategorias(Astro.props.ofertas), { freteGratis: false, oficial: false, esconderEsgotados: false, menor60: false, lojas: new Set(), ordem: "real" });
 // Lojas que aparecem nesta lista, na ordem em que surgem: viram as opções do filtro "Loja".
 const lojas = [...new Set(ofertas.map((o) => o.loja))].map((slug) => ({ slug, nome: nomeLoja(slug) }));
 ---

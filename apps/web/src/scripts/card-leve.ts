@@ -36,11 +36,11 @@ function iconeSelo(variante: string): SVGSVGElement {
     variante === "maquiado"
       ? svg(20, {}, [{ d: "M12 3 2 21h20L12 3Z", atributos: TRACO }, { d: "M12 10v5M12 18v.5", atributos: TRACO }])
       : variante === "formacao"
-        ? svg(20, {}, [{ d: "M12 7v5l3 2", atributos: TRACO }])
+        ? svg(20, {}, [{ d: "M12 3.5l2.1 5.4 5.4 2.1-5.4 2.1L12 18.5l-2.1-5.4L4.5 11l5.4-2.1z", atributos: { fill: "currentColor" } }])
         : variante === "bom"
           ? svg(20, {}, [{ d: "m7.5 12.5 3 3 6-6.5", atributos: TRACO }])
           : svg(20, {}, [{ d: "M8 12h8", atributos: TRACO }]);
-  if (variante !== "maquiado") {
+  if (variante !== "maquiado" && variante !== "formacao") {
     const c = document.createElementNS(SVG_NS, "circle");
     for (const [k, v] of Object.entries({ cx: "12", cy: "12", r: "9", ...TRACO })) c.setAttribute(k, v);
     s.prepend(c);
@@ -110,7 +110,7 @@ export function criarCardLeve(item: ItemBusca, opcoes: { favorito?: boolean } = 
   const ver = el("span", "ver");
   ver.setAttribute("aria-hidden", "true");
   ver.append("Ver oferta ", el("span", "seta", "→"));
-  corpo.append(titulo, etiqueta, el("p", "meta", item.loja), el("p", "meta", descreverFrete(item.frete)), ver);
+  corpo.append(titulo, etiqueta, el("p", "meta", item.frete === null ? item.loja : `${item.loja} · ${descreverFrete(item.frete)}`), ver);
 
   const fav = el("button", "fav");
   fav.type = "button";

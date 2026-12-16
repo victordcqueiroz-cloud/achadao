@@ -10,6 +10,7 @@ import IconeCategoria from "../componentes/IconeCategoria.astro";
 import { snapshot } from "../dados";
 import { descreverFrete, formatarHoraSaoPaulo, formatarPreco } from "../lib/formato";
 import { economia } from "../lib/economia";
+import { ATALHOS_GAMER, pareceGamer } from "../lib/gamer";
 import { SITE, nomeLoja } from "@achadao/core";
 import "../estilos/categorias.css"; // ícone animado do destaque (o mesmo da barra de categorias e de /categorias)
 
@@ -36,7 +37,7 @@ const despencou = quedas
   .slice(0, TRILHO);
 despencou.forEach((o) => jaMostrados.add(o.slug));
 const gamerCandidatas = ofertas
-  .filter((o) => o.disponivel && o.categoriaSlug === GAMES && o.selo.selo !== "maquiado" && !jaMostrados.has(o.slug))
+  .filter((o) => o.disponivel && o.categoriaSlug === GAMES && pareceGamer(o.titulo) && o.selo.selo !== "maquiado" && !jaMostrados.has(o.slug))
   .sort((a, b) => (b.selo.descontoReal ?? 0) - (a.selo.descontoReal ?? 0))
   .slice(0, TRILHO);
 // Com menos de duas ofertas o bloco não aparece, e as que sobraram seguem livres para as vitrines seguintes.
@@ -53,16 +54,31 @@ const menorPreco = ofertas
   <ComBarra categorias={categorias}>
   {ofertas.length > 1 && <div slot="lateral" class="lateral-filtros" data-lateral></div>}
   <div class="pagina">
+    {/* Abertura em faixa amarela (a cor da marca, igual no claro e no escuro): promessa do site, provas e a etiqueta da logo. */}
     <header class="abertura">
-      <h1>Achados de hoje</h1>
-      <p>Cada preço comparado com o histórico de 60 dias da própria loja.</p>
-      {ofertas.length > 0 && (
-        <ul class="provas" data-provas>
-          <li><Icone nome="check" tamanho={18} /><span>{ofertas.length} {ofertas.length === 1 ? "oferta conferida" : "ofertas conferidas"}</span></li>
-          {atualizadoAs && <li><Icone nome="relogio" tamanho={18} /><span>Atualizado às <time datetime={snapshot.geradoEm}>{atualizadoAs}</time></span></li>}
-          <li><a href="/como-funciona">Como sabemos?</a></li>
-        </ul>
-      )}
+      <div class="abertura-texto">
+        <p class="chamada">Achados de hoje</p>
+        <h1>Achado bom é preço que caiu <span class="marca-texto">de verdade.</span></h1>
+        <p class="frase">Cada preço comparado com o histórico de 60 dias da própria loja, pra você ver o que vale a pena agora.</p>
+        {ofertas.length > 0 && (
+          <ul class="provas" data-provas>
+            <li><Icone nome="check" tamanho={18} /><span>{ofertas.length} {ofertas.length === 1 ? "oferta conferida" : "ofertas conferidas"}</span></li>
+            {atualizadoAs && <li><Icone nome="relogio" tamanho={18} /><span>Atualizado às <time datetime={snapshot.geradoEm}>{atualizadoAs}</time></span></li>}
+            <li><a href="/como-funciona">Como sabemos?</a></li>
+          </ul>
+        )}
+      </div>
+      <div class="abertura-arte" aria-hidden="true">
+        <svg class="etiqueta-arte" viewBox="0 0 200 150" focusable="false">
+          <g class="etq-grande">
+            <path d="M58 12h120a12 12 0 0 1 12 12v102a12 12 0 0 1-12 12H58L10 75Z" fill="#fff" stroke="#1a1b1e" stroke-width="8" stroke-linejoin="round" />
+            <circle cx="46" cy="75" r="9" fill="#1a1b1e" />
+            <path d="M86 118 118 34l32 84M98 90h40" fill="none" stroke="#1a1b1e" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" />
+          </g>
+        </svg>
+        <span class="figurinha f1">60 dias de histórico</span>
+        <span class="figurinha f2">Conferido todo dia</span>
+      </div>
     </header>
 
     {ofertas.length === 0 ? (
@@ -91,7 +107,7 @@ const menorPreco = ofertas
         )}
 
         <Vitrine id="h-despencou" titulo="Despencou agora" ofertas={despencou} variante="trilho" verTudo="#h-ofertas" />
-        <Vitrine id="h-gamer" titulo="Achados gamer" ofertas={gamer} variante="trilho" escura icone={GAMES} verTudo={`/categoria/${GAMES}`} quedas={slugsQuedas} />
+        <Vitrine id="h-gamer" titulo="Achados gamer" ofertas={gamer} variante="trilho" escura icone={GAMES} verTudo={`/categoria/${GAMES}`} quedas={slugsQuedas} atalhos={ATALHOS_GAMER} />
         <Vitrine id="h-menor" titulo="Menor preço em 60 dias" ofertas={menorPreco} variante="trilho" verTudo="#h-ofertas" quedas={slugsQuedas} />
 
         <section aria-labelledby="h-ofertas">
@@ -106,10 +122,52 @@ const menorPreco = ofertas
 
 <style>
   .pagina { display: grid; gap: var(--espaco-4); }
-  /* Abertura: título e frase; as pílulas de prova ficam numa linha que desliza (celular) ou à direita (PC). */
-  .abertura { display: grid; gap: 0.25rem; }
-  h1 { margin: 0; font-size: var(--t-28); font-weight: 700; line-height: 1.15; }
-  .abertura p { margin: 0; color: var(--texto-2); max-width: 60ch; }
+  /*
+   * Abertura: faixa amarela da marca, sempre clara (também no tema escuro), então as cores de texto são fixas.
+   * Celular: só o texto. PC: texto à esquerda e a etiqueta da logo, grande e inclinada, à direita.
+   */
+  .abertura {
+    color-scheme: light;
+    --texto: #1a1b1e;
+    --texto-2: #3a3d44;
+    --superficie: #fff;
+    --linha: #1a1b1e;
+    --desconto-real: #0a5c2e;
+    position: relative;
+    display: grid;
+    gap: var(--espaco-2);
+    padding: var(--espaco-3) var(--espaco-2) var(--espaco-2);
+    border-radius: 22px;
+    background:
+      radial-gradient(circle at 92% 18%, rgb(255 255 255 / 0.55), transparent 42%),
+      linear-gradient(135deg, #ffd400, #ffc800);
+    color: var(--texto);
+    overflow: hidden;
+  }
+  .abertura-texto { display: grid; gap: 0.5rem; min-width: 0; }
+  .chamada {
+    justify-self: start;
+    margin: 0;
+    padding: 0.2rem 0.7rem;
+    border-radius: var(--raio-pilula);
+    background: #1a1b1e;
+    color: #ffd400;
+    font-size: var(--t-14);
+    font-weight: 600;
+  }
+  h1 {
+    margin: 0;
+    font-family: var(--fonte-titulo);
+    font-weight: 400;
+    font-size: clamp(2.125rem, 7.5vw, 3.75rem);
+    line-height: 1.02;
+    letter-spacing: 0.005em;
+    max-width: 16ch;
+    overflow-wrap: normal;
+  }
+  .marca-texto { box-shadow: inset 0 -0.18em 0 #fff; }
+  .frase { margin: 0; color: var(--texto-2); font-size: var(--t-16); max-width: 52ch; }
+  .abertura-arte { display: none; }
   .provas {
     list-style: none;
     margin: 0.5rem 0 0;
@@ -134,26 +192,49 @@ const menorPreco = ofertas
   }
   .provas :global(.icone) { color: var(--desconto-real); }
   .provas span { white-space: nowrap; }
-  .provas a { display: inline-flex; align-items: center; min-height: 2.75rem; white-space: nowrap; }
-  .provas > li:last-child { background: none; box-shadow: inset 0 0 0 1px var(--linha); }
-  @media (min-width: 64rem) {
-    .abertura { grid-template-columns: 1fr auto; align-items: end; column-gap: var(--espaco-3); row-gap: 0.25rem; }
-    h1 { font-size: var(--t-40); }
-    .abertura p { grid-column: 1; }
-    .provas { grid-column: 2; grid-row: 1 / span 2; flex-wrap: wrap; justify-content: flex-end; overflow: visible; margin: 0; padding: 0; }
+  .provas a { display: inline-flex; align-items: center; min-height: 2.75rem; white-space: nowrap; font-weight: 700; }
+  .provas > li:last-child { background: none; box-shadow: inset 0 0 0 2px var(--linha); }
+  @media (min-width: 48rem) {
+    .abertura { grid-template-columns: minmax(0, 1fr) minmax(12rem, 0.55fr); align-items: center; padding: var(--espaco-4) var(--espaco-4) var(--espaco-3); border-radius: 28px; }
+    .abertura-arte { display: grid; place-items: center; position: relative; min-height: 13rem; }
+    .provas { flex-wrap: wrap; overflow: visible; }
+  }
+  .etiqueta-arte { width: min(100%, 17rem); height: auto; transform: rotate(-12deg); filter: drop-shadow(8px 10px 0 rgb(26 27 30 / 0.9)); }
+  .etq-grande { transform-box: fill-box; transform-origin: 8% 50%; animation: etq-balanca 3.2s ease-in-out 0.6s infinite; }
+  .figurinha {
+    position: absolute;
+    padding: 0.3rem 0.75rem;
+    border-radius: var(--raio-pilula);
+    background: #1a1b1e;
+    color: #fff;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    white-space: nowrap;
+    box-shadow: 0 6px 14px -6px rgb(0 0 0 / 0.45);
+  }
+  .f1 { top: 0.75rem; right: 0; transform: rotate(6deg); }
+  .f2 { bottom: 0.75rem; left: 0; transform: rotate(-5deg); background: #fff; color: #1a1b1e; box-shadow: inset 0 0 0 2px #1a1b1e, 0 6px 14px -6px rgb(0 0 0 / 0.35); }
+  @keyframes etq-balanca {
+    0%, 100% { transform: rotate(0); }
+    50% { transform: rotate(-4deg); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .etq-grande { animation: none; }
   }
 
   h2 { margin: 0 0 var(--espaco-2); font-size: var(--t-20); }
 
-  /* Destaque amarelo: sempre claro (também no tema escuro), então as cores de texto são fixas e legíveis sobre o amarelo. */
+  /* Destaque: etiqueta branca de contorno preto, como a da logo. Sempre clara (também no tema escuro), então as cores de texto são fixas. */
   .destaque {
     color-scheme: light;
     --texto: #1a1b1e;
     --texto-2: #3a3d44;
     --preco: #c8102e;
     --desconto-real: #0a5c2e;
-    background: linear-gradient(135deg, #fff3b0, #ffe36a);
+    background: #fff;
     color: var(--texto);
+    border: 3px solid #1a1b1e;
+    box-shadow: 6px 6px 0 #1a1b1e;
     border-radius: 22px;
     overflow: hidden;
     animation: destaque-pop var(--dur-lenta) var(--mola) backwards;

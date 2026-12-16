@@ -42,6 +42,10 @@
 .cat-ic .cab { transform-origin: 50% 0 !important; }
 .cat-ic .cod { transform-origin: 0 50% !important; }
 .cat-ic .fumo { opacity: 0; }
+.cat-ic .vapor { opacity: 0; }
+.cat-ic .luzE { opacity: 0; transition: opacity .3s; }
+.cat-ic .cupula { transform-origin: 30% 70% !important; transition: transform .35s cubic-bezier(.3, 1.6, .5, 1); }
+.cat-ic .livroT { transform-origin: 0 100% !important; transition: transform .35s cubic-bezier(.3, 1.6, .5, 1); }
 .cat-ic .onda { stroke-dasharray: 4 3; }
 
 /* De 64rem em diante: coluna fixa à esquerda. */
@@ -148,6 +152,14 @@
 
   /* Genérico: etiqueta balança */
   .cat-item:focus-visible .etq { transform: rotate(-14deg); animation: cat-balanca 1.4s ease-in-out infinite; }
+  /* Cozinha: o café solta vapor */
+  .cat-item:focus-visible .vapor { animation: cat-vapor 1.4s ease-out infinite; }
+  .cat-item:focus-visible .v2 { animation-delay: .5s; }
+  /* Escritório: a luminária acende */
+  .cat-item:focus-visible .cupula { transform: rotate(-10deg); }
+  .cat-item:focus-visible .luzE { opacity: .55; transition-delay: .2s; }
+  /* Livros: o de cima sai da pilha */
+  .cat-item:focus-visible .livroT { transform: translate(2px, -3px) rotate(-8deg); }
 
 
   /* Só onde existe ponteiro que paira: no toque, o :hover ficaria preso depois do toque e o ícone ficaria animando. O foco do teclado vale em qualquer dispositivo. */
@@ -196,6 +208,11 @@
     .cat-item:hover .br2 { transition-delay: .1s; animation-delay: .9s; }
     .cat-item:hover .br3 { transition-delay: .2s; animation-delay: 1.3s; }
     .cat-item:hover .etq { transform: rotate(-14deg); animation: cat-balanca 1.4s ease-in-out infinite; }
+    .cat-item:hover .vapor { animation: cat-vapor 1.4s ease-out infinite; }
+    .cat-item:hover .v2 { animation-delay: .5s; }
+    .cat-item:hover .cupula { transform: rotate(-10deg); }
+    .cat-item:hover .luzE { opacity: .55; transition-delay: .2s; }
+    .cat-item:hover .livroT { transform: translate(2px, -3px) rotate(-8deg); }
   }
   .cat-item:active .cat-ic { transform: scale(.92); }
 }
@@ -222,6 +239,11 @@
 }
 @keyframes cat-twinkle { 50% { transform: scale(.5) rotate(45deg); opacity: .6; } }
 @keyframes cat-balanca { 50% { transform: rotate(10deg); } }
+@keyframes cat-vapor {
+  0% { opacity: 0; transform: translateY(3px); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-5px); }
+}
 
 /* ---------- Movimento reduzido: nada se mexe, o ícone mostra direto a pose final ---------- */
 @media (prefers-reduced-motion: reduce) {
@@ -238,6 +260,7 @@
   .cat-ic .tampaB { transform: translate(2px, -5px) rotate(-16deg); }
   .cat-ic .etq { transform: rotate(-14deg); }
   .cat-ic .cur { opacity: 1; }
+  .cat-ic .luzE { opacity: .55; }
   /* Fumaça só existe em movimento: fica escondida. */
   .cat-ic .fumo { opacity: 0; }
 }

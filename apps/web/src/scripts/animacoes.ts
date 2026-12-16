@@ -1,4 +1,4 @@
-import { deveContar, inclinacao, proximoPlaceholder, valorNaContagem, type EstadoDigitacao } from "../lib/animacao";
+import { INICIO_CONTAGEM, deveContar, inclinacao, proximoPlaceholder, valorNaContagem, type EstadoDigitacao } from "../lib/animacao";
 import { formatarPreco } from "../lib/formato";
 
 const PADRAO = "Buscar ofertas";
@@ -141,9 +141,9 @@ export function iniciarOnda(): void {
   });
 }
 
-const DURACAO_CONTAGEM_MS = 900;
+const DURACAO_CONTAGEM_MS = 700;
 
-/** Conta cada preço de 0 até o valor, uma vez, quando 40% dele aparece (os já visíveis só se a página acabou de abrir). Só troca textContent (nada de style inline). */
+/** Conta cada preço de 75% até o valor (nunca mostra R$ 0,00), uma vez, quando 40% dele aparece (os já visíveis só se a página acabou de abrir). Só troca textContent (nada de style inline). */
 export function iniciarContagem(): void {
   if (!movimentoPermitido() || typeof IntersectionObserver === "undefined") return;
   let primeiraLeitura = true;
@@ -161,7 +161,7 @@ export function iniciarContagem(): void {
         const inicio = performance.now();
         const passo = (agora: number): void => {
           const t = Math.min(agora - inicio, DURACAO_CONTAGEM_MS);
-          alvo.textContent = formatarPreco(valorNaContagem(final, t / DURACAO_CONTAGEM_MS));
+          alvo.textContent = formatarPreco(valorNaContagem(final, t / DURACAO_CONTAGEM_MS, INICIO_CONTAGEM));
           if (t < DURACAO_CONTAGEM_MS) requestAnimationFrame(passo);
         };
         requestAnimationFrame(passo);

@@ -53,10 +53,11 @@ describe("CardOferta", () => {
     expect(html).not.toContain("<svg viewBox=\"0 0 600");
     expect(html).toContain("/oferta/fone-teste-loja");
   });
-  it("frete desconhecido (null) não diz grátis e manda consultar na loja", async () => {
+  it("frete desconhecido (null) não diz grátis e não ocupa linha no card (a página da oferta explica)", async () => {
     const html = await render(CardOferta, { frete: null });
     expect(html).not.toContain("Frete grátis");
-    expect(html).toContain("Frete: consulte na loja");
+    expect(html).not.toContain("Frete:");
+    expect(html).toMatch(/>Shopee<\/p>/);
   });
   it.each([
     ["shopee", "Shopee"],
@@ -64,7 +65,7 @@ describe("CardOferta", () => {
     ["exemplo", "Loja de exemplo"],
   ])("mostra o nome de exibição da loja %s, nunca o id", async (loja, nome) => {
     const html = await render(CardOferta, { loja });
-    expect(html).toMatch(new RegExp(`>${nome}</p>`));
+    expect(html).toMatch(new RegExp(`>${nome}( · Frete[^<]*)?</p>`));
     expect(html).not.toMatch(new RegExp(`>${loja}<`));
   });
   it("sem imagem: caixa compacta com ícone da categoria e o nome dela", async () => {
@@ -117,8 +118,10 @@ describe("Selo", () => {
       expect(html).toContain("<svg");
     });
   }
-  it("formação mostra Histórico em formação", async () => {
-    expect(await render(Selo, { selo: casos[0]! })).toContain("Histórico em formação");
+  it("formação mostra Novo no Achadão e explica o histórico em formação ao leitor de tela", async () => {
+    const html = await render(Selo, { selo: casos[0]! });
+    expect(html).toContain("Novo no Achadão");
+    expect(html).toContain("histórico de preço ainda está em formação");
   });
   it("maquiado mostra o desconto real", async () => {
     const html = await render(Selo, { selo: casos[3]! });
@@ -175,7 +178,7 @@ describe("Selo curto", () => {
   });
   it("formação nunca mostra desconto nem menor preço", async () => {
     const html = await render(Selo, { selo: { selo: "formacao", descontoReal: null, precoTipico: null } });
-    expect(curto(html)).toBe("Histórico em formação");
+    expect(curto(html)).toBe("Novo no Achadão");
   });
   it.each([
     ["de_inflado", 4, /inflado/i, /real/],

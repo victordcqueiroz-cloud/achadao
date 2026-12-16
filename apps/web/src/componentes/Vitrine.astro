@@ -18,8 +18,10 @@ interface Props {
   verTudo?: string;
   /** Slug de uma categoria: o ícone dela aparece ao lado do título. */
   icone?: string;
+  /** Atalhos acima dos cards: cada um abre /busca com o termo. */
+  atalhos?: readonly { rotulo: string; termo: string }[];
 }
-const { id, titulo, ofertas, quedas, variante = "grade", escura = false, verTudo, icone } = Astro.props;
+const { id, titulo, ofertas, quedas, variante = "grade", escura = false, verTudo, icone, atalhos = [] } = Astro.props;
 const trilho = variante === "trilho";
 ---
 
@@ -47,6 +49,11 @@ const trilho = variante === "trilho";
         {verTudo && <a class="ver-tudo" href={verTudo}>Ver tudo<span class="so-leitor"> em {titulo}</span></a>}
       </div>
     </div>
+    {atalhos.length > 0 && (
+      <nav class="atalhos" aria-label={`Atalhos de ${titulo}`}>
+        {atalhos.map((a) => <a href={`/busca?q=${encodeURIComponent(a.termo)}`}>{a.rotulo}</a>)}
+      </nav>
+    )}
     <ul class={trilho ? "trilho" : "grade"} data-trilho={trilho ? "" : undefined}>
       {ofertas.map((o) => <li><CardOferta oferta={o} caiu={quedas?.has(o.slug) ?? false} /></li>)}
     </ul>
@@ -131,27 +138,50 @@ const trilho = variante === "trilho";
     .setas { display: flex; }
   }
 
-  /* Bloco escuro: só troca as variáveis, e o card (que usa as mesmas) acompanha. */
+  /* Bloco escuro (gamer): preto com o amarelo da marca. Só troca as variáveis, e o card (que usa as mesmas) acompanha. */
   .escura {
-    --superficie: #221c30;
-    --fundo: #2b2340;
-    --linha: #332a49;
+    --superficie: #1d1e22;
+    --fundo: #26282d;
+    --linha: #34363c;
     --texto: #ffffff;
-    --texto-2: #cfc9e6;
+    --texto-2: #c4c8ce;
     --preco: #ff8a96;
     --desconto-real: #3dd68c;
     --desconto-maquiado: #ffa552;
     color-scheme: dark;
-    background: #16121f;
+    position: relative;
+    background:
+      radial-gradient(circle at 100% 0, rgb(255 212 0 / 0.16), transparent 38%),
+      #111214;
     color: var(--texto);
     border-radius: var(--raio-card);
+    border-top: 4px solid #ffd400;
     padding: var(--espaco-2) var(--espaco-2) var(--espaco-1);
     margin-block: var(--espaco-1);
   }
-  .escura .seta-trilho { background: #2b2340; }
-  @media (hover: hover) { .escura .seta-trilho:hover:not(:disabled) { background: #3a2f55; } }
-  .escura .ver-tudo { color: #cfc9e6; }
+  .escura h2 { font-family: var(--fonte-titulo); font-weight: 400; font-size: var(--t-28); letter-spacing: 0.01em; color: #ffd400; }
+  .escura .seta-trilho { background: #26282d; }
+  @media (hover: hover) { .escura .seta-trilho:hover:not(:disabled) { background: #3a3c42; } }
+  .escura .ver-tudo { color: #c4c8ce; }
   .escura .ver-tudo:hover { color: #fff; }
+  .atalhos { display: flex; gap: 0.5rem; margin-bottom: 0.25rem; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+  .atalhos::-webkit-scrollbar { display: none; }
+  .atalhos a {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.5rem;
+    padding: 0 0.95rem;
+    border-radius: var(--raio-pilula);
+    background: var(--fundo);
+    color: var(--texto);
+    font-size: var(--t-14);
+    font-weight: 600;
+    text-decoration: none;
+    box-shadow: inset 0 0 0 1px var(--linha);
+    transition: background-color var(--dur-rapida), color var(--dur-rapida);
+  }
+  .escura .atalhos a:hover, .escura .atalhos a:focus-visible { background: #ffd400; color: #1a1b1e; box-shadow: none; }
   @media (min-width: 64rem) {
     .escura { border-radius: 28px; padding: var(--espaco-3) var(--espaco-3) var(--espaco-2); }
   }

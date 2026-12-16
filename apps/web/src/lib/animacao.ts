@@ -6,10 +6,14 @@ export function easeOutCubic(t: number): number {
   return 1 - (1 - x) ** 3;
 }
 
-/** Valor mostrado numa contagem animada; ao fim devolve o valor final exato. */
-export function valorNaContagem(final: number, progresso: number): number {
+/** Fração do preço de onde a contagem parte: o número sobe até o valor, mas nunca aparece como R$ 0,00. */
+export const INICIO_CONTAGEM = 0.75;
+
+/** Valor mostrado numa contagem animada que parte de `inicio` (fração do final); ao fim devolve o valor final exato. */
+export function valorNaContagem(final: number, progresso: number, inicio = 0): number {
   if (progresso >= 1) return final;
-  return Math.round(final * easeOutCubic(progresso));
+  const de = final * inicio;
+  return Math.round(de + (final - de) * easeOutCubic(progresso));
 }
 
 /** Até quando, desde a navegação, um preço já visível na primeira leitura ainda conta (depois disso a pessoa já o viu parado). */

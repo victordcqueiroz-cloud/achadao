@@ -57,7 +57,7 @@ beforeAll(async () => {
   guarda.atual = fixo;
 });
 
-const SLUGS_CONHECIDOS = ["games", "casa", "celular", "eletronicos", "informatica", "esporte", "moda", "beleza"];
+const SLUGS_CONHECIDOS = ["games", "casa", "celular", "eletronicos", "informatica", "esporte", "moda", "beleza", "cozinha", "escritorio", "livros"];
 
 describe("IconeCategoria", () => {
   it.each(SLUGS_CONHECIDOS)("slug %s gera o próprio ícone, escondido do leitor de tela", async (slug) => {

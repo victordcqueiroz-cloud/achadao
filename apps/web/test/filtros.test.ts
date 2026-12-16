@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { OfertaPublica } from "@achadao/dados";
-import { filtrarOrdenar, type FiltrosOfertas } from "../src/lib/filtrar";
+import { filtrarOrdenar, intercalarCategorias, type FiltrosOfertas } from "../src/lib/filtrar";
 
 const o = (slug: string, p: Partial<OfertaPublica> = {}): OfertaPublica => ({
   slug,
@@ -84,5 +84,13 @@ describe("filtrarOrdenar", () => {
     expect(lista).toEqual(copia);
     const empate = [o("x", { selo: sel(5) }), o("y", { selo: sel(5) }), o("z", { selo: sel(5) })];
     expect(slugs(filtrarOrdenar(empate, base))).toEqual(["x", "y", "z"]);
+  });
+});
+
+describe("intercalarCategorias", () => {
+  it("alterna as categorias e mantém a ordem dentro de cada uma", () => {
+    const o = (slug: string, categoriaSlug: string) => ({ slug, categoriaSlug });
+    const lista = [o("a1", "a"), o("a2", "a"), o("a3", "a"), o("b1", "b"), o("c1", "c"), o("c2", "c")];
+    expect(intercalarCategorias(lista).map((x) => x.slug)).toEqual(["a1", "b1", "c1", "a2", "c2", "a3"]);
   });
 });

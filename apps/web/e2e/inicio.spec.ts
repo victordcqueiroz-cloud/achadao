@@ -8,10 +8,11 @@ const snapshot = JSON.parse(readFileSync(new URL("../src/dados/snapshot.json", i
 const horaSP = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(snapshot.geradoEm));
 
 test.describe("abertura", () => {
-  test("a home abre com h1 'Achados de hoje', a frase dos 60 dias e as pílulas de prova", async ({ page }) => {
+  test("a home abre na faixa amarela com o h1 da promessa, a frase dos 60 dias e as pílulas de prova", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Achados de hoje");
-    await expect(page.getByText("Cada preço comparado com o histórico de 60 dias da própria loja.")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Achado bom é preço que caiu de verdade.");
+    await expect(page.getByText("Achados de hoje", { exact: true })).toBeVisible();
+    await expect(page.getByText(/Cada preço comparado com o histórico de 60 dias da própria loja/)).toBeVisible();
     const provas = page.locator("[data-provas]");
     await expect(provas).toContainText(`${snapshot.ofertas.length} ofertas conferidas`);
     await expect(provas).toContainText(`Atualizado às ${horaSP}`);
@@ -24,14 +25,17 @@ test.describe("abertura", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
   });
 
-  test("a 390px as pílulas ficam numa linha que desliza; a 1280px ficam à direita do título", async ({ page }) => {
+  test("a 390px as pílulas ficam numa linha que desliza e a etiqueta some; a 1280px a etiqueta fica à direita do texto", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 });
     await page.goto("/");
     await expect(page.locator("[data-provas]")).toHaveCSS("overflow-x", "auto");
+    await expect(page.locator(".abertura-arte")).toBeHidden();
     await page.setViewportSize({ width: 1280, height: 900 });
     const h1 = await page.locator("h1").boundingBox();
     const provas = await page.locator("[data-provas]").boundingBox();
-    expect(provas!.x).toBeGreaterThan(h1!.x + h1!.width);
+    const arte = await page.locator(".abertura-arte").boundingBox();
+    expect(provas!.y).toBeGreaterThan(h1!.y + h1!.height);
+    expect(arte!.x).toBeGreaterThan(h1!.x + h1!.width);
   });
 });
 

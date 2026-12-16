@@ -28,8 +28,8 @@ const mostrarCaiu = caiu && oferta.selo.selo !== "maquiado" && oferta.selo.selo 
   <div class="corpo">
     <h3 class="titulo"><a href={`/oferta/${oferta.slug}`}>{oferta.titulo}</a></h3>
     <Etiqueta oferta={oferta} />
-    <p class="meta">{nomeLoja(oferta.loja)}</p>
-    <p class="meta">{descreverFrete(oferta.frete)}</p>
+    {/* Frete desconhecido não ocupa linha no card: a página da oferta explica. */}
+    <p class="meta">{oferta.frete === null ? nomeLoja(oferta.loja) : `${nomeLoja(oferta.loja)} · ${descreverFrete(oferta.frete)}`}</p>
     {/* Decorativo: o link do título já cobre o card inteiro. */}
     <span class="ver" aria-hidden="true">Ver oferta <span class="seta">→</span></span>
   </div>
