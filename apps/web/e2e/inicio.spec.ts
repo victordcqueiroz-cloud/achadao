@@ -212,7 +212,7 @@ test.describe("Achados gamer e não repetição", () => {
     if (links.length >= 2) {
       await expect(gamer.getByRole("heading", { level: 2, name: "Achados gamer" })).toBeVisible();
       for (const l of links) expect(jogos.has(l), l).toBe(true);
-      await expect(gamer).toHaveCSS("background-color", "rgb(22, 18, 31)");
+      await expect(gamer).toHaveCSS("background-color", "rgb(17, 18, 20)");
       await expect(gamer.getByRole("link", { name: /Ver tudo/ })).toHaveAttribute("href", "/categoria/games");
     }
 
