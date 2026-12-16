@@ -49,5 +49,7 @@ const lojas = [...new Set(ofertas.map((o) => o.loja))].map((slug) => ({ slug, no
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
   }
   .grade > li[hidden] { display: none; }
+  /* Com centenas de ofertas, o navegador só desenha os cards perto da tela; o resto guarda o lugar. */
+  .grade > li { content-visibility: auto; contain-intrinsic-size: auto 24rem; }
   .vazio { margin: var(--espaco-2) 0 0; color: var(--texto-2); }
 </style>

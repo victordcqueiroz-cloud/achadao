@@ -44,7 +44,7 @@ const botaoLoja = `Ver oferta ${naLoja(oferta.loja)}`;
     <div class="oferta" data-ficha>
       <div class:list={["foto", { vazia: !oferta.imagem }]}>
         {oferta.imagem ? (
-          <img src={oferta.imagem} alt="" width="480" height="360" />
+          <img src={oferta.imagem} alt="" width="480" height="360" fetchpriority="high" decoding="async" />
         ) : (
           <SemFoto categoria={oferta.categoria} categoriaSlug={oferta.categoriaSlug} grande />
         )}

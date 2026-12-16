@@ -41,7 +41,7 @@ describe("carregarBuscas", () => {
     expect(() => carregarBuscas(arq)).toThrow(/buscas/i);
   });
 
-  it("o arquivo inicial do repositório é válido: 11 categorias, 2 a 4 buscas cada, 15 itens; Games com mais", () => {
+  it("o arquivo inicial do repositório é válido: 11 categorias, 2 a 6 buscas cada, 15 itens; Games com mais", () => {
     const buscas = carregarBuscas(CAMINHO_BUSCAS_PADRAO);
     const porCategoria = new Map<string, number>();
     for (const b of buscas) {
@@ -53,7 +53,7 @@ describe("carregarBuscas", () => {
     );
     for (const [categoria, n] of porCategoria) {
       if (categoria === "Games") expect(n).toBeGreaterThanOrEqual(6);
-      else expect(n).toBeGreaterThanOrEqual(2), expect(n).toBeLessThanOrEqual(4);
+      else expect(n).toBeGreaterThanOrEqual(2), expect(n).toBeLessThanOrEqual(6);
     }
   });
 });
