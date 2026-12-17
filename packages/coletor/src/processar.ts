@@ -22,6 +22,43 @@ export type RelatorioColeta = {
 /** Uma coleta com mais ofertas que isso vem de um feed com defeito ou adulterado: o resto é rejeitado. */
 export const LIMITE_OFERTAS_POR_COLETA = 2000;
 
+/**
+ * Quantas ofertas são gravadas ao mesmo tempo. Cada uma custa três idas ao banco; uma por vez, ~900 ofertas
+ * levavam uns 8 min e, somadas à coleta, passavam dos 15 min do job.
+ */
+export const GRAVAR_EM_PARALELO = 6;
+
+/**
+ * Roda `tarefa` em todos os itens com até `limite` ao mesmo tempo. Itens com a mesma chave (a mesma oferta)
+ * ficam num grupo que roda um por vez e na ordem, para duas gravações da mesma oferta nunca se cruzarem.
+ */
+export async function emParalelo<T>(
+  itens: readonly T[],
+  chave: (item: T) => string,
+  limite: number,
+  tarefa: (item: T) => Promise<void>,
+): Promise<void> {
+  const grupos = new Map<string, T[]>();
+  for (const item of itens) {
+    const k = chave(item);
+    const grupo = grupos.get(k);
+    if (grupo) grupo.push(item);
+    else grupos.set(k, [item]);
+  }
+  const fila = [...grupos.values()];
+  let proximo = 0;
+  const trabalhador = async (): Promise<void> => {
+    while (proximo < fila.length) {
+      const grupo = fila[proximo++]!;
+      for (const item of grupo) await tarefa(item);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(limite, fila.length)) }, trabalhador));
+}
+
+// Lida com item malformado sem quebrar: a validação de cada um é que decide.
+const chaveDaOferta = (bruta: unknown): string => String((bruta as { idNaLoja?: unknown } | null)?.idNaLoja ?? "");
+
 const mensagem = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export async function processarColeta(
@@ -79,7 +116,7 @@ export async function processarColeta(
         relatorio.rejeitadas.push({ idNaLoja, motivo: mensagem(e) });
       }
     };
-    for (const [posicao, bruta] of coletadas.entries()) await tratar(bruta, posicao);
+    await emParalelo([...coletadas.entries()], ([, bruta]) => chaveDaOferta(bruta), GRAVAR_EM_PARALELO, ([posicao, bruta]) => tratar(bruta, posicao));
 
     const sumidas = existentes.filter((o) => o.disponivel && !vistos.has(o.idNaLoja));
     let esgotadas: string[] = [];
@@ -90,7 +127,7 @@ export async function processarColeta(
       try {
         const porMaisAntiga = [...sumidas].sort((a, b) => a.ultimaConferencia.getTime() - b.ultimaConferencia.getTime());
         const r = await coletor.reconferir(porMaisAntiga.map((o) => o.idNaLoja));
-        for (const bruta of r.encontradas) await tratar(bruta, 0);
+        await emParalelo(r.encontradas, chaveDaOferta, GRAVAR_EM_PARALELO, (bruta) => tratar(bruta, 0));
         const ausentes = new Set(r.ausentes);
         esgotadas = sumidas.filter((o) => ausentes.has(o.idNaLoja)).map((o) => o.id);
       } catch {

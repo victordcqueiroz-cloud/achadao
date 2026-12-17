@@ -175,3 +175,32 @@ describe("processarColeta: coletor em que a ausência não esgota (busca por pal
     expect((await repo.listarPorLoja("shopee"))[0]!.categoria).toBe("Games");
   });
 });
+
+describe("gravação em paralelo", () => {
+  it("emParalelo respeita o limite e mantém a ordem dentro da mesma chave", async () => {
+    const { emParalelo } = await import("../src/processar");
+    let agora = 0;
+    let maximo = 0;
+    const feitos: string[] = [];
+    const itens = ["a1", "b1", "a2", "c1", "d1", "a3", "e1", "f1"];
+    await emParalelo(itens, (x) => x[0]!, 3, async (x) => {
+      agora++;
+      maximo = Math.max(maximo, agora);
+      await new Promise((r) => setTimeout(r, 5));
+      feitos.push(x);
+      agora--;
+    });
+    expect(maximo).toBeLessThanOrEqual(3);
+    expect(maximo).toBeGreaterThan(1);
+    expect(feitos.filter((x) => x.startsWith("a"))).toEqual(["a1", "a2", "a3"]);
+    expect([...feitos].sort()).toEqual([...itens].sort());
+  });
+
+  it("grava muitas ofertas sem perder nenhuma e conta todas", async () => {
+    const repo = new RepositorioMemoria();
+    const lote = Array.from({ length: 40 }, (_, i) => oferta(`p${i}`, 10 + i));
+    const rel = await processarColeta(coletorCom(lote), repo, dia(1));
+    expect(rel.salvas).toBe(40);
+    expect(await repo.listarPorLoja("exemplo")).toHaveLength(40);
+  });
+});
