@@ -93,6 +93,14 @@ describe("ColetorShopee", () => {
     expect(texto).not.toContain("token=abc");
   });
 
+  it("descarta peça de reposição, adesivo e apostila e registra o motivo", async () => {
+    const peca = { ...noCompleto("50"), productName: "Botão Air Fryer Mondial Afn-40 Reposição" };
+    const { coletor, log } = criar(fetchPorPalavra({ "headset gamer": [peca, noCompleto("51")] }));
+    const ofertas = await coletor.coletar();
+    expect(ofertas.map((o) => o.idNaLoja)).toEqual(["shopee:555:51"]);
+    expect(log.some((m) => m.includes("fora do perfil"))).toBe(true);
+  });
+
   it("aceita o encurtador shope.ee", async () => {
     const { coletor } = criar(fetchPorPalavra({ "headset gamer": [noCompleto("53", { offerLink: "https://shope.ee/abc" })] }));
     expect(await coletor.coletar()).toHaveLength(1);

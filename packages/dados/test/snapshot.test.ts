@@ -49,6 +49,18 @@ describe("exportarSnapshot: mesmo produto de vários vendedores", () => {
     expect(avisos.filter((m) => m.includes("mesmo título"))).toHaveLength(1);
   });
 
+  it("deixa de fora peça de reposição, adesivo e apostila que já estavam no banco e avisa", async () => {
+    const avisos: string[] = [];
+    const repo = await repoCom(
+      shopee({ id: "a", slug: "botao", idNaLoja: "shopee:1:1", titulo: "2 Botões Liga Desliga Airfryer Reposição" }),
+      shopee({ id: "b", slug: "adesivo", idNaLoja: "shopee:2:2", titulo: "Adesivos Personalizados Minions" }),
+      shopee({ id: "c", slug: "fone", idNaLoja: "shopee:3:3", titulo: "Fone Bluetooth" }),
+    );
+    const s = await exportarSnapshot(repo, AGORA, { avisar: (m) => avisos.push(m) });
+    expect(s.ofertas.map((o) => o.slug)).toEqual(["fone"]);
+    expect(avisos.filter((m) => m.includes("2 ofertas deixadas") && m.includes("não combinar"))).toHaveLength(1);
+  });
+
   it("empate de preço: fica sempre o mesmo (menor slug)", async () => {
     const repo = await repoCom(
       shopee({ id: "a", slug: "zeta", idNaLoja: "shopee:1:1", titulo: "Kit", preco: 10 }),

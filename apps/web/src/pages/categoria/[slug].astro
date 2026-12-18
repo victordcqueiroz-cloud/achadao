@@ -5,6 +5,7 @@ import Base from "../../layouts/Base.astro";
 import ListaOfertas from "../../componentes/ListaOfertas.astro";
 import ComBarra from "../../componentes/ComBarra.astro";
 import { snapshot } from "../../dados";
+import { textoCategoria } from "../../lib/textos-categoria";
 
 export const getStaticPaths = (() =>
   snapshot.categorias.map((c) => ({
@@ -18,15 +19,17 @@ interface Props {
 }
 const { nome, ofertas } = Astro.props;
 const { slug } = Astro.params;
+const texto = textoCategoria(slug ?? "", nome);
 const slugsQuedas = new Set(snapshot.quedas.filter((q) => q.queda > 0).map((q) => q.slug));
 ---
 
-<Base titulo={nome} secao="categorias" descricao={`Ofertas de ${nome} com histórico de preço e selo de desconto real.`}>
+<Base titulo={nome} secao="categorias" descricao={texto.descricao}>
   <ComBarra categorias={snapshot.categorias} atual={slug}>
   {ofertas.length > 1 && <div slot="lateral" class="lateral-filtros" data-lateral></div>}
   <div class="pagina">
     <p class="voltar"><a href="/">Voltar para o início</a></p>
     <h1>{nome}</h1>
+    <p class="intro">{texto.intro}</p>
     <h2 class="so-leitor">Ofertas</h2>
     <ListaOfertas ofertas={ofertas} quedas={slugsQuedas} />
   </div>
@@ -38,4 +41,5 @@ const slugsQuedas = new Set(snapshot.quedas.filter((q) => q.queda > 0).map((q) =
   .voltar { margin: 0; }
   .voltar a { display: inline-flex; align-items: center; min-height: 44px; }
   h1 { margin: 0; font-size: var(--t-28); line-height: 1.2; }
+  .intro { margin: 0; max-width: 65ch; color: var(--texto-2); line-height: 1.5; }
 </style>

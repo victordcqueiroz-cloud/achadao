@@ -10,7 +10,8 @@ import "../estilos/card.css";
 import "../estilos/grafico.css";
 import "../estilos/oferta.css";
 import { SITE } from "@achadao/core";
-import { demonstracao as snapshotDeExemplo } from "../dados";
+import { demonstracao as snapshotDeExemplo, snapshot } from "../dados";
+import { textoRodape } from "../lib/rodape";
 import { AVISO_DEMONSTRACAO } from "../lib/demonstracao";
 import { EXEMPLOS_BUSCA } from "../lib/animacao";
 import Icone from "../componentes/Icone.astro";
@@ -117,7 +118,7 @@ const canonica = new URL(Astro.url.pathname, SITE.url).href;
             </svg>
             {SITE.nome}
           </span>
-          <p>Ofertas da Shopee e do Mercado Livre com o histórico de preço de 60 dias, para você saber se o desconto é de verdade.</p>
+          <p>{textoRodape((snapshot?.ofertas ?? []).map((o) => o.loja))}</p>
         </div>
         <div class="colunas">
           <nav aria-label="Navegue">

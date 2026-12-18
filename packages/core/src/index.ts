@@ -8,3 +8,4 @@ export * from "./validacao";
 export * from "./historico";
 export * from "./slug";
 export * from "./lojas";
+export * from "./perfil";

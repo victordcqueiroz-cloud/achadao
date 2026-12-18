@@ -163,3 +163,19 @@ describe("barra de categorias", () => {
     }
   });
 });
+
+describe("texto da página de categoria", () => {
+  it("categoria conhecida: diz o que tem ali e como o preço é conferido, também na descrição", async () => {
+    const html = await c.renderToString(Categoria, { params: { slug: "casa" }, props: { nome: "Casa", ofertas: [oferta("c1", "Casa", "casa")] } });
+    expect(html).toContain('class="intro"');
+    expect(html).toContain("Air fryers, aspiradores robô");
+    expect(html).toContain("histórico de 60 dias");
+    expect(html).toMatch(/<meta name="description" content="Ofertas de Casa: Air fryers/);
+  });
+
+  it("categoria sem texto próprio: só a frase de como o preço é conferido", async () => {
+    const html = await c.renderToString(Categoria, { params: { slug: "pet" }, props: { nome: "Pet", ofertas: [oferta("p1", "Pet", "pet")] } });
+    expect(html).toContain("histórico de 60 dias");
+    expect(html).toContain('content="Ofertas de Pet com histórico de preço e selo de desconto real."');
+  });
+});

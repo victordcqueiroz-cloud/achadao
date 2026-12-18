@@ -1,4 +1,4 @@
-import { imagemPermitida, linkPermitido, slugificar, type ResultadoSelo, type Selo } from "@achadao/core";
+import { foraDoPerfil, imagemPermitida, linkPermitido, slugificar, type ResultadoSelo, type Selo } from "@achadao/core";
 import type { RepositorioOfertas } from "./repositorio";
 
 const DIA_MS = 24 * 60 * 60 * 1000;
@@ -83,7 +83,12 @@ export async function exportarSnapshot(
   let linkInvalido = 0;
   let slugInvalido = 0;
   let imagemInvalida = 0;
+  let foraPerfil = 0;
   const salvas = todas.flatMap((o) => {
+    if (foraDoPerfil(o.titulo)) {
+      foraPerfil++;
+      return [];
+    }
     if (!linkPermitido(o.loja, o.link)) {
       linkInvalido++;
       return [];
@@ -98,6 +103,7 @@ export async function exportarSnapshot(
     }
     return [o];
   });
+  if (foraPerfil > 0) avisar(`Snapshot: ${plural(foraPerfil, "oferta deixada", "ofertas deixadas")} de fora por não combinar com o site (peça, adesivo ou apostila).`);
   if (linkInvalido > 0) avisar(`Snapshot: ${plural(linkInvalido, "oferta descartada", "ofertas descartadas")} por link inválido.`);
   if (slugInvalido > 0) avisar(`Snapshot: ${plural(slugInvalido, "oferta descartada", "ofertas descartadas")} por slug inválido.`);
   if (imagemInvalida > 0) avisar(`Snapshot: ${plural(imagemInvalida, "imagem inválida removida", "imagens inválidas removidas")} (oferta mantida sem foto).`);

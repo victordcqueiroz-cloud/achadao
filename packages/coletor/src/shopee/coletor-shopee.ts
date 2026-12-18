@@ -1,4 +1,4 @@
-import { linkPermitido, type OfertaColetada } from "@achadao/core";
+import { foraDoPerfil, linkPermitido, type OfertaColetada } from "@achadao/core";
 import type { Coletor, Reconferencia } from "../coletor";
 import type { Busca } from "./buscas";
 import { buscarOfertas, ErroShopee, type NoOferta } from "./cliente";
@@ -49,6 +49,7 @@ export function converterNo(no: NoOferta, categoria: string): Conversao {
   if (preco === undefined || preco <= 0) return { descarte: `item ${itemId}: preço inválido` };
   const titulo = texto(no.productName);
   if (titulo === undefined) return { descarte: `item ${itemId}: sem título` };
+  if (foraDoPerfil(titulo)) return { descarte: `item ${itemId}: fora do perfil do site (peça, adesivo ou apostila)` };
   // O link vem de fora: só entra se o host estiver em DOMINIOS_PERMITIDOS.shopee (o endereço nunca é registrado).
   if (!linkPermitido("shopee", no.offerLink)) return { descarte: `item ${itemId}: link fora dos domínios permitidos` };
 

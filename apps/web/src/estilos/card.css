@@ -25,6 +25,8 @@
 .card.entrou { animation: none; }
 .card:focus-within { outline: 3px solid var(--texto); outline-offset: 2px; }
 .card .foto {
+  /* width: 100% evita que o teto de altura encolha a largura junto (aspect-ratio), deixando a foto estreita no celular. */
+  width: 100%;
   aspect-ratio: 4 / 3;
   max-height: 220px;
   display: grid;
