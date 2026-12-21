@@ -21,11 +21,11 @@
   "devDependencies": {
     "@types/node": "^22.0.0",
     "parse5": "8.1.1",
-    "supabase": "3.5.0",
-    "tsx": "^4.23.15",
+    "supabase": "3.6.0",
+    "tsx": "^4.23.16",
     "typescript": "^5.6.0",
     "vitest": "5.1.2",
-    "wrangler": "4.171.0",
+    "wrangler": "4.173.1",
     "yaml": "2.9.1"
   }
 }
